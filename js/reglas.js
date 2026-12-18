@@ -72,6 +72,8 @@ const svOf=(v,L)=>v===2?2+Math.floor(L/2):Math.floor(L/3);
 const skPer=c=>Math.max(1,CL[c.cls].sp+md(finalAb(c).int))+(c.race==='humano'?1:0);
 
 const rsOf=c=>[...CL[c.cls].rs,...(LV(c)>=2?RS2[c.cls]:[])];
+/* PG extra de la furia: +4 Con dan +2 PG por dado de golpe. */
+const rageHp=c=>2*LV(c);
 function dailyUses(c,m){const L=LV(c);return{rage:c.cls==='barb'?1:0,smite:c.cls==='pala'?1:0,turn:c.cls==='cler'?Math.max(0,3+m.car):0,music:c.cls==='bard'?L:0,stun:c.cls==='monk'?L:0,dsmite:c.domain==='destruccion'?1:0,gturn:c.domain==='sol'?1:0,loh:c.cls==='pala'&&L>=2?Math.max(0,m.car)*L:0}}
 const featCount=c=>1+(c.race==='humano'?1:0)+(c.cls==='guer'?1:0);
 const spellPool=(c,lv)=>Object.entries(SP).filter(([k,s])=>s.lv===lv&&s.cl.includes(c.cls)).map(([k])=>k);

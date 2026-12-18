@@ -4241,11 +4241,11 @@ const ESPERADO=[
    "furia": {
     "pgAntes": 39,
     "enFuria": {
-     "pg": 41,
-     "pgMax": 41,
+     "pg": 43,
+     "pgMax": 43,
      "hoja": [
-      41,
-      41
+      43,
+      43
      ]
     },
     "pgAlTerminar": 39
