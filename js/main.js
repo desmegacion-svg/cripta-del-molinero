@@ -1,0 +1,102 @@
+/* Estado global, pantalla de juego, render, eventos y arranque.
+   Se carga el último: todos los demás archivos ya están definidos. */
+const app=document.getElementById('app');
+
+const K_STORE='cripta35-v1';
+
+let S={screen:'create',step:0,c:newChar(),g:null};
+
+function rScene(){const g=S.g,n=N[g.node],c=S.c;
+ if(S.lu)return rLevel();
+ if(g.over){return`<section class="scene"><h2>${g.over.dead?'Fin del camino':'Caes inconsciente'}</h2><p>${g.over.dead?'La oscuridad de la colina se cierra sobre ti para siempre. Tu historia termina aquí.':`Caes sobre la piedra fría con ${g.hp} PG. Lo último que oyes es una risa aguda y el chisporroteo de una vela verde.`}</p>
+ ${g.cmb?`<ol class="clog">${g.cmb.lg.slice(-6).map(t=>`<li>${esc(t)}</li>`).join('')}</ol>`:''}
+ <div class="choices"><button class="choice" data-a="retry"><span>Volver a intentarlo desde el comienzo de esta escena</span></button><button class="choice" data-a="newc"><span>Crear otro personaje</span></button></div></section>`}
+ if(g.cmb)return rCombat();
+ const ps=n.p();let h=`<section class="scene"><h2>${n.t}</h2>${ps.map(p=>`<p>${p}</p>`).join('')}`;
+ if(g.res){h+=`<div class="result ${g.res.ok?'ok':''}">${g.res.line?`<small>${esc(g.res.line)}</small>`:''}<p>${g.res.txt}</p></div><div class="choices"><button class="choice" data-a="cont"><span>Continuar</span><span class="ck">→</span></button></div>`}
+ else{const os=n.o();h+=`<div class="choices">${os.map((o,i)=>`<button class="choice" data-a="opt" data-v="${i}" ${o.dis?'disabled':''}><span>${o.l}</span>${o.sub||o.dis?`<span class="ck">${esc(o.dis||o.sub)}</span>`:''}</button>`).join('')}</div>`;
+  const C=calc(c,g),xs=[];if(g.pots>0&&g.hp<C.hpMax)xs.push(`<button data-a="xpot">Beber poción (${g.pots})</button>`);
+  for(const id of ['curarMen','curarLev','armMago'])if(knownSpells(c).includes(id)&&canCast(id)&&(id==='armMago'?!g.mage:g.hp<C.hpMax))xs.push(`<button data-a="xcast" data-v="${id}">Lanzar ${SP[id].n}</button>`);
+  if(g.uses.loh>0&&g.hp<C.hpMax)xs.push(`<button data-a="xloh">Imposición de manos (${g.uses.loh} PG)</button>`);
+  if(xs.length)h+=`<div class="xrow">${xs.join('')}</div>`}
+ return h+'</section>'}
+
+function dieSvg(n){const col=n===20?'#127a6f':n===1?'#3a1016':'#9e1e2c';return`<svg viewBox="0 0 100 100" class="d20${spinNow?' spin':''}" data-k="${S.g.spin||0}" role="img" aria-label="Último d20: ${n??'sin tirar'}"><polygon points="50,4 92,28 92,72 50,96 8,72 8,28" fill="${col}"/><g stroke="#ffffff40" stroke-width="2" fill="none"><polygon points="50,22 76,66 24,66"/><path d="M50 4V22M92 28L76 66M8 28L24 66M50 96L24 66M50 96L76 66M8 72L24 66M92 72L76 66M8 28L50 22M92 28L50 22"/></g><text x="50" y="58" text-anchor="middle" font-size="24" font-weight="700" fill="#fff" font-family="Cinzel,serif">${n??'d20'}</text></svg>`}
+function rPlay(){const g=S.g,c=S.c;return`<div class="play"><div>${rScene()}</div><aside>
+ <div class="card"><div class="tray">${dieSvg(g.last)}<p>${esc(g.lastTxt||'Tus tiradas de d20 aparecerán aquí.')}</p></div><div class="dmode" role="group" aria-label="Animación de los dados"><span>Dados</span>${[['3d','3D'],['simple','Simple'],['off','Apagado']].map(([k,l])=>`<button data-a="dice" data-v="${k}" aria-pressed="${DMODE===k}">${l}</button>`).join('')}<button data-a="dtest" aria-label="Tirada de prueba">Probar</button></div></div>
+ <div class="card sheet" style="margin-top:12px">${S.lu?'<p class="note" style="color:var(--ac)">Vista previa de nivel '+LV(S.lu.c)+'</p>':''}${sheetHTML(S.lu?S.lu.c:c,g)}<div class="row" style="margin-top:12px">${canLevel()?'<button class="btn" data-a="lvup">Subir a nivel 2</button>':''}<button class="btn sec" data-a="copy">Copiar hoja</button></div></div>
+ <details class="card" style="margin-top:12px"><summary>Registro de tiradas</summary><ol class="glog">${g.log.slice(-60).map(t=>`<li>${esc(t)}</li>`).join('')}</ol></details>
+ <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec" data-a="reset">${S.confirm?'¿Seguro? Toca otra vez':'Abandonar y crear otro personaje'}</button></div>
+ <p class="note" style="margin-top:10px">Reglas del SRD 3.5 simplificadas: sin mapa táctico, un solo personaje de nivel ${LV(c)}. Modo ${c.hero!==false?`heroico${g.sw?' · segundo aliento disponible':' · segundo aliento usado'}`:'estricto'}.</p></aside></div>`}
+
+function toast(t){const el=document.createElement('div');el.className='toast';el.textContent=t;document.body.appendChild(el);setTimeout(()=>el.remove(),1800)}
+
+/* ---------- render y eventos ---------- */
+let lastView='';
+function render(top){const key=S.screen+'|'+S.step+'|'+(S.g?S.g.node+(S.g.cmb?'c':'')+(S.g.over?'o':'')+(S.lu?'L':''):'');
+ const fa=document.activeElement,fk=fa&&fa.dataset&&fa.dataset.a?fa.dataset.a+'|'+(fa.dataset.v||''):null;
+ document.body.classList.toggle('playing',S.screen==='play');
+ const pr=pendingDice;pendingDice=[];const use3d=pr.length&&S.screen==='play'&&DMODE==='3d'&&D3.ready();spinNow=!use3d&&DMODE!=='off'&&pr.some(x=>x.n===20);
+ if(S.screen==='play'&&DMODE==='3d')D3.prep().catch(d3fail);
+ app.innerHTML=S.screen==='create'?rCreate():rPlay();
+ if(use3d)D3.roll(pr);
+ const cur=app.querySelector('.st[aria-current=step]');if(cur)cur.parentElement.scrollLeft=cur.offsetLeft-cur.parentElement.offsetLeft-24;
+ if(fk&&!top){const [a,v]=fk.split('|');const el=app.querySelector(`[data-a="${a}"]${v?`[data-v="${v}"]`:''}`);if(el&&!el.disabled)el.focus({preventScroll:true})}
+ if(top||key!==lastView){if(lastView)app.scrollIntoView({block:'start',behavior:'smooth'})}
+ lastView=key;try{localStorage.setItem(K_STORE,JSON.stringify(S))}catch(e){}}
+
+app.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a,v=b.dataset.v,c=S.c;
+ if(a!=='reset')S.confirm=false;
+ if(a==='dice'){DMODE=v;try{localStorage.setItem(DK,v)}catch(e){}render();return}
+ if(a==='dtest'&&S.g){testRoll();render();return}
+ if(S.screen==='create'){switch(a){
+  case 'step':S.step=+v;break;case 'prev':S.step=Math.max(0,S.step-1);break;case 'next':if(!stepErr(S.step))S.step++;break;
+  case 'rname':c.name=pick(NAMES[c.race]);break;
+  case 'race':c.race=v;c.ranks={};c.feats=c.feats.slice(0,featCount(c));break;
+  case 'cls':if(c.cls!==v){c.cls=v;c.ranks={};c.feats=[];c.spells=[];c.domain='';c.fav='';c.fam='';if(!CL[v].al.includes(c.al))c.al=CL[v].al[0];if(c.method==='pb'&&!c.pbT)defaultBase(c)}break;
+  case 'method':c.method=v;break;
+  case 'pb-':c.base[v]--;c.pbT=1;break;case 'pb+':c.base[v]++;c.pbT=1;break;
+  case 'roll':c.rolls=Array.from({length:6},()=>{const r=[d(6),d(6),d(6),d(6)].sort((x,y)=>y-x);return{t:r[0]+r[1]+r[2],ds:r}});c.assign={};const ord=[...c.rolls.keys()].sort((x,y)=>c.rolls[y].t-c.rolls[x].t);CL[c.cls].ord.forEach((k,i)=>c.assign[k]=ord[i]);break;
+  case 'sk+':c.ranks[v]=(c.ranks[v]||0)+(CL[c.cls].sk.includes(v)?1:2);if(c.ranks[v]>4)c.ranks[v]=4;if(calc(c).spent>calc(c).sp)c.ranks[v]-=(CL[c.cls].sk.includes(v)?1:2);break;
+  case 'sk-':c.ranks[v]=Math.max(0,(c.ranks[v]||0)-(CL[c.cls].sk.includes(v)?1:2));break;
+  case 'feat':c.feats=c.feats.includes(v)?c.feats.filter(f=>f!==v):[...c.feats,v];break;
+  case 'spell':c.spells=c.spells.includes(v)?c.spells.filter(s=>s!==v):[...c.spells,v];break;
+  case 'hero':c.hero=v==='1';break;
+  case 'dom':c.domain=v;break;case 'fav':c.fav=v;break;
+  case 'rlook':{const L=LOOK[c.race],r=(a,b)=>a+Math.floor(Math.random()*(b-a+1));c.age=String(r(...L.a));c.alt=(r(...L.h)/100).toFixed(2).replace('.',',')+' m';c.peso=r(...L.w)+' kg';c.ojos=pick(OJOS);c.pelo=pick(PELO);c.piel=c.race==='semiorco'?'gris verdosa':pick(PIEL);c.marca=pick(MARCA);c.pers=pick(PERS);break}
+  case 'rbg':c.bg=`${pick(ORIG)} ${pick(SUCE)} ${pick(MOTI)}`;if(!c.pers)c.pers=pick(PERS);break;
+  case 'begin':if(!firstErr())newGame();return;
+  default:return}
+  render(['step','next','prev'].includes(a));return}
+ const g=S.g;
+ switch(a){
+  case 'opt':{const o=N[g.node].o()[+v];if(o&&!o.dis)o.run();if(S.g)checkOver();if(S.screen!=='play')return;break}
+  case 'cont':{const nx=g.res.next;g.res=null;if(g.hp<=0){checkOver();break}if(nx.startsWith('F:')){startFight(nx.slice(2));return}go(nx);return}
+  case 'tgt':g.cmb.tgt=+v;break;
+  case 'lvup':if(canLevel())startLevel();return;
+  case 'lroll':{const L=S.lu,K=CL[L.c.cls];if(L.r!=null)break;const r=d(K.dg);qDie(K.dg,r);L.r=r;L.c.hpL.push(L.c.hero!==false?Math.max(r,K.dg/2+1):r);glog(`Dado de golpe: d${K.dg} (${r}).`);break}
+  case 'lsk+':{const L=S.lu,cc=L.c,cost=CL[cc.cls].sk.includes(v)?1:2,C=calc(cc);if((cc.ranks[v]||0)+cost<=LV(cc)+3&&C.sp-C.spent>=cost)cc.ranks[v]=(cc.ranks[v]||0)+cost;break}
+  case 'lsk-':{const L=S.lu,cc=L.c,cost=CL[cc.cls].sk.includes(v)?1:2;if((cc.ranks[v]||0)-cost>=(L.o.ranks[v]||0))cc.ranks[v]-=cost;break}
+  case 'lfeat':{const L=S.lu,on=L.c.feats.includes(v)&&!L.o.feats.includes(v);L.c.feats=on?[...L.o.feats]:[...L.o.feats,v];break}
+  case 'lspell':{const L=S.lu,cc=L.c;if(lvHas(L,v))break;cc.spells=cc.spells.includes(v)?cc.spells.filter(s=>s!==v):[...cc.spells,v];break}
+  case 'lcancel':S.lu=null;render(true);return;
+  case 'lok':if(!lvErr())finishLevel();render(true);return;
+  case 'xloh':{const x=heal(Math.min(g.uses.loh,maxHp()-g.hp));g.uses.loh-=x;glog(`Imposición de manos: +${x} PG.`);toast(`+${x} PG`)}break;
+  case 'retry':{const ck=g.ck,log=g.log;S.g=JSON.parse(JSON.stringify(ck));S.g.ck=ck;S.g.log=log;S.g.res=null;glog('— Vuelves a intentarlo —');render(true);return}
+  case 'newc':case 'reset':if(a==='reset'&&!S.confirm){S.confirm=true;break}S={screen:'create',step:0,c:newChar(),g:null};render(true);return;
+  case 'xpot':g.pots--;{const x=heal(pdice('1d8+1').t);glog(`Bebes una poción: +${x} PG.`);toast(`+${x} PG`)}break;
+  case 'xcast':{useSlot(v);let t='';if(v==='armMago'){g.mage=true;t='Una armadura invisible te envuelve (+4 CA).'}else{const x=heal(v==='curarMen'?1:pdice('1d8+'+cureCL()).t);t=`Recuperas ${x} PG.`}glog(`Lanzas ${SP[v].n}. ${t}`);toast(t)}break;
+  case 'copy':navigator.clipboard.writeText(sheetText()).then(()=>toast('Hoja copiada'),()=>toast('No se pudo copiar'));return;
+  case 'pa':pAct('pa');return;
+  default:if(g.cmb){pAct(a,v);return}}
+ render()});
+app.addEventListener('input',ev=>{const t=ev.target;if(t.dataset.f){S.c[t.dataset.f]=t.value;try{localStorage.setItem(K_STORE,JSON.stringify(S))}catch(e){}
+ if(t.dataset.f==='name'){const p=app.querySelector('.prev h3');if(p)p.textContent=t.value||'Sin nombre';const h=app.querySelector('.nav .hint'),n=app.querySelector('[data-a="next"]');const e=stepErr(S.step);if(h)h.textContent=e;if(n)n.disabled=!!e}}});
+app.addEventListener('change',ev=>{const t=ev.target;if(!t.dataset.s)return;const c=S.c;
+ if(t.dataset.s==='assign'){if(t.value==='')delete c.assign[t.dataset.v];else c.assign[t.dataset.v]=+t.value}
+ else c[t.dataset.s]=t.value;render()});
+
+const boot=data=>{try{if(data&&data.S)S=data.S;else{const x=localStorage.getItem(K_STORE);if(x)S=JSON.parse(x)}}catch(e){}
+ if(!S||!S.c||(S.screen==='play'&&!S.g))S={screen:'create',step:0,c:newChar(),g:null};
+ render();try{window.claude?.hot?.snapshot(()=>({S}))}catch(e){}};
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pruebas · La cripta del molinero</title>
+<style>
+body{margin:0;padding:20px;background:#16121a;color:#efe7ea;font:16px/1.5 system-ui,sans-serif}
+h1{font-size:24px;margin:0 0 12px}
+.ok{color:#5ad1c0}.ko{color:#ff8a95}
+li{margin:2px 0}
+pre{white-space:pre-wrap;background:#221b27;padding:8px;border-radius:6px;font-size:13px}
+</style>
+</head>
+<body>
+<h1>Pruebas de calc()</h1>
+<p>Compara los resultados de la versión actual con los guardados del <code>index.html</code> original (antes de dividirlo).</p>
+<p id="resumen">Ejecutando…</p>
+<ul id="lista"></ul>
+<!-- Se cargan los archivos del juego salvo main.js, que arranca la interfaz y guarda la partida. -->
+<script src="../js/datos.js"></script>
+<script src="../js/reglas.js"></script>
+<script src="../js/creacion.js"></script>
+<script src="../js/aventura.js"></script>
+<script src="../js/combate.js"></script>
+<script src="../js/nivel.js"></script>
+<script src="../js/dados3d.js"></script>
+<script src="personajes.js"></script>
+<script src="esperado.js"></script>
+<script>
+(()=>{
+ const diffs=(a,b,path,out)=>{
+  if(a===b)return out;
+  if(typeof a!=='object'||typeof b!=='object'||a===null||b===null){out.push(`${path}: esperado ${JSON.stringify(a)}, obtenido ${JSON.stringify(b)}`);return out}
+  for(const k of new Set([...Object.keys(a),...Object.keys(b)]))diffs(a[k],b[k],path+'.'+k,out);
+  return out};
+ let fallos=0;const lista=document.getElementById('lista');
+ const actual=JSON.parse(JSON.stringify(resumenTodos()));
+ const ids=new Set([...ESPERADO.map(p=>p.id),...actual.map(p=>p.id)]);
+ for(const id of ids){const e=ESPERADO.find(p=>p.id===id),a=actual.find(p=>p.id===id);
+  const d=!e||!a?[`${id}: falta en ${e?'la versión actual':'los resultados esperados'}`]:diffs(e,a,id,[]);
+  const li=document.createElement('li');
+  if(d.length){fallos++;li.className='ko';li.innerHTML=`✗ ${id}<pre></pre>`;li.querySelector('pre').textContent=d.slice(0,30).join('\n')}
+  else{li.className='ok';li.textContent=`✓ ${id} · PG ${a.base.pg} · CA ${a.base.ca} · ataque ${a.base.cuerpoACuerpo.ataque} · F/R/V ${a.base.salvaciones.fortaleza}/${a.base.salvaciones.reflejos}/${a.base.salvaciones.voluntad}`}
+  lista.appendChild(li)}
+ const r=document.getElementById('resumen');
+ r.className=fallos?'ko':'ok';
+ r.textContent=fallos?`${fallos} de ${ids.size} personajes no coinciden.`:`Todo coincide: ${ids.size} personajes.`;
+ window.RESULTADO_PRUEBAS={fallos,total:ids.size};
+})();
+</script>
+</body>
+</html>

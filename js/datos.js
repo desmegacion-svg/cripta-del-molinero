@@ -1,0 +1,154 @@
+/* Tablas de datos: razas, clases, habilidades, armas, dotes, conjuros,
+   enemigos, nombres, apariencia y trasfondos. */
+const AB=[['fue','Fuerza','FUE'],['des','Destreza','DES'],['con','Constitución','CON'],['int','Inteligencia','INT'],['sab','Sabiduría','SAB'],['car','Carisma','CAR']];
+const ABN=Object.fromEntries(AB.map(a=>[a[0],a[1]]));
+
+const RACES={
+humano:{n:'Humano',adj:{},size:'M',vel:9,sk:{},d:'Versátiles y ambiciosos. Ganan una dote y más habilidades.',rs:['+1 dote adicional a nivel 1','+4 puntos de habilidad a nivel 1']},
+enano:{n:'Enano',adj:{con:2,car:-2},size:'M',vel:6,sk:{},saveSp:2,d:'Tenaces y duros como la roca de sus montañas.',rs:['Visión en la oscuridad 18 m','+2 a las salvaciones contra conjuros y venenos','Estabilidad: +4 para resistir derribos']},
+elfo:{n:'Elfo',adj:{des:2,con:-2},size:'M',vel:9,sk:{avi:2,bus:2,esc:2},sleepImm:1,d:'Gráciles y de sentidos agudos.',rs:['Visión en la penumbra','Inmune a dormir mágico; +2 contra encantamientos','+2 a Avistar, Buscar y Escuchar']},
+gnomo:{n:'Gnomo',adj:{con:2,fue:-2},size:'P',vel:6,sk:{esc:2},d:'Pequeños, curiosos y resistentes.',rs:['Tamaño Pequeño: +1 a la CA y al ataque, +4 a Esconderse','Visión en la penumbra','+2 a Escuchar','+2 contra ilusiones']},
+mediano:{n:'Mediano',adj:{des:2,fue:-2},size:'P',vel:6,sk:{tre:2,sal:2,mov:2,esc:2},saveAll:1,fear:2,d:'Ágiles, valientes y con suerte.',rs:['Tamaño Pequeño: +1 a la CA y al ataque, +4 a Esconderse','+1 a todas las salvaciones; +2 contra miedo','+2 a Trepar, Saltar, Moverse sigilosamente y Escuchar']},
+semielfo:{n:'Semielfo',adj:{},size:'M',vel:9,sk:{avi:1,bus:1,esc:1,dip:2},sleepImm:1,d:'Entre dos mundos, diplomáticos natos.',rs:['Inmune a dormir mágico; +2 contra encantamientos','+1 a Avistar, Buscar y Escuchar','+2 a Diplomacia']},
+semiorco:{n:'Semiorco',adj:{fue:2,int:-2,car:-2},size:'M',vel:9,sk:{},d:'Fuertes y feroces, a menudo marginados.',rs:['Visión en la oscuridad 18 m']}
+};
+
+const SK=[['abr','Abrir cerraduras','des',1],['ave','Averiguar intenciones','sab',0],['avi','Avistar','sab',0],['bus','Buscar','int',0],['cnc','Concentración','con',0],['arc','Conocimiento (arcano)','int',1],['nat','Conocimiento (naturaleza)','int',1],['rel','Conocimiento (religión)','int',1],['cdc','Conocimiento de conjuros','int',1],['dsc','Descifrar escritura','int',1],['dip','Diplomacia','car',0],['eng','Engañar','car',0],['equ','Equilibrio','des',0],['eso','Esconderse','des',0],['esc','Escuchar','sab',0],['itp','Interpretar','car',0],['itm','Intimidar','car',0],['inu','Inutilizar mecanismo','int',1],['mov','Moverse sigilosamente','des',0],['nad','Nadar','fue',0],['pir','Piruetas','des',1],['sal','Saltar','fue',0],['san','Sanar','sab',0],['sup','Supervivencia','sab',0],['tra','Trato con animales','car',1],['tre','Trepar','fue',0]];
+const ACPS=['equ','eso','mov','pir','sal','tre','nad'];
+
+const ARMS={
+hachaGrande:{n:'Gran hacha',d:'1d12',ds:'1d10',cr:20,x:3,h:2,t:'c'},
+espadaLarga:{n:'Espada larga',d:'1d8',ds:'1d6',cr:19,x:2,h:1,t:'c'},
+mazaPesada:{n:'Maza pesada',d:'1d8',ds:'1d6',cr:20,x:2,h:1,t:'b'},
+estoque:{n:'Estoque',d:'1d6',ds:'1d4',cr:18,x:2,h:1,t:'p'},
+espadaCorta:{n:'Espada corta',d:'1d6',ds:'1d4',cr:19,x:2,h:1,t:'p'},
+cimitarra:{n:'Cimitarra',d:'1d6',ds:'1d4',cr:18,x:2,h:1,t:'c'},
+baston:{n:'Bastón',d:'1d6',ds:'1d4',cr:20,x:2,h:2,t:'b'},
+sinArmas:{n:'Impacto sin armas',d:'1d6',ds:'1d4',cr:20,x:2,h:1,t:'b'},
+daga:{n:'Daga',d:'1d4',ds:'1d3',cr:19,x:2,h:1,t:'p'},
+arcoCorto:{n:'Arco corto',d:'1d6',ds:'1d4',cr:20,x:3,r:'arco',t:'p'},
+arcoLargo:{n:'Arco largo',d:'1d8',ds:'1d6',cr:20,x:3,r:'arco',t:'p'},
+ballesta:{n:'Ballesta ligera',d:'1d8',ds:'1d6',cr:19,x:2,r:'ballesta',t:'p'},
+honda:{n:'Honda',d:'1d4',ds:'1d3',cr:20,x:2,r:'honda',t:'b'}
+};
+const ARMOR={cuero:{n:'Armadura de cuero',ca:2,md:6,acp:0},tachonado:{n:'Cuero tachonado',ca:3,md:5,acp:-1},escamas:{n:'Cota de escamas',ca:4,md:3,acp:-4}};
+const SHIELD={escP:{n:'Escudo pesado de madera',ca:2,acp:-2}};
+
+const ALS=[['LB','Legal bueno'],['NB','Neutral bueno'],['CB','Caótico bueno'],['LN','Legal neutral'],['N','Neutral auténtico'],['CN','Caótico neutral'],['LM','Legal maligno'],['NM','Neutral maligno'],['CM','Caótico maligno']];
+const ALL_AL=ALS.map(a=>a[0]);
+
+const CL={
+barb:{n:'Bárbaro',dg:12,bab:1,fo:2,re:0,vo:0,sp:4,sk:['tre','itm','sal','esc','sup','nad','tra'],kit:{m:'hachaGrande',r:'arcoCorto',arm:'tachonado'},ord:['fue','con','des','sab','car','int'],al:['NB','CB','N','CN','NM','CM'],d:'Guerrero salvaje que entra en furia.',rs:['Furia 1/día: +4 Fue, +4 Con, +2 Voluntad, −2 CA','Movimiento rápido (+3 m)']},
+bard:{n:'Bardo',dg:6,bab:0,fo:0,re:2,vo:2,sp:6,key:'car',sk:['eng','tre','cnc','dsc','dip','eso','sal','arc','rel','nat','esc','mov','ave','cdc','nad','pir','equ','itp'],kit:{m:'estoque',r:'ballesta',arm:'cuero'},ord:['car','des','con','int','sab','fue'],al:['NB','CB','N','CN','NM','CM'],d:'Artista errante con magia y música.',rs:['Música de bardo: Inspirar valor (+1 al ataque y daño) 1/día; requiere 3 rangos en Interpretar','Conocimiento de bardo','Conjuros arcanos espontáneos (Carisma)']},
+cler:{n:'Clérigo',dg:8,bab:0,fo:2,re:0,vo:2,sp:2,key:'sab',sk:['cnc','dip','san','arc','rel','cdc'],kit:{m:'mazaPesada',r:'ballesta',arm:'escamas',sh:'escP'},ord:['sab','con','fue','car','des','int'],al:ALL_AL,d:'Sacerdote armado con fe y conjuros divinos.',rs:['Expulsar muertos vivientes (3 + Carisma veces al día)','Lanzamiento espontáneo de Curar heridas leves','Conjuros divinos preparados (Sabiduría) y un dominio']},
+drui:{n:'Druida',dg:8,bab:0,fo:2,re:0,vo:2,sp:4,key:'sab',sk:['cnc','dip','tra','san','nat','esc','avi','sup','nad','cdc'],kit:{m:'cimitarra',r:'honda',arm:'cuero',sh:'escP'},ord:['sab','con','des','int','fue','car'],al:['NB','LN','N','CN','NM'],d:'Guardián de la naturaleza con un compañero animal.',rs:['Compañero animal: un lobo que lucha a tu lado','Empatía salvaje','Conjuros divinos preparados (Sabiduría)']},
+guer:{n:'Guerrero',dg:10,bab:1,fo:2,re:0,vo:0,sp:2,sk:['tre','tra','itm','sal','nad'],kit:{m:'espadaLarga',r:'arcoCorto',arm:'escamas',sh:'escP'},ord:['fue','con','des','sab','int','car'],al:ALL_AL,d:'Maestro de las armas y las armaduras.',rs:['Dote adicional de combate']},
+monk:{n:'Monje',dg:8,bab:0,fo:2,re:2,vo:2,sp:4,sk:['equ','tre','cnc','dip','eso','sal','arc','rel','esc','mov','ave','avi','pir','nad','itp'],kit:{m:'sinArmas',r:'honda'},auto:['sinArmasMej','aturdidor'],ord:['sab','des','fue','con','int','car'],al:['LB','LN','LM'],d:'Artista marcial disciplinado.',rs:['Ráfaga de golpes: dos ataques con −2','Golpe aturdidor 1/día (Fortaleza CD 10 + Sab)','Bonificador de Sabiduría a la CA sin armadura','Impacto sin armas 1d6']},
+pala:{n:'Paladín',dg:10,bab:1,fo:2,re:0,vo:0,sp:2,sk:['cnc','dip','tra','san','rel','ave'],kit:{m:'espadaLarga',r:'ballesta',arm:'escamas',sh:'escP'},ord:['fue','car','con','sab','des','int'],al:['LB'],d:'Campeón sagrado de la ley y el bien.',rs:['Aura de bien','Detectar el mal','Castigar el mal 1/día: +Car al ataque, +1 al daño']},
+expl:{n:'Explorador',dg:8,bab:1,fo:2,re:2,vo:0,sp:6,sk:['tre','cnc','tra','san','eso','sal','nat','esc','mov','bus','avi','sup','nad'],kit:{m:'espadaLarga',r:'arcoLargo',arm:'tachonado'},ord:['des','fue','sab','con','int','car'],al:ALL_AL,d:'Rastreador y cazador de las tierras salvajes.',rs:['Enemigo predilecto: +2 al daño contra un tipo de criatura','Rastrear','Empatía salvaje']},
+pica:{n:'Pícaro',dg:6,bab:0,fo:0,re:2,vo:0,sp:8,sk:['equ','eng','tre','dsc','dip','inu','eso','itm','sal','esc','mov','abr','bus','ave','avi','nad','pir','itp'],kit:{m:'espadaCorta',r:'ballesta',arm:'cuero'},ord:['des','int','con','car','sab','fue'],al:ALL_AL,d:'Experto en sigilo, trampas y golpes certeros.',rs:['Ataque furtivo +1d6 contra enemigos desprevenidos o tras una finta','Encontrar trampas']},
+hech:{n:'Hechicero',dg:4,bab:0,fo:0,re:0,vo:2,sp:2,key:'car',sk:['cnc','arc','cdc','eng'],kit:{m:'daga',r:'ballesta'},ord:['car','des','con','int','sab','fue'],al:ALL_AL,d:'La magia corre por su sangre.',rs:['Conjuros arcanos espontáneos (Carisma)','Familiar opcional']},
+mago:{n:'Mago',dg:4,bab:0,fo:0,re:0,vo:2,sp:2,key:'int',sk:['cnc','dsc','arc','rel','nat','cdc'],kit:{m:'baston',r:'ballesta'},ord:['int','des','con','sab','car','fue'],al:ALL_AL,d:'Estudioso de la magia arcana.',rs:['Conjuros arcanos preparados (Inteligencia)','Familiar opcional','Escribir pergaminos']}
+};
+
+const FT={
+alerta:{n:'Alerta',t:'+2 a Avistar y Escuchar.',sk:{avi:2,esc:2}},
+atletico:{n:'Atlético',t:'+2 a Trepar y Nadar.',sk:{tre:2,nad:2}},
+sigiloso:{n:'Sigiloso',t:'+2 a Esconderse y Moverse sigilosamente.',sk:{eso:2,mov:2}},
+persuasivo:{n:'Persuasivo',t:'+2 a Engañar e Intimidar.',sk:{eng:2,itm:2}},
+negociador:{n:'Negociador',t:'+2 a Diplomacia y Averiguar intenciones.',sk:{dip:2,ave:2}},
+autosuf:{n:'Autosuficiente',t:'+2 a Sanar y Supervivencia.',sk:{san:2,sup:2}},
+dureza:{n:'Dureza',t:'+3 puntos de golpe.'},
+fort:{n:'Gran fortaleza',t:'+2 a las salvaciones de Fortaleza.'},
+refl:{n:'Reflejos rápidos',t:'+2 a las salvaciones de Reflejos.'},
+vol:{n:'Voluntad de hierro',t:'+2 a las salvaciones de Voluntad.'},
+inic:{n:'Iniciativa mejorada',t:'+4 a la iniciativa.',c:1},
+esquiva:{n:'Esquiva',t:'+1 de esquiva a la CA. Requiere Des 13.',c:1,req:C=>C.ab.des>=13,rq:'Des 13'},
+poder:{n:'Ataque poderoso',t:'Cambia −1 al ataque por +1 al daño (+2 a dos manos). Requiere Fue 13 y ataque base +1.',c:1,req:C=>C.ab.fue>=13&&C.bab>=1,rq:'Fue 13, ataque base +1'},
+soltura:{n:'Soltura con un arma',t:'+1 al ataque con tu arma cuerpo a cuerpo. Requiere ataque base +1.',c:1,req:C=>C.bab>=1,rq:'ataque base +1'},
+bocajarro:{n:'Disparo a bocajarro',t:'+1 al ataque y daño a distancia (los combates de la aventura son a corta distancia).',c:1}
+};
+const AUTOFT={sinArmasMej:'Golpe sin armas mejorado',aturdidor:'Golpe aturdidor'};
+
+const SP={
+rayo:{n:'Rayo de escarcha',lv:0,cl:['mago','hech'],t:'Ataque de toque a distancia: 1d3 de frío.'},
+acido:{n:'Salpicadura de ácido',lv:0,cl:['mago','hech'],t:'Ataque de toque a distancia: 1d3 de ácido.'},
+aturdir:{n:'Aturdir',lv:0,cl:['mago','hech','bard'],t:'Un humanoide de 4 DG o menos pierde su siguiente acción (Voluntad niega).'},
+resist:{n:'Resistencia',lv:0,cl:['mago','hech','bard','cler','drui'],t:'+1 a tus salvaciones durante el combate.'},
+luz:{n:'Luz',lv:0,cl:['mago','hech','bard','cler','drui'],t:'Un objeto brilla como una antorcha.'},
+detMag:{n:'Detectar magia',lv:0,cl:['mago','hech','bard','cler','drui'],t:'Percibes auras mágicas cercanas.'},
+curarMen:{n:'Curar heridas menores',lv:0,cl:['cler','drui'],t:'Cura 1 PG.'},
+virtud:{n:'Virtud',lv:0,cl:['cler','drui'],t:'Ganas 1 PG temporal.'},
+orient:{n:'Orientación divina',lv:0,cl:['cler','drui'],t:'+1 a tu siguiente tirada de ataque.'},
+proy:{n:'Proyectil mágico',lv:1,cl:['mago','hech'],t:'Impacta siempre: 1d4+1 de fuerza.'},
+dormir:{n:'Dormir',lv:1,cl:['mago','hech','bard'],t:'Duerme hasta 4 DG de criaturas vivas (Voluntad niega). Una criatura dormida puede ser rematada.'},
+manos:{n:'Manos ardientes',lv:1,cl:['mago','hech'],t:'Cono de fuego contra todos los enemigos: 1d4 (Reflejos mitad).'},
+armMago:{n:'Armadura de mago',lv:1,cl:['mago','hech'],t:'+4 de armadura a la CA hasta tu próximo descanso.'},
+escudo:{n:'Escudo',lv:1,cl:['mago','hech'],t:'+4 de escudo a la CA durante el combate.'},
+miedo:{n:'Causar miedo',lv:1,cl:['mago','hech','cler','bard'],t:'Una criatura viva de 5 DG o menos huye (Voluntad: solo queda sacudida).'},
+curarLev:{n:'Curar heridas leves',lv:1,cl:['cler','drui','bard'],t:'Cura 1d8+1 PG. Contra un muerto viviente, inflige ese daño (toque; Voluntad mitad).'},
+bendecir:{n:'Bendecir',lv:1,cl:['cler'],t:'+1 al ataque durante el combate.'},
+favor:{n:'Favor divino',lv:1,cl:['cler'],t:'+1 al ataque y al daño durante el combate.'},
+escFe:{n:'Escudo de la fe',lv:1,cl:['cler'],t:'+2 de desvío a la CA durante el combate.'},
+llama:{n:'Producir llama',lv:1,cl:['drui'],t:'Llamas en tu mano: después puedes arrojarlas cada ronda (toque a distancia, 1d6+1 de fuego).'},
+enmar:{n:'Enmarañar',lv:1,cl:['drui'],t:'Las plantas atrapan a los enemigos (Reflejos niega): −2 al ataque y a la CA.'},
+colmillo:{n:'Colmillo mágico',lv:1,cl:['drui'],t:'Tu compañero animal gana +1 al ataque y al daño en este combate.'},
+armaMag:{n:'Arma mágica',lv:1,cl:[],t:'+1 al ataque y al daño durante el combate.'},
+infligir:{n:'Infligir heridas leves',lv:1,cl:[],t:'Toque: 1d8+1 de daño (Voluntad mitad). Cura a los muertos vivientes.'}
+};
+const DOM={
+curacion:{n:'Curación',sp:'curarLev',t:'Tus curaciones suman +1 nivel de lanzador.'},
+guerra:{n:'Guerra',sp:'armaMag',t:'Soltura con un arma gratuita (+1 al ataque).'},
+destruccion:{n:'Destrucción',sp:'infligir',t:'Golpe destructor 1/día: +4 al ataque y +1 al daño.'},
+sol:{n:'Sol',sp:'manos',t:'Expulsión mayor 1/día: los muertos vivientes que expulses quedan destruidos.'}
+};
+const FAV=[['animal','Animales'],['goblinoide','Humanoides (goblinoides)'],['muerto','Muertos vivientes'],['humano','Humanoides (humanos)']];
+const FAM={'':'Sin familiar',sapo:'Sapo (+3 PG)',gato:'Gato (+3 Moverse sigilosamente)',buho:'Búho (+3 Avistar)',murcielago:'Murciélago (+3 Escuchar)',rata:'Rata (+2 Fortaleza)',comadreja:'Comadreja (+2 Reflejos)',serpiente:'Serpiente (+3 Engañar)',lagarto:'Lagarto (+3 Trepar)'};
+const FAMSK={gato:['mov',3],buho:['avi',3],murcielago:['esc',3],serpiente:['eng',3],lagarto:['tre',3]};
+
+const EN={
+lobo:{n:'Lobo',hd:2,hp:13,ac:14,tac:12,ff:12,atk:3,dmg:'1d6+1',cr:20,x:2,f:5,r:5,v:1,xp:300,type:'animal',evil:false,init:2,trip:1,fb:2,fpen:-8},
+goblin:{n:'Goblin',hd:1,hp:5,ac:15,tac:12,ff:14,atk:2,dmg:'1d6',cr:20,x:2,f:3,r:1,v:-1,xp:100,type:'goblinoide',evil:true,init:1,hum:1,fb:0,fpen:0},
+esq:{n:'Esqueleto',hd:1,hp:6,ac:15,tac:11,ff:14,atk:1,dmg:'1d6+1',cr:18,x:2,f:0,r:1,v:2,xp:100,type:'muerto',evil:true,init:5,und:1,dr:{n:5,t:'b',l:'contundente'},immC:1},
+zombi:{n:'Zombi',hd:2,hp:16,ac:11,tac:9,ff:11,atk:2,dmg:'1d6+1',cr:20,x:2,f:0,r:-1,v:3,xp:150,type:'muerto',evil:true,init:-1,und:1,dr:{n:5,t:'c',l:'cortante'}},
+morvan:{n:'Morvan',hd:2,hp:9,ac:12,tac:11,ff:11,atk:0,dmg:'1d4',cr:19,x:2,f:1,r:1,v:4,xp:300,type:'humano',evil:true,init:1,hum:1,fb:3,fpen:0}
+};
+const FOE_SVG={
+lobo:'<path d="M12 16l10 14h20l10-14 4 22-8 16-8 6H22l-8-6-8-16z" fill="#4a4250"/><path d="M24 44q8 6 16 0l-3 10h-10z" fill="#6b6170"/><circle cx="25" cy="35" r="3" fill="#2fa696"/><circle cx="39" cy="35" r="3" fill="#2fa696"/><path d="M29 48h6l-3 4z" fill="#16121a"/>',
+goblin:'<path d="M6 22l17 9M58 22l-17 9" stroke="#8a7a3a" stroke-width="8" stroke-linecap="round"/><ellipse cx="32" cy="36" rx="16" ry="18" fill="#8a7a3a"/><circle cx="26" cy="32" r="3" fill="#e2b93b"/><circle cx="38" cy="32" r="3" fill="#e2b93b"/><path d="M23 44q9 7 18 0" stroke="#2a1d22" stroke-width="2" fill="none"/><path d="M27 45l2 3 2-3M33 45l2 3 2-3" fill="#fff"/>',
+esq:'<path d="M16 30a16 16 0 1 1 32 0v8l-4 4v8H20v-8l-4-4z" fill="#e4d7c0" stroke="#8d7d68"/><circle cx="25" cy="31" r="5" fill="#16121a"/><circle cx="39" cy="31" r="5" fill="#16121a"/><path d="M32 37l-3 5h6z" fill="#16121a"/><path d="M24 50v-5M29 50v-5M35 50v-5M40 50v-5" stroke="#16121a" stroke-width="2"/>',
+zombi:'<path d="M18 20h28l4 13-2 17-8 8H24l-8-8-2-17z" fill="#7d8a86"/><circle cx="26" cy="33" r="3" fill="#16121a"/><circle cx="39" cy="34" r="2" fill="#16121a"/><path d="M23 47q9-3 18 1" stroke="#3b2430" stroke-width="3" fill="none"/><path d="M20 25l8 4M37 23v7M34 26h6" stroke="#3b2430" stroke-width="2"/>',
+morvan:'<path d="M32 5l21 21v33H11V26z" fill="#2c2332"/><ellipse cx="32" cy="34" rx="10" ry="12" fill="#c9b6a0"/><circle cx="28" cy="32" r="2" fill="#2fa696"/><circle cx="36" cy="32" r="2" fill="#2fa696"/><path d="M28 42h8" stroke="#2a1d22" stroke-width="2"/>'
+};
+
+const NAMES={humano:['Aldric','Mirela','Bruno','Teodora','Iván','Selene','Ramiro','Ximena'],enano:['Dorgan','Brunhilda','Torvek','Hilda','Bárgoth','Grenda'],elfo:['Elarion','Sylvara','Thaliel','Ilyndra','Faelan','Liriel'],gnomo:['Fizwin','Nimra','Bodrik','Tila','Quillo','Pelnna'],mediano:['Pip Hojarasca','Rosa Bajacolina','Tomás Pieligero','Lila Robledo'],semielfo:['Kael','Liria','Darian','Nerea','Aiden'],semiorco:['Grusk','Ugra','Thokk','Varga','Murk']};
+const LOOK={
+humano:{h:[160,190],w:[55,95],a:[16,45]},enano:{h:[120,135],w:[60,90],a:[40,120]},elfo:{h:[145,170],w:[40,60],a:[110,300]},gnomo:{h:[95,110],w:[18,22],a:[40,150]},mediano:{h:[85,100],w:[14,18],a:[20,60]},semielfo:{h:[150,180],w:[45,80],a:[20,60]},semiorco:{h:[165,200],w:[70,130],a:[14,35]}};
+const OJOS=['castaños','verdes','grises','azules','ámbar','negros','avellana'];
+const PELO=['negro','castaño','cobrizo','rubio ceniza','canoso','rapado','pelirrojo trenzado'];
+const PIEL=['clara','morena','curtida por el sol','pecosa','oliva','pálida'];
+const MARCA=['Cicatriz que le parte la ceja izquierda.','Tatuaje de una golondrina en la muñeca.','Nariz rota que soldó torcida.','Un mechón completamente blanco.','Voz ronca, casi un susurro.','Siempre huele un poco a humo.','Un diente de oro que asoma al sonreír.'];
+const ORIG=['Pasó la infancia en la forja de una aldea fronteriza.','Se crio en un templo, entre velas y libros de oraciones.','Sirvió tres años en la guardia del camino real.','Le expulsaron de una academia por hacer demasiadas preguntas.','Aprendió a cazar en las colinas antes que a leer.','Su familia tuvo tierras y títulos, y los perdió todos.','Durante años pasó mercancía de contrabando por la frontera.'];
+const SUCE=['Un incendio se llevó su casa y a casi todos los suyos.','Debe dinero a gente que no perdona.','Cada luna nueva sueña con una puerta de piedra que no sabe abrir.','Su hermano menor desapareció hace dos inviernos.','Juró a un moribundo terminar lo que él no pudo.'];
+const MOTI=['Busca redimirse de un error del que nunca habla.','Quiere que su nombre se cante en las posadas.','Necesita oro, y pronto.','Persigue un rumor sobre su verdadero origen.','Cree que una fuerza superior guía sus pasos.'];
+const PERS=['Habla poco y observa mucho.','Bromea en los peores momentos.','Desconfía de quien sonríe demasiado.','No soporta ver sufrir a un animal.','Siempre cumple su palabra, aunque le cueste caro.','Es generoso hasta la imprudencia.'];
+const DEI=['Aurel, el Sol Velado (luz y protección)','La Madre del Trigo (cosecha y hogar)','El Herrero Silencioso (oficio y esfuerzo)','Vey, la Errante (caminos y suerte)','La Dama de Ceniza (muerte justa y descanso)','Ninguna'];
+
+const PB={8:0,9:1,10:2,11:3,12:4,13:5,14:6,15:8,16:10,17:13,18:16};
+const ARR=[15,14,13,12,10,8];
+
+
+const XPN=[0,0,1000,3000];
+const BABT={barb:1,guer:1,pala:1,expl:1,bard:.75,cler:.75,drui:.75,monk:.75,pica:.75,hech:.5,mago:.5};
+
+const RS2={barb:['Esquiva asombrosa: conservas tu Destreza a la CA aunque te pillen desprevenido'],
+ bard:['Música de bardo 2/día','Aprendes conjuros de nivel 1 (para lanzarlos a nivel 2 necesitas Carisma 12 o más)'],
+ cler:['Más conjuros: 4 de nivel 0 y 2 de nivel 1, más el de dominio','Expulsas como clérigo de nivel 2','Nivel de lanzador 2: curas 1d8+2'],
+ drui:['Paso forestal','Más conjuros: 4 de nivel 0 y 2 de nivel 1','Nivel de lanzador 2: Producir llama hace 1d6+2'],
+ guer:['Dote adicional de combate'],
+ monk:['Evasión: si salvas por Reflejos contra un efecto de mitad de daño, no recibes nada','Dote adicional: Desviar flechas','Golpe aturdidor 2/día, CD 11 + Sabiduría'],
+ pala:['Gracia divina: sumas tu Carisma a las salvaciones','Imposición de manos: curas Carisma × 2 PG al día','Castigar el mal: +2 al daño'],
+ expl:['Estilo de combate (tiro con arco): Disparo rápido, dos disparos a −2'],
+ pica:['Evasión: si salvas por Reflejos contra un efecto de mitad de daño, no recibes nada'],
+ hech:['Más conjuros: 6 de nivel 0 y 4 de nivel 1; conoces 5 y 2'],
+ mago:['Más conjuros: 4 de nivel 0 y 2 de nivel 1; añades conjuros a tu libro']};
