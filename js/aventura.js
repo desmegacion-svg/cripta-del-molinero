@@ -30,7 +30,7 @@ function ckO(l,kind,id,dc,ok,ko,o={}){const C=calc(S.c,S.g);let b,name,av=true;
  return opt(l,()=>{const r=d(20),tot=r+b;let tg,lab;
   if(typeof dc==='number'){tg=dc;lab='CD'}else{tg=-99;for(let k=0;k<(dc.n||1);k++)tg=Math.max(tg,d(20)+dc.b);lab=dc.lab}
   const okk=tot>=tg;const line=`${name}: d20 (${r}) ${sg(b)} = ${tot} contra ${lab} ${tg} → ${okk?'éxito':'fallo'}`;
-  setDie(r,line);glog(line);const out=(okk?ok:ko)();S.g.res={txt:out.txt,next:out.next,line,ok:okk}},
+  setDie(r,line);glog(line);const out=(okk?ok:ko)();S.g.res={txt:out.txt,next:out.next,line:out.line?line+' · '+out.line:line,ok:okk}},
   `${name} ${sg(b)} · ${typeof dc==='number'?'CD '+dc:'enfrentada'}`,av?'':'Requiere al menos 1 rango')}
 
 function trap(pre){const g=S.g,C=calc(S.c,g);const r=d(20),tot=r+10,hit=r===20||(r!==1&&tot>=C.ac);
