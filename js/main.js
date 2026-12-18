@@ -98,5 +98,6 @@ app.addEventListener('change',ev=>{const t=ev.target;if(!t.dataset.s)return;cons
 
 const boot=data=>{try{if(data&&data.S)S=data.S;else{const x=localStorage.getItem(K_STORE);if(x)S=JSON.parse(x)}}catch(e){}
  if(!S||!S.c||(S.screen==='play'&&!S.g))S={screen:'create',step:0,c:newChar(),g:null};
+ delete S.confirm;/* la confirmación de «Abandonar» no sobrevive a una recarga */
  render();try{window.claude?.hot?.snapshot(()=>({S}))}catch(e){}};
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});

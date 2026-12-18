@@ -76,7 +76,7 @@ function rStep5(C){const c=S.c,K=CL[c.cls],sl=C.slots;let h=`<h2 class="sec-h">R
 const adjTxt=a=>{const e=Object.entries(a);return e.length?e.map(([k,v])=>`${sg(v)} ${AB.find(x=>x[0]===k)[2]}`).join(', '):'Sin ajustes'};
 const kitTxt=K=>[ARMS[K.kit.m].n,K.kit.r&&ARMS[K.kit.r].n,K.kit.arm&&ARMOR[K.kit.arm].n,K.kit.sh&&SHIELD[K.kit.sh].n].filter(Boolean).join(', ');
 
-function sheetHTML(c,g){const C=calc(c,g),K=CL[c.cls],R=RACES[c.race];const hp=g?g.hp:C.hpMax,mx=C.hpMax+(g&&g.cmb&&g.cb.rage?2:0);
+function sheetHTML(c,g){const C=calc(c,g),K=CL[c.cls],R=RACES[c.race];const hp=g?g.hp:C.hpMax,mx=C.hpMax+(g&&g.cmb&&g.cb.rage?rageHp(c):0);
  const skl=SK.filter(([id])=>C.sk[id].rk>0||(C.sk[id].ok&&C.sk[id].tot>=3)).map(([id])=>`<tr><td>${C.sk[id].n}</td><td>${sg(C.sk[id].tot)}</td></tr>`).join('');
  const sl=C.slots;const left=g&&sl?`Quedan hoy: ${c.hero!==false?'nivel 0 a voluntad':Math.max(0,sl.s0-g.used[0])+' de nivel 0'}${sl.s1?`, ${Math.max(0,sl.s1-g.used[1])} de nivel 1`:''}${sl.sd?`, ${Math.max(0,sl.sd-g.used.d)} de dominio`:''}.`:'';
  const sps=knownSpells(c);

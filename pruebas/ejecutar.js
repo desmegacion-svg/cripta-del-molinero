@@ -178,6 +178,20 @@ const PJS=[
   ok(/Prueba: d4 \d+ · d6 \d+ · d8 \d+ · d10 \d+ · d12 \d+ · d20 \d+ · d% \d+/.test(tray),'la tirada termina y se muestra: '+tray);
   ok(!errores.length,'sin errores en la consola'+(errores.length?': '+errores.join(' | '):''));await p.close()}
 
+ console.log('7. Arreglos sobre el original');
+ {const {p,errores}=await pagina(b,{semilla:11});await p.goto(juego);
+  await partida(p,{pj:PJS[0],max:0});
+  let linea='';
+  for(let k=0;k<30&&!linea;k++){await p.evaluate(()=>go('trampilla'));await clic(p,'[data-a="opt"][data-v="0"]');
+   const t=await p.evaluate(()=>(document.querySelector('.result small')||{}).textContent||'');if(t.includes('→ fallo'))linea=t}
+  ok(/^Buscar: d20 .*→ fallo · Trampa de dardo: d20 \(\d+\) \+10 = \d+ contra tu CA \d+$/.test(linea),'trampilla: al fallar Buscar trampas se ve también la tirada del dardo: '+linea);
+  await clic(p,'[data-a="reset"]');
+  const antes=await p.textContent('[data-a="reset"]');
+  await p.reload();await p.waitForSelector('[data-a="reset"]');
+  const despues=await p.textContent('[data-a="reset"]');
+  ok(antes==='¿Seguro? Toca otra vez'&&despues==='Abandonar y crear otro personaje',`«Abandonar»: tras pulsarlo una vez y recargar, vuelve a «${despues}»`);
+  ok(!errores.length,'sin errores en la consola'+(errores.length?': '+errores.join(' | '):''));await p.close()}
+
  await b.close();
  console.log(fallos?`\n${fallos} comprobaciones fallaron.`:'\nTodas las comprobaciones pasaron.');
  process.exit(fallos?1:0)})();

@@ -4,16 +4,15 @@
 function newGame(keep){const c=S.c,C=calc(c);const m=C.m;
  S.g={node:'intro',hp:C.hpMax,thp:0,xp:keep||0,gold:15,pots:c.hero!==false?2:1,sw:c.hero!==false?1:0,f:{},used:{0:0,1:0,d:0},uses:dailyUses(c,m),mage:false,fat:0,shk:0,lost:false,comp:c.cls==='drui'?13:0,cmb:null,cb:{},res:null,log:[],over:null,ck:null,last:null,lastTxt:''};
  S.screen='play';go('intro')}
-const g_=()=>S.g;
 function glog(t){const g=S.g;g.log.push(t);if(g.log.length>120)g.log.shift()}
 function clog(t){S.g.cmb.lg.push(t);glog(t)}
 function setDie(r,txt){qDie(20,r);S.g.last=r;S.g.lastTxt=txt||'';S.g.spin=(S.g.spin||0)+1}
 function snap(){const g=S.g;const o={...g};delete o.ck;delete o.log;delete o.res;return JSON.parse(JSON.stringify(o))}
 function go(n){const g=S.g;g.node=n;g.res=null;if(N[n].enter)N[n].enter();g.ck=snap();render(true)}
-function maxHp(){const C=calc(S.c,S.g);return C.hpMax+(S.g.cmb&&S.g.cb.rage?2:0)}
+function maxHp(){const C=calc(S.c,S.g);return C.hpMax+(S.g.cmb&&S.g.cb.rage?rageHp(S.c):0)}
 function heal(x){const g=S.g;const b=g.hp;g.hp=Math.min(maxHp(),g.hp+x);return g.hp-b}
 function hurtP(n){const g=S.g;const a=Math.min(g.thp,n);g.thp-=a;g.hp-=n-a}
-function rest(){const g=S.g,c=S.c,m=calc(c).m;g.used={0:0,1:0,d:0};g.uses=dailyUses(c,m);g.fat=0;g.mage=false;g.thp=0;heal(1)}
+function rest(){const g=S.g,c=S.c,m=calc(c).m;g.used={0:0,1:0,d:0};g.uses=dailyUses(c,m);g.fat=0;g.mage=false;g.thp=0;heal(LV(c))}
 function secondWind(){const g=S.g;if(g.hp<=0&&g.sw){g.sw=0;g.hp=Math.ceil(calc(S.c,g).hpMax/2);const t=`Segundo aliento: te niegas a caer y te levantas con ${g.hp} PG.`;if(g.cmb)clog(t);else glog(t);if(g.res)g.res.txt+=` <b>${t}</b>`;return true}return false}
 function checkOver(){const g=S.g;if(g.hp<=0&&!g.over&&!secondWind()){g.over={dead:g.hp<=-10}}}
 
@@ -30,7 +29,7 @@ function ckO(l,kind,id,dc,ok,ko,o={}){const C=calc(S.c,S.g);let b,name,av=true;
  return opt(l,()=>{const r=d(20),tot=r+b;let tg,lab;
   if(typeof dc==='number'){tg=dc;lab='CD'}else{tg=-99;for(let k=0;k<(dc.n||1);k++)tg=Math.max(tg,d(20)+dc.b);lab=dc.lab}
   const okk=tot>=tg;const line=`${name}: d20 (${r}) ${sg(b)} = ${tot} contra ${lab} ${tg} → ${okk?'éxito':'fallo'}`;
-  setDie(r,line);glog(line);const out=(okk?ok:ko)();S.g.res={txt:out.txt,next:out.next,line,ok:okk}},
+  setDie(r,line);glog(line);const out=(okk?ok:ko)();S.g.res={txt:out.txt,next:out.next,line:out.line?line+' · '+out.line:line,ok:okk}},
   `${name} ${sg(b)} · ${typeof dc==='number'?'CD '+dc:'enfrentada'}`,av?'':'Requiere al menos 1 rango')}
 
 function trap(pre){const g=S.g,C=calc(S.c,g);const r=d(20),tot=r+10,hit=r===20||(r!==1&&tot>=C.ac);
@@ -67,7 +66,7 @@ molino_int:{t:'Dentro del molino',p:()=>['Huele a harina podrida y a cera quemad
   const found=()=>{const g=S.g;g.f.llave=1;g.pots++;g.gold+=14};
   if(!f.busc){l.push(ckO('Registrar el molino','sk','bus',15,()=>{S.g.f.busc=1;found();return res('Entre sacos rotos encuentras el hatillo de los goblins: <b>una poción de curar heridas leves, 14 po y una llave de hierro</b> grande y nueva.','molino_int')},()=>{S.g.f.busc=1;return res('Solo encuentras ratones y harina húmeda.','molino_int')}));
    if(knownSpells(S.c).includes('detMag')&&canCast('detMag'))l.push(rO('Lanzar Detectar magia','Una tenue aura brilla bajo un montón de sacos rotos. Debajo está el hatillo de los goblins: <b>una poción de curar heridas leves, 14 po y una llave de hierro</b>.','molino_int',()=>{useSlot('detMag');S.g.f.busc=1;found()},'Conjuro de nivel 0'))}
-  if(!f.tarde)l.push(rO('Descansar ocho horas','Duermes a ratos junto a la muela, con un ojo abierto. Al alba has recuperado tus conjuros y usos diarios (+1 PG). Desde abajo, el cántico no ha parado en toda la noche.','molino_int',()=>{rest();S.g.f.tarde=1},'Recuperas conjuros, pero los niños siguen abajo'));
+  if(!f.tarde)l.push(rO('Descansar ocho horas',`Duermes a ratos junto a la muela, con un ojo abierto. Al alba has recuperado tus conjuros y usos diarios (+${LV(S.c)} PG). Desde abajo, el cántico no ha parado en toda la noche.`,'molino_int',()=>{rest();S.g.f.tarde=1},'Recuperas conjuros, pero los niños siguen abajo'));
   l.push(goO('Examinar la trampilla','trampilla'));return l}},
 trampilla:{t:'La trampilla',p:()=>['La trampilla no tiene cerrojo. Las bisagras relucen de grasa reciente, y por la rendija sube un aire frío que huele a tierra removida.'],
  o:()=>[ckO('Buscar trampas','sk','bus',20,()=>res('Descubres un hilo finísimo atado a la trampilla. Llega hasta un tubo escondido en la viga: una trampa de dardos. Abres desde un lado, fuera de su línea de tiro, y el dardo se clava en el suelo sin tocarte.','cripta'),()=>{trap('No ves nada raro.');return S.g.res}),
