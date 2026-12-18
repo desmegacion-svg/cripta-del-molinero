@@ -1,1 +1,55 @@
-# cripta-del-molinero
+# La cripta del molinero
+
+Juego de rol en solitario para el navegador, con reglas de la edición 3.5 (SRD).
+Creas un personaje de nivel 1 (raza, clase, características, habilidades, dotes,
+conjuros y trasfondo) y juegas una aventura de fantasía oscura en un molino y una
+cripta, con pruebas de habilidad, combate por turnos y dados 3D. Al reunir 1000 PX
+puedes subir a nivel 2.
+
+## Cómo jugar
+
+- **En GitHub Pages:** publica la rama con Pages y abre la dirección del sitio.
+- **En tu ordenador:** descarga el repositorio y abre `index.html` en el navegador.
+
+No hace falta instalar nada ni compilar. La partida se guarda sola en el navegador
+(`localStorage`).
+
+Los dados 3D cargan three.js y cannon.js desde cdnjs. Si no se pueden cargar, el
+juego pasa al modo de dados simple. También puedes elegir el modo simple, o apagar
+la animación, desde el panel de dados.
+
+## Qué hay en cada archivo
+
+| Archivo | Contenido |
+| --- | --- |
+| `index.html` | La estructura de la página: cabecera con la ilustración del molino, el contenedor del juego y la carga de los scripts |
+| `css/estilos.css` | Todos los estilos |
+| `js/datos.js` | Las tablas: razas, clases, habilidades, armas, armaduras, dotes, conjuros, dominios, familiares, enemigos y sus dibujos, nombres, apariencia, trasfondos, rasgos de nivel 2 y PX por nivel |
+| `js/reglas.js` | Utilidades y reglas: dados (`d`, `dice`), modificadores, `calc` (la hoja derivada del personaje), espacios de conjuro, ataque base, salvaciones, usos diarios y lanzamiento de conjuros |
+| `js/creacion.js` | La creación del personaje: los ocho pasos, la validación, la vista previa y la hoja de personaje |
+| `js/aventura.js` | El estado de la partida, las opciones y pruebas de cada escena, las escenas de la aventura (`N`) y los combates de cada escena (`FIGHTS`) |
+| `js/combate.js` | El combate por turnos: iniciativa, ataques, conjuros, acciones especiales, turno de los enemigos, Morvan y la pantalla de combate |
+| `js/nivel.js` | La subida de nivel |
+| `js/dados3d.js` | El modo de dados (3D, simple o apagado) y el módulo `D3` de dados 3D con física |
+| `js/main.js` | El estado global, la pantalla de juego, `render`, los eventos y el arranque |
+| `pruebas/` | Pruebas (ver abajo) |
+
+Los scripts son archivos normales (sin módulos ni compilación) y comparten las
+mismas variables globales. Por eso **el orden de carga en `index.html` importa**:
+`datos.js` va primero y `main.js` el último, porque es el que arranca el juego.
+
+## Pruebas
+
+- **`pruebas/index.html`**: ábrelo en el navegador. Calcula la hoja de 14 personajes
+  de ejemplo (todas las clases y razas, con variantes de nivel 2, modo estricto y
+  bonificadores de combate) y compara PG, CA, ataques, salvaciones y habilidades con
+  los resultados guardados en `pruebas/esperado.js`. Esos resultados se generaron
+  con la versión original del juego, la de un solo archivo.
+- **`pruebas/ejecutar.js`** (opcional, necesita Node y Playwright): ejecuta lo
+  anterior en un navegador sin interfaz y juega partidas automáticas. Con
+  `--original <archivo.html>` compara pantalla a pantalla con otra versión del juego,
+  con el mismo azar.
+
+Si cambias una regla a propósito, los resultados esperados dejarán de coincidir:
+revisa las diferencias y regenera `pruebas/esperado.js` con
+`node pruebas/ejecutar.js --generar`.
