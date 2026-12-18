@@ -13,8 +13,8 @@ pre{white-space:pre-wrap;background:#221b27;padding:8px;border-radius:6px;font-s
 </style>
 </head>
 <body>
-<h1>Pruebas de calc()</h1>
-<p>Compara los resultados de la versión actual con los guardados del <code>index.html</code> original (antes de dividirlo).</p>
+<h1>Pruebas de calc() y de la partida</h1>
+<p>Compara los resultados de la versión actual con los guardados en <code>esperado.js</code>.</p>
 <p id="resumen">Ejecutando…</p>
 <ul id="lista"></ul>
 <!-- Se cargan los archivos del juego salvo main.js, que arranca la interfaz y guarda la partida. -->
@@ -25,6 +25,8 @@ pre{white-space:pre-wrap;background:#221b27;padding:8px;border-radius:6px;font-s
 <script src="../js/combate.js"></script>
 <script src="../js/nivel.js"></script>
 <script src="../js/dados3d.js"></script>
+<script>/* main.js no se carga: estas dos piezas bastan para simular la partida. */
+let S=null;function render(){}</script>
 <script src="personajes.js"></script>
 <script src="esperado.js"></script>
 <script>

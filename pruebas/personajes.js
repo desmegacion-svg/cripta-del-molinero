@@ -1,8 +1,5 @@
-/* Personajes de ejemplo para las pruebas de calc().
-   Solo usa funciones que ya existían como globales en el index.html original
-   (newChar, defaultBase, calc, dailyUses, knownSpells, sheetHTML), para poder
-   generar los resultados esperados con la versión de un solo archivo y
-   compararlos con la versión dividida. */
+/* Personajes de ejemplo para las pruebas de calc() y de algunas reglas de la partida
+   (descanso y furia). Los resultados esperados están en esperado.js. */
 const PRUEBA_BUFOS={cmb:{},cb:{valor:1,bend:1,favor:1,armaMag:1,resist:1,def:1,prone:1,escFe:1,escudo:1}};
 const PERSONAJES=[
  {id:'guerrero-humano',race:'humano',cls:'guer',c:{name:'Aldric',feats:['poder','soltura','esquiva'],ranks:{tre:4,sal:4,itm:4}},
@@ -13,6 +10,8 @@ const PERSONAJES=[
   g:[PRUEBA_BUFOS]},
  {id:'picaro-mediano',race:'mediano',cls:'pica',c:{name:'Pip Hojarasca',feats:['sigiloso'],ranks:{eso:4,mov:4,abr:4,inu:4,bus:4,avi:4,esc:4,eng:4,equ:4,pir:4}},
   g:[{shk:1}]},
+ {id:'barbaro-humano',race:'humano',cls:'barb',c:{name:'Bruno',feats:['poder','dureza'],ranks:{tre:4,itm:4,sal:4,esc:4}},
+  g:[{cmb:{},cb:{rage:1}}]},
  {id:'barbaro-semiorco-n2',race:'semiorco',cls:'barb',c:{name:'Grusk',lvl:2,hpL:[9],feats:['poder'],ranks:{tre:5,itm:5,sal:5,sup:1}},
   g:[{cmb:{},cb:{rage:1}},{cmb:{},cb:{rage:1,prone:1}},{fat:1}]},
  {id:'monje-gnomo-estricto',race:'gnomo',cls:'monk',c:{name:'Fizwin',hero:false,feats:['esquiva'],ranks:{equ:4,pir:4,sal:4,esc:4}},
@@ -46,8 +45,22 @@ function resumenCalc(c,g){const C=calc(c,g);
   habilidades:Object.fromEntries(Object.entries(C.sk).map(([k,s])=>[k,{rangos:s.rk,total:s.tot,usable:s.ok,clase:s.cs}])),
   puntosHab:{gastados:C.spent,total:C.sp},penArmadura:C.acp,tamPeq:C.sm,conjuros:C.slots,ataquePoderoso:C.paOk}}
 
+/* Simula momentos de la partida con las funciones reales del juego (newGame, rest, pAct,
+   endRage, maxHp, sheetHTML). Necesita que la página de pruebas defina S y un render() vacío,
+   porque main.js no se carga. */
+function resumenPartida(c){
+ const pgDe=h=>(/PG (-?\d+) \/ (\d+)/.exec(h)||[]).slice(1).map(Number);
+ S={screen:'play',step:0,c,g:null};newGame();const g=S.g;
+ g.hp=1;rest();const descanso={desde:1,pg:g.hp};
+ if(c.cls!=='barb')return{descanso};
+ g.hp=calc(c,g).hpMax;g.cmb={lg:[],en:[]};g.cb={};const antes=g.hp;
+ pAct('rage');const enFuria={pg:g.hp,pgMax:maxHp(),hoja:pgDe(sheetHTML(c,g))};
+ endRage(true);
+ return{descanso,furia:{pgAntes:antes,enFuria,pgAlTerminar:g.hp}}}
+
 function resumenPersonaje(p){const c=crearPersonaje(p),C=calc(c);
  return{id:p.id,base:resumenCalc(c,null),variantes:p.g.map(g=>({g,r:resumenCalc(c,JSON.parse(JSON.stringify(g)))})),
-  usosDiarios:dailyUses(c,C.m),conjurosConocidos:knownSpells(c),hoja:sheetHTML(c,null)}}
+  usosDiarios:dailyUses(c,C.m),conjurosConocidos:knownSpells(c),hoja:sheetHTML(c,null),
+  partida:resumenPartida(crearPersonaje(p))}}
 
 function resumenTodos(){return PERSONAJES.map(resumenPersonaje)}
