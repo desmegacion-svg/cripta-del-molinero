@@ -185,6 +185,11 @@ const PJS=[
   for(let k=0;k<30&&!linea;k++){await p.evaluate(()=>go('trampilla'));await clic(p,'[data-a="opt"][data-v="0"]');
    const t=await p.evaluate(()=>(document.querySelector('.result small')||{}).textContent||'');if(t.includes('→ fallo'))linea=t}
   ok(/^Buscar: d20 .*→ fallo · Trampa de dardo: d20 \(\d+\) \+10 = \d+ contra tu CA \d+$/.test(linea),'trampilla: al fallar Buscar trampas se ve también la tirada del dardo: '+linea);
+  await clic(p,'[data-a="reset"]');
+  const antes=await p.textContent('[data-a="reset"]');
+  await p.reload();await p.waitForSelector('[data-a="reset"]');
+  const despues=await p.textContent('[data-a="reset"]');
+  ok(antes==='¿Seguro? Toca otra vez'&&despues==='Abandonar y crear otro personaje',`«Abandonar»: tras pulsarlo una vez y recargar, vuelve a «${despues}»`);
   ok(!errores.length,'sin errores en la consola'+(errores.length?': '+errores.join(' | '):''));await p.close()}
 
  await b.close();
