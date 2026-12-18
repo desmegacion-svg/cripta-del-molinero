@@ -4236,7 +4236,7 @@ const ESPERADO=[
   "partida": {
    "descanso": {
     "desde": 1,
-    "pg": 2
+    "pg": 3
    },
    "furia": {
     "pgAntes": 39,
@@ -5194,7 +5194,7 @@ const ESPERADO=[
   "partida": {
    "descanso": {
     "desde": 1,
-    "pg": 2
+    "pg": 3
    }
   }
  },
@@ -6637,7 +6637,7 @@ const ESPERADO=[
   "partida": {
    "descanso": {
     "desde": 1,
-    "pg": 2
+    "pg": 3
    }
   }
  },
@@ -7846,7 +7846,7 @@ const ESPERADO=[
   "partida": {
    "descanso": {
     "desde": 1,
-    "pg": 2
+    "pg": 3
    }
   }
  },
