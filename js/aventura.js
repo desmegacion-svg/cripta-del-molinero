@@ -4,7 +4,6 @@
 function newGame(keep){const c=S.c,C=calc(c);const m=C.m;
  S.g={node:'intro',hp:C.hpMax,thp:0,xp:keep||0,gold:15,pots:c.hero!==false?2:1,sw:c.hero!==false?1:0,f:{},used:{0:0,1:0,d:0},uses:dailyUses(c,m),mage:false,fat:0,shk:0,lost:false,comp:c.cls==='drui'?13:0,cmb:null,cb:{},res:null,log:[],over:null,ck:null,last:null,lastTxt:''};
  S.screen='play';go('intro')}
-const g_=()=>S.g;
 function glog(t){const g=S.g;g.log.push(t);if(g.log.length>120)g.log.shift()}
 function clog(t){S.g.cmb.lg.push(t);glog(t)}
 function setDie(r,txt){qDie(20,r);S.g.last=r;S.g.lastTxt=txt||'';S.g.spin=(S.g.spin||0)+1}
