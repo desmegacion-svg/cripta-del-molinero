@@ -166,7 +166,7 @@ const PJS=[
   ok(/No se pudieron cargar los dados 3D/.test(t.toast||'')&&t.simple==='true','si cdnjs no carga, pasa al modo simple con aviso');
   ok(!errores.filter(e=>!/ERR_FAILED|Failed to load resource/.test(e)).length,'sin otros errores en la consola');await p.close()}
  const libs=arg('--libs');
- if(libs){const {p,errores}=await pagina(b,{dados:null,semilla:3,cdn:'libs',libs:path.resolve(libs)});await p.goto(juego);
+ if(libs){const {p,errores}=await pagina(b,{dados:'3d',semilla:3,cdn:'libs',libs:path.resolve(libs)});await p.goto(juego);
   await partida(p,{pj:PJS[0],max:0});
   await p.waitForFunction(()=>window.THREE&&window.CANNON,null,{timeout:10000});
   await p.waitForSelector('canvas.dice3d',{state:'attached',timeout:10000});
@@ -176,6 +176,32 @@ const PJS=[
   const tray=await p.evaluate(()=>document.querySelector('.tray p').textContent);
   ok(rodando,'los dados 3D se lanzan (three.js y cannon.js cargados)');
   ok(/Prueba: d4 \d+ · d6 \d+ · d8 \d+ · d10 \d+ · d12 \d+ · d20 \d+ · d% \d+/.test(tray),'la tirada termina y se muestra: '+tray);
+  ok(!errores.length,'sin errores en la consola'+(errores.length?': '+errores.join(' | '):''));await p.close()}
+
+ if(libs){console.log('6b. Minijuego: lanzar los dados');
+  const {p,errores}=await pagina(b,{dados:null,semilla:5,cdn:'libs',libs:path.resolve(libs)});await p.goto(juego);await p.setViewportSize({width:900,height:800});
+  await partida(p,{pj:PJS[0],max:0});
+  ok(await p.evaluate(()=>DMODE==='mano'&&document.querySelector('[data-a="dice"][data-v="mano"]').getAttribute('aria-pressed')==='true'),'«Lanzar» es el modo por defecto');
+  await p.waitForFunction(()=>D3.ready(),null,{timeout:10000});
+  /* lanza arrastrando el ratón de abajo arriba */
+  const lanzar=async()=>{await p.waitForSelector('.throwui',{timeout:5000});
+   const t=await p.textContent('.throwui b');
+   await p.mouse.move(450,620);await p.mouse.down();for(let k=1;k<=6;k++){await p.mouse.move(450+k*8,620-k*45);await p.waitForTimeout(16)}await p.mouse.up();
+   await p.waitForSelector('.throwui.rest',{timeout:15000});const sale=await p.textContent('.throwui .thint');
+   await p.waitForFunction(()=>!document.querySelector('.throwui.rest'),null,{timeout:5000});return{t,sale}};
+  await clic(p,'[data-a="dtest"]');const r1=await lanzar();
+  const tray=await p.evaluate(()=>document.querySelector('.tray p').textContent);
+  const fis=r1.sale.replace('Sale ','').split(' · '),m=/Prueba: d4 (\d+) · d6 (\d+) · d8 (\d+) · d10 (\d+) · d12 (\d+) · d20 (\d+) · d% (\d+)/.exec(tray);
+  const pc=+fis[5]+ +fis[6]||100;
+  ok(m&&[m[1],m[2],m[3],m[4],m[5]].join()===fis.slice(0,5).join()&&m[6]===fis[7]&&+m[7]===pc,`la tirada de prueba usa lo que sacó la física: ${r1.t} → ${r1.sale} → ${tray}`);
+  /* combate: la tirada de ataque es la que se lanzó */
+  await p.evaluate(()=>{startFight('gob');render()});
+  let ataques=0,bien=0;
+  for(let k=0;k<6&&await p.$('[data-a="mel"]');k++){await clic(p,'[data-a="mel"]');const r=await lanzar();ataques++;
+   const v=+r.sale.replace('Sale ','');
+   while(await p.$('.throwui'))await lanzar();
+   const ultimo=await p.evaluate(()=>S.g.lastTxt);if(new RegExp('d20 \\('+v+'\\)').test(ultimo))bien++;else console.log('    ',r.sale,'|',ultimo)}
+  ok(ataques>0&&bien===ataques,`los ataques usan el d20 lanzado (${bien} de ${ataques})`);
   ok(!errores.length,'sin errores en la consola'+(errores.length?': '+errores.join(' | '):''));await p.close()}
 
  console.log('7. Arreglos sobre el original');
