@@ -23,21 +23,21 @@ function rScene(){const g=S.g,n=N[g.node],c=S.c;
 
 function dieSvg(n){const col=n===20?'#127a6f':n===1?'#3a1016':'#9e1e2c';return`<svg viewBox="0 0 100 100" class="d20${spinNow?' spin':''}" data-k="${S.g.spin||0}" role="img" aria-label="Último d20: ${n??'sin tirar'}"><polygon points="50,4 92,28 92,72 50,96 8,72 8,28" fill="${col}"/><g stroke="#ffffff40" stroke-width="2" fill="none"><polygon points="50,22 76,66 24,66"/><path d="M50 4V22M92 28L76 66M8 28L24 66M50 96L24 66M50 96L76 66M8 72L24 66M92 72L76 66M8 28L50 22M92 28L50 22"/></g><text x="50" y="58" text-anchor="middle" font-size="24" font-weight="700" fill="#fff" font-family="Cinzel,serif">${n??'d20'}</text></svg>`}
 function rPlay(){const g=S.g,c=S.c;return`<div class="play"><div>${rScene()}</div><aside>
- <div class="card"><div class="tray">${dieSvg(g.last)}<p>${esc(g.lastTxt||'Tus tiradas de d20 aparecerán aquí.')}</p></div><div class="dmode" role="group" aria-label="Animación de los dados"><span>Dados</span>${[['3d','3D'],['simple','Simple'],['off','Apagado']].map(([k,l])=>`<button data-a="dice" data-v="${k}" aria-pressed="${DMODE===k}">${l}</button>`).join('')}<button data-a="dtest" aria-label="Tirada de prueba">Probar</button></div></div>
+ <div class="card"><div class="tray">${dieSvg(g.last)}<p>${esc(g.lastTxt||'Tus tiradas de d20 aparecerán aquí.')}</p></div><div class="dmode" role="group" aria-label="Animación de los dados"><span>Dados</span>${[['mano','Lanzar'],['3d','3D'],['simple','Simple'],['off','Apagado']].map(([k,l])=>`<button data-a="dice" data-v="${k}" aria-pressed="${DMODE===k}">${l}</button>`).join('')}<button data-a="dtest" aria-label="Tirada de prueba">Probar</button></div></div>
  <div class="card sheet" style="margin-top:12px">${S.lu?'<p class="note" style="color:var(--ac)">Vista previa de nivel '+LV(S.lu.c)+'</p>':''}${sheetHTML(S.lu?S.lu.c:c,g)}<div class="row" style="margin-top:12px">${canLevel()?'<button class="btn" data-a="lvup">Subir a nivel 2</button>':''}<button class="btn sec" data-a="copy">Copiar hoja</button></div></div>
  <details class="card" style="margin-top:12px"><summary>Registro de tiradas</summary><ol class="glog">${g.log.slice(-60).map(t=>`<li>${esc(t)}</li>`).join('')}</ol></details>
  <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec" data-a="reset">${S.confirm?'¿Seguro? Toca otra vez':'Abandonar y crear otro personaje'}</button></div>
  <p class="note" style="margin-top:10px">Reglas del SRD 3.5 simplificadas: sin mapa táctico, un solo personaje de nivel ${LV(c)}. Modo ${c.hero!==false?`heroico${g.sw?' · segundo aliento disponible':' · segundo aliento usado'}`:'estricto'}.</p></aside></div>`}
 
-function toast(t){const el=document.createElement('div');el.className='toast';el.textContent=t;document.body.appendChild(el);setTimeout(()=>el.remove(),1800)}
+function toast(t){if(PROBING)return;const el=document.createElement('div');el.className='toast';el.textContent=t;document.body.appendChild(el);setTimeout(()=>el.remove(),1800)}
 
 /* ---------- render y eventos ---------- */
-let lastView='';
-function render(top){const key=S.screen+'|'+S.step+'|'+(S.g?S.g.node+(S.g.cmb?'c':'')+(S.g.over?'o':'')+(S.lu?'L':''):'');
+let lastView='',PROBING=false,THROWING=false;
+function render(top){if(PROBING)return;const key=S.screen+'|'+S.step+'|'+(S.g?S.g.node+(S.g.cmb?'c':'')+(S.g.over?'o':'')+(S.lu?'L':''):'');
  const fa=document.activeElement,fk=fa&&fa.dataset&&fa.dataset.a?fa.dataset.a+'|'+(fa.dataset.v||''):null;
  document.body.classList.toggle('playing',S.screen==='play');
- const pr=pendingDice;pendingDice=[];const use3d=pr.length&&S.screen==='play'&&DMODE==='3d'&&D3.ready();spinNow=!use3d&&DMODE!=='off'&&pr.some(x=>x.n===20);
- if(S.screen==='play'&&DMODE==='3d')D3.prep().catch(d3fail);
+ const pr=pendingDice;pendingDice=[];const use3d=pr.length&&S.screen==='play'&&DMODE==='3d'&&D3.ready();spinNow=!use3d&&(DMODE==='simple'||DMODE==='mano'&&!D3.ready())&&pr.some(x=>x.n===20);
+ if(S.screen==='play'&&(DMODE==='3d'||DMODE==='mano'))D3.prep().catch(d3fail);
  app.innerHTML=S.screen==='create'?rCreate():rPlay();
  if(use3d)D3.roll(pr);
  const cur=app.querySelector('.st[aria-current=step]');if(cur)cur.parentElement.scrollLeft=cur.offsetLeft-cur.parentElement.offsetLeft-24;
@@ -45,7 +45,40 @@ function render(top){const key=S.screen+'|'+S.step+'|'+(S.g?S.g.node+(S.g.cmb?'c
  if(top||key!==lastView){if(lastView)app.scrollIntoView({block:'start',behavior:'smooth'})}
  lastView=key;try{localStorage.setItem(K_STORE,JSON.stringify(S))}catch(e){}}
 
-app.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a,v=b.dataset.v,c=S.c;
+app.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(!b||b.disabled||THROWING)return;const a=b.dataset.a,v=b.dataset.v;
+ if(DMODE==='mano'&&S.screen==='play'&&D3.ready()&&a!=='dice'&&a!=='copy'){throwAct(a,v,[...b.childNodes].map(n=>n.nodeType===3?n.textContent:n.matches('small,.ck')?'':n.textContent).join('').trim()).catch(e=>{THROWING=false;RNG.on=false;console.error(e)});return}
+ act(a,v)});
+
+/* Minijuego de dados: ensaya la acción sin mostrar nada para saber qué dados
+   tira el jugador (los que pasan por setDie o pdice), le pide que los lance,
+   fija esos valores y repite hasta que no falte ninguno; luego hace la acción
+   de verdad con los mismos números. Los dados de los enemigos no se lanzan. */
+async function throwAct(a,v,what){
+ const snap=JSON.stringify(S),thrown=new Set(),got=[];let fix=[];
+ const dv=(k,r)=>k==='dp'?r%10*10:k==='du'?r%10:r;
+ const probe=()=>{S=JSON.parse(snap);Object.assign(RNG,{on:true,i:0,fix,seq:[],calls:[],pl:[]});PROBING=true;
+  try{act(a,v)}finally{PROBING=false;RNG.on=false;pendingDice=[]}
+  const used=new Set(),pl=[];
+  for(const p of RNG.pl){const cs=RNG.calls.filter(c=>!used.has(c.k)&&c.n===p.n&&dv(p.k,c.r)===p.v);if(!cs.length)continue;
+   const th=cs.filter(c=>thrown.has(c.k)),c=th.length?th[0]:cs.length===1?cs[0]:null;if(!c)return null;used.add(c.k);pl.push({...c,kind:p.k})}
+  return{seq:RNG.seq.slice(),pl:pl.sort((x,y)=>x.k-y.k)}};
+ const name=g=>{const ct={};g.forEach(c=>{const k=c.kind==='dp'||c.kind==='du'?'d%':'d'+c.n;ct[k]=(ct[k]||0)+1});
+  return Object.entries(ct).map(([k,n])=>k==='d%'?'d%':(n>1?n:'')+k).filter((x,i,A)=>A.indexOf(x)===i).join(' + ')};
+ THROWING=true;
+ try{for(let round=0;round<12;round++){
+  let r=null;for(let t=0;t<30&&!r;t++)r=probe();if(!r)break;
+  const nx=r.pl.filter(c=>!thrown.has(c.k));if(!nx.length){fix=r.seq;break}
+  const grp=[nx[0]];/* un d20 decide lo que viene después: se lanza solo o cierra el grupo */
+  for(const c of nx.slice(1)){const l=grp[grp.length-1];if(grp.length<8&&l.n!==20&&c.k===l.k+1)grp.push(c);else break}
+  S=JSON.parse(snap);
+  const vals=await D3.throwLive(grp.map(c=>({n:c.n,k:c.kind})),`${got.length?'Ahora l':'L'}anza ${name(grp)}`,(what?what+(got.length?' · ':''):'')+got.join(' · '));
+  if(!vals)break;
+  fix=r.seq.slice(0,grp[grp.length-1].k+1);grp.forEach((c,i)=>{fix[c.k]=(vals[i]-.5)/c.n;thrown.add(c.k)});
+  got.push(name(grp)+': '+grp.map((c,i)=>dv(c.kind,vals[i])).join(', '))}}
+ finally{S=JSON.parse(snap);Object.assign(RNG,{on:true,i:0,fix,seq:[],calls:[],pl:[]});THROWING=false}
+ try{act(a,v)}finally{RNG.on=false}}
+
+function act(a,v){const c=S.c;
  if(a!=='reset')S.confirm=false;
  if(a==='dice'){DMODE=v;try{localStorage.setItem(DK,v)}catch(e){}render();return}
  if(a==='dtest'&&S.g){testRoll();render();return}
@@ -91,7 +124,7 @@ app.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(!b||b
   case 'dmsend':dmSend();return;
   case 'dmgo':dmGo();return;
   default:if(g.cmb){pAct(a,v);return}}
- render()});
+ render()}
 app.addEventListener('input',ev=>{const t=ev.target;if(t.dataset.f){S.c[t.dataset.f]=t.value;try{localStorage.setItem(K_STORE,JSON.stringify(S))}catch(e){}
  if(t.dataset.f==='name'){const p=app.querySelector('.prev h3');if(p)p.textContent=t.value||'Sin nombre';const h=app.querySelector('.nav .hint'),n=app.querySelector('[data-a="next"]');const e=stepErr(S.step);if(h)h.textContent=e;if(n)n.disabled=!!e}}});
 app.addEventListener('change',ev=>{const t=ev.target;if(!t.dataset.s)return;const c=S.c;
