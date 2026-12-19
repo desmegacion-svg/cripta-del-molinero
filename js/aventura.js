@@ -2,7 +2,7 @@
    y los combates de cada escena (FIGHTS). */
 /* ---------- juego ---------- */
 function newGame(keep){const c=S.c,C=calc(c);const m=C.m;
- S.g={node:'intro',hp:C.hpMax,thp:0,xp:keep||0,gold:15,pots:c.hero!==false?2:1,sw:c.hero!==false?1:0,f:{},used:{0:0,1:0,d:0},uses:dailyUses(c,m),mage:false,fat:0,shk:0,lost:false,comp:c.cls==='drui'?13:0,cmb:null,cb:{},res:null,log:[],over:null,ck:null,last:null,lastTxt:''};
+ S.g={node:'intro',hp:C.hpMax,thp:0,xp:keep||0,gold:15,pots:c.hero!==false?2:1,sw:c.hero!==false?1:0,f:{},used:{0:0,1:0,d:0},uses:dailyUses(c,m),mage:false,fat:0,shk:0,lost:false,comp:c.cls==='drui'?compSt(c).hp:0,cmb:null,cb:{},res:null,log:[],over:null,ck:null,last:null,lastTxt:''};
  S.screen='play';go('intro')}
 function glog(t){const g=S.g;g.log.push(t);if(g.log.length>120)g.log.shift()}
 function clog(t){S.g.cmb.lg.push(t);glog(t)}
@@ -32,8 +32,9 @@ function ckO(l,kind,id,dc,ok,ko,o={}){const C=calc(S.c,S.g);let b,name,av=true;
   setDie(r,line);glog(line);const out=(okk?ok:ko)();S.g.res={txt:out.txt,next:out.next,line:out.line?line+' · '+out.line:line,ok:okk}},
   `${name} ${sg(b)} · ${typeof dc==='number'?'CD '+dc:'enfrentada'}`,av?'':'Requiere al menos 1 rango')}
 
-function trap(pre){const g=S.g,C=calc(S.c,g);const r=d(20),tot=r+10,hit=r===20||(r!==1&&tot>=C.ac);
- const line=`Trampa de dardo: d20 (${r}) +10 = ${tot} contra tu CA ${C.ac}`;glog(line);let txt=pre+' Al levantar la trampilla oyes un chasquido: un dardo sale disparado desde la viga. ';
+/* Sentido de las trampas: +1 a la CA contra el dardo (bárbaro y pícaro de nivel 3). */
+function trap(pre){const g=S.g,C=calc(S.c,g),ac=C.ac+trapSense(S.c);const r=d(20),tot=r+10,hit=r===20||(r!==1&&tot>=ac);
+ const line=`Trampa de dardo: d20 (${r}) +10 = ${tot} contra tu CA ${ac}`;glog(line);let txt=pre+' Al levantar la trampilla oyes un chasquido: un dardo sale disparado desde la viga. ';
  if(hit){const dm=dice('1d4+1').t;hurtP(dm);txt+=`Se te clava en el hombro: <b>${dm} de daño</b>.`}else txt+='Silba junto a tu oreja y se clava en la pared.';
  g.res={txt,next:'cripta',line,ok:!hit}}
 
@@ -86,11 +87,11 @@ puerta:{t:'La puerta de roble',p:()=>[S.g.f.alerta2?'El cántico se ha detenido.
 jefe:{t:'La cámara del molinero',p:()=>{const f=S.g.f;return['Velas de llama verde rodean un sarcófago abierto. En un rincón, Tomé y Lía están atados y dormidos, muy pálidos.',`Junto al sarcófago, un hombre flaco con túnica de sepulturero alza una daga de hueso${f.morvan?': es <b>Morvan</b>':''}. A su lado, ${f.tarde?'dos cadáveres se incorporan':'un cadáver se incorpora'} con movimientos torpes.`,...(f.alerta2?['—Llegas tarde —sisea él—. Te estaba esperando.']:[])]},
  o:()=>{const f=S.g.f,l=[];const sur=()=>{S.g.f.rindio=1;S.g.xp+=300};
   l.push(ckO('Convencerle de que se rinda','sk','dip',20,()=>{sur();return res('—Esto no te devolverá nada —le dices—. Suelta la daga y aún saldrás vivo de aquí. A Morvan le tiembla la mano. La daga cae al suelo... pero los muertos que alzó ya no le obedecen y siguen avanzando. <b>+300 PX</b>','F:jefeR')},()=>res('Morvan se ríe con amargura: —Valdehondo me lo quitó todo. Esta noche me devolverá algo. —Y alza las manos para lanzar un conjuro.','F:jefe')));
-  l.push(ckO(f.morvan?'Intimidarle llamándole por su nombre':'Intimidarle','sk','itm',{b:3,lab:'nivel de Morvan'},()=>{sur();return res(`—${f.morvan?'Morvan':'Sepulturero'}. Todo el pueblo sabe que estás aquí —mientes—. Suéltalos o no saldrás de esta cripta. Él retrocede hasta la pared y deja caer la daga. Sus muertos, en cambio, no entienden de amenazas. <b>+300 PX</b>`,'F:jefeR')},()=>res('Morvan no se inmuta. —Aquí abajo mando yo —susurra, y alza las manos.','F:jefe'),{x:(f.morvan?2:0)+(S.c.fav==='humano'?2:0)}));
+  l.push(ckO(f.morvan?'Intimidarle llamándole por su nombre':'Intimidarle','sk','itm',{b:3,lab:'nivel de Morvan'},()=>{sur();return res(`—${f.morvan?'Morvan':'Sepulturero'}. Todo el pueblo sabe que estás aquí —mientes—. Suéltalos o no saldrás de esta cripta. Él retrocede hasta la pared y deja caer la daga. Sus muertos, en cambio, no entienden de amenazas. <b>+300 PX</b>`,'F:jefeR')},()=>res('Morvan no se inmuta. —Aquí abajo mando yo —susurra, y alza las manos.','F:jefe'),{x:(f.morvan?2:0)+favB(S.c,'humano')}));
   l.push(opt(f.alerta2?'Atacar':'Atacar antes de que reaccione',()=>startFight(f.alerta2?'jefe':'jefeS')));return l}},
 final:{t:'Amanecer en Valdehondo',enter:()=>{const g=S.g;if(!g.f.cobrado){g.f.cobrado=1;g.gold+=100}},
- p:()=>{const g=S.g,f=g.f;return[f.rindio?'Atas a Morvan con sus propias cuerdas. No opone resistencia: solo mira las velas apagarse una a una.':'Morvan cae junto al sarcófago y las velas verdes se apagan todas a la vez.','Desatas a Tomé y a Lía. Despiertan aturdidos, con frío, pero vivos. Bajas la colina con un niño de cada mano mientras el cielo empieza a clarear y, por primera vez en días, deja de llover.',`En la plaza, Irene Malvar te abraza antes de acordarse de pagarte. Cumple su palabra: <b>cien monedas de oro</b>.`,`Experiencia total: <b>${g.xp} PX</b>. ${LV(S.c)>=2?'Eres de <b>nivel '+LV(S.c)+'</b>. El nivel 3 llega a los 3000 PX.':g.xp>=1000?'Tienes experiencia suficiente para subir a <b>nivel 2</b>.':'Te faltan '+(1000-g.xp)+' PX para el nivel 2.'}`]},
- o:()=>[...(canLevel()?[opt('Subir a nivel 2',()=>startLevel(),'Reglas SRD 3.5')]:[]),opt(LV(S.c)>=2?'Jugar otra vez con tu personaje de nivel 2':'Jugar otra vez con este personaje',()=>newGame(S.g.xp),'Conservas tu experiencia'),...(DM?[opt('Vivir otra aventura con el DM',()=>startLibre(),'La inventa el DM con IA · conservas PX, oro y pociones')]:[]),opt('Crear otro personaje',()=>{S={screen:'create',step:0,c:newChar(),g:null};render(true)})]}
+ p:()=>{const g=S.g,f=g.f;return[f.rindio?'Atas a Morvan con sus propias cuerdas. No opone resistencia: solo mira las velas apagarse una a una.':'Morvan cae junto al sarcófago y las velas verdes se apagan todas a la vez.','Desatas a Tomé y a Lía. Despiertan aturdidos, con frío, pero vivos. Bajas la colina con un niño de cada mano mientras el cielo empieza a clarear y, por primera vez en días, deja de llover.',`En la plaza, Irene Malvar te abraza antes de acordarse de pagarte. Cumple su palabra: <b>cien monedas de oro</b>.`,`Experiencia total: <b>${g.xp} PX</b>. ${LV(S.c)>=2?'Eres de <b>nivel '+LV(S.c)+'</b>. '+lvNext(g.xp,S.c):lvNext(g.xp,S.c)}`]},
+ o:()=>[...(canLevel()?[opt('Subir a nivel '+(LV(S.c)+1),()=>startLevel(),'Reglas SRD 3.5')]:[]),opt(LV(S.c)>=2?'Jugar otra vez con tu personaje de nivel '+LV(S.c):'Jugar otra vez con este personaje',()=>newGame(S.g.xp),'Conservas tu experiencia'),...(DM?[opt('Vivir otra aventura con el DM',()=>startLibre(),'La inventa el DM con IA · conservas PX, oro y pociones')]:[]),opt('Crear otro personaje',()=>{S={screen:'create',step:0,c:newChar(),g:null};render(true)})]}
 };
 
 const FIGHTS={lobo:{en:()=>['lobo'],win:'lobo_win'},gob:{en:()=>['goblin','goblin'],win:'gob_win'},gobS:{en:()=>['goblin','goblin'],win:'gob_win',sur:1},esq:{en:()=>['esq','esq'],win:'esq_win'},esqS:{en:()=>['esq','esq'],win:'esq_win',sur:1},

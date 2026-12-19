@@ -27,7 +27,7 @@ function rXrow(){const g=S.g,c=S.c,C=calc(c,g),xs=[];if(g.pots>0&&g.hp<C.hpMax)x
 function dieSvg(n){const col=n===20?'#127a6f':n===1?'#3a1016':'#9e1e2c';return`<svg viewBox="0 0 100 100" class="d20${spinNow?' spin':''}" data-k="${S.g.spin||0}" role="img" aria-label="Último d20: ${n??'sin tirar'}"><polygon points="50,4 92,28 92,72 50,96 8,72 8,28" fill="${col}"/><g stroke="#ffffff40" stroke-width="2" fill="none"><polygon points="50,22 76,66 24,66"/><path d="M50 4V22M92 28L76 66M8 28L24 66M50 96L24 66M50 96L76 66M8 72L24 66M92 72L76 66M8 28L50 22M92 28L50 22"/></g><text x="50" y="58" text-anchor="middle" font-size="24" font-weight="700" fill="#fff" font-family="Cinzel,serif">${n??'d20'}</text></svg>`}
 function rPlay(){const g=S.g,c=S.c;return`<div class="play"><div>${rScene()}</div><aside>
  <div class="card"><div class="tray">${dieSvg(g.last)}<p>${esc(g.lastTxt||'Tus tiradas de d20 aparecerán aquí.')}</p></div><div class="dmode" role="group" aria-label="Animación de los dados"><span>Dados</span>${[['mano','Lanzar'],['3d','3D'],['simple','Simple'],['off','Apagado']].map(([k,l])=>`<button data-a="dice" data-v="${k}" aria-pressed="${DMODE===k}">${l}</button>`).join('')}<button data-a="dtest" aria-label="Tirada de prueba">Probar</button></div></div>
- <div class="card sheet" style="margin-top:12px">${S.lu?'<p class="note" style="color:var(--ac)">Vista previa de nivel '+LV(S.lu.c)+'</p>':''}${sheetHTML(S.lu?S.lu.c:c,g)}<div class="row" style="margin-top:12px">${canLevel()?'<button class="btn" data-a="lvup">Subir a nivel 2</button>':''}<button class="btn sec" data-a="copy">Copiar hoja</button></div></div>
+ <div class="card sheet" style="margin-top:12px">${S.lu?'<p class="note" style="color:var(--ac)">Vista previa de nivel '+LV(S.lu.c)+'</p>':''}${sheetHTML(S.lu?S.lu.c:c,g)}<div class="row" style="margin-top:12px">${canLevel()?`<button class="btn" data-a="lvup">Subir a nivel ${LV(c)+1}</button>`:''}<button class="btn sec" data-a="copy">Copiar hoja</button></div></div>
  <details class="card" style="margin-top:12px"><summary>Registro de tiradas</summary><ol class="glog">${g.log.slice(-60).map(t=>`<li>${esc(t)}</li>`).join('')}</ol></details>
  <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec" data-a="reset">${S.confirm?'¿Seguro? Toca otra vez':'Abandonar y crear otro personaje'}</button></div>
  <p class="note" style="margin-top:10px">Reglas del SRD 3.5 simplificadas: sin mapa táctico, un solo personaje de nivel ${LV(c)}. Modo ${c.hero!==false?`heroico${g.sw?' · segundo aliento disponible':' · segundo aliento usado'}`:'estricto'}.</p></aside></div>`}
@@ -116,6 +116,9 @@ function act(a,v){const c=S.c;
   case 'lsk+':{const L=S.lu,cc=L.c,cost=CL[cc.cls].sk.includes(v)?1:2,C=calc(cc);if((cc.ranks[v]||0)+cost<=LV(cc)+3&&C.sp-C.spent>=cost)cc.ranks[v]=(cc.ranks[v]||0)+cost;break}
   case 'lsk-':{const L=S.lu,cc=L.c,cost=CL[cc.cls].sk.includes(v)?1:2;if((cc.ranks[v]||0)-cost>=(L.o.ranks[v]||0))cc.ranks[v]-=cost;break}
   case 'lfeat':{const L=S.lu,on=L.c.feats.includes(v)&&!L.o.feats.includes(v);L.c.feats=on?[...L.o.feats]:[...L.o.feats,v];break}
+  case 'linc':{const L=S.lu,cc=L.c,i=incAt(LV(cc))-1;if(i<0||!lvInc(L))break;cc.inc=[...(L.o.inc||[])];cc.inc[i]=v;break}
+  case 'lfav2':{const cc=S.lu.c;if(v===cc.fav)break;if(cc.favX===cc.fav2)cc.favX='';cc.fav2=v;break}
+  case 'lfavx':{const cc=S.lu.c;if(v===cc.fav||v===cc.fav2)cc.favX=v;break}
   case 'lspell':{const L=S.lu,cc=L.c;if(lvHas(L,v))break;cc.spells=cc.spells.includes(v)?cc.spells.filter(s=>s!==v):[...cc.spells,v];break}
   case 'lcancel':S.lu=null;render(true);return;
   case 'lok':if(!lvErr())finishLevel();render(true);return;
