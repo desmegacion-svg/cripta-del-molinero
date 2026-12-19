@@ -179,3 +179,7 @@ body.throwing .dice3d{z-index:11}
 .dmin textarea:focus{border-color:#7a1322}
 .dmrow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:8px}
 .dmrow small{color:#6a5a50;font-size:14px;flex:1;min-width:200px}
+.lib .dmq{margin-top:4px}
+.lib small.dml{display:block;color:#6a5a50;font-size:14px;margin:4px 0}
+.lib .result{margin:10px 0}
+.dmsep{border:0;border-top:1px dashed #cdbba3;margin:14px 0}

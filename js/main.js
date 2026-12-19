@@ -8,18 +8,21 @@ let S={screen:'create',step:0,c:newChar(),g:null};
 
 function rScene(){const g=S.g,n=N[g.node],c=S.c;
  if(S.lu)return rLevel();
- if(g.over){return`<section class="scene"><h2>${g.over.dead?'Fin del camino':'Caes inconsciente'}</h2><p>${g.over.dead?'La oscuridad de la colina se cierra sobre ti para siempre. Tu historia termina aquí.':`Caes sobre la piedra fría con ${g.hp} PG. Lo último que oyes es una risa aguda y el chisporroteo de una vela verde.`}</p>
+ if(g.over){return`<section class="scene"><h2>${g.over.dead?'Fin del camino':'Caes inconsciente'}</h2><p>${g.node==='libre'?(g.over.dead?'La oscuridad se cierra sobre ti para siempre. Tu historia termina aquí.':`Caes al suelo con ${g.hp} PG y todo se vuelve negro.`):g.over.dead?'La oscuridad de la colina se cierra sobre ti para siempre. Tu historia termina aquí.':`Caes sobre la piedra fría con ${g.hp} PG. Lo último que oyes es una risa aguda y el chisporroteo de una vela verde.`}</p>
  ${g.cmb?`<ol class="clog">${g.cmb.lg.slice(-6).map(t=>`<li>${esc(t)}</li>`).join('')}</ol>`:''}
  <div class="choices"><button class="choice" data-a="retry"><span>Volver a intentarlo desde el comienzo de esta escena</span></button><button class="choice" data-a="newc"><span>Crear otro personaje</span></button></div></section>`}
  if(g.cmb)return rCombat();
+ if(g.node==='libre')return rLibre();
  const ps=n.p();let h=`<section class="scene"><h2>${n.t}</h2>${ps.map(p=>`<p>${p}</p>`).join('')}`;
  if(g.res){h+=`<div class="result ${g.res.ok?'ok':''}">${g.res.line?`<small>${esc(g.res.line)}</small>`:''}<p>${g.res.txt}</p></div><div class="choices"><button class="choice" data-a="cont"><span>Continuar</span><span class="ck">→</span></button></div>`}
  else{const dn=g.dm&&g.dm.node===g.node&&g.dm.next;if(!dn){const os=n.o();h+=`<div class="choices">${os.map((o,i)=>`<button class="choice" data-a="opt" data-v="${i}" ${o.dis?'disabled':''}><span>${o.l}</span>${o.sub||o.dis?`<span class="ck">${esc(o.dis||o.sub)}</span>`:''}</button>`).join('')}</div>`;
-  const C=calc(c,g),xs=[];if(g.pots>0&&g.hp<C.hpMax)xs.push(`<button data-a="xpot">Beber poción (${g.pots})</button>`);
-  for(const id of ['curarMen','curarLev','armMago'])if(knownSpells(c).includes(id)&&canCast(id)&&(id==='armMago'?!g.mage:g.hp<C.hpMax))xs.push(`<button data-a="xcast" data-v="${id}">Lanzar ${SP[id].n}</button>`);
-  if(g.uses.loh>0&&g.hp<C.hpMax)xs.push(`<button data-a="xloh">Imposición de manos (${g.uses.loh} PG)</button>`);
-  if(xs.length)h+=`<div class="xrow">${xs.join('')}</div>`}h+=rDM()}
+  h+=rXrow()}h+=rDM()}
  return h+'</section>'}
+/* Pociones y conjuros de curación fuera de combate. */
+function rXrow(){const g=S.g,c=S.c,C=calc(c,g),xs=[];if(g.pots>0&&g.hp<C.hpMax)xs.push(`<button data-a="xpot">Beber poción (${g.pots})</button>`);
+ for(const id of ['curarMen','curarLev','armMago'])if(knownSpells(c).includes(id)&&canCast(id)&&(id==='armMago'?!g.mage:g.hp<C.hpMax))xs.push(`<button data-a="xcast" data-v="${id}">Lanzar ${SP[id].n}</button>`);
+ if(g.uses.loh>0&&g.hp<C.hpMax)xs.push(`<button data-a="xloh">Imposición de manos (${g.uses.loh} PG)</button>`);
+ return xs.length?`<div class="xrow">${xs.join('')}</div>`:''}
 
 function dieSvg(n){const col=n===20?'#127a6f':n===1?'#3a1016':'#9e1e2c';return`<svg viewBox="0 0 100 100" class="d20${spinNow?' spin':''}" data-k="${S.g.spin||0}" role="img" aria-label="Último d20: ${n??'sin tirar'}"><polygon points="50,4 92,28 92,72 50,96 8,72 8,28" fill="${col}"/><g stroke="#ffffff40" stroke-width="2" fill="none"><polygon points="50,22 76,66 24,66"/><path d="M50 4V22M92 28L76 66M8 28L24 66M50 96L24 66M50 96L76 66M8 72L24 66M92 72L76 66M8 28L50 22M92 28L50 22"/></g><text x="50" y="58" text-anchor="middle" font-size="24" font-weight="700" fill="#fff" font-family="Cinzel,serif">${n??'d20'}</text></svg>`}
 function rPlay(){const g=S.g,c=S.c;return`<div class="play"><div>${rScene()}</div><aside>
@@ -46,13 +49,15 @@ function render(top){if(PROBING)return;const key=S.screen+'|'+S.step+'|'+(S.g?S.
  lastView=key;try{localStorage.setItem(K_STORE,JSON.stringify(S))}catch(e){}}
 
 app.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(!b||b.disabled||THROWING)return;const a=b.dataset.a,v=b.dataset.v;
- if(DMODE==='mano'&&S.screen==='play'&&D3.ready()&&a!=='dice'&&a!=='copy'){throwAct(a,v,[...b.childNodes].map(n=>n.nodeType===3?n.textContent:n.matches('small,.ck')?'':n.textContent).join('').trim()).catch(e=>{THROWING=false;RNG.on=false;console.error(e)});return}
+ if(DMODE==='mano'&&S.screen==='play'&&D3.ready()&&!NOTHROW.includes(a)){throwAct(a,v,[...b.childNodes].map(n=>n.nodeType===3?n.textContent:n.matches('small,.ck')?'':n.textContent).join('').trim()).catch(e=>{THROWING=false;RNG.on=false;console.error(e)});return}
  act(a,v)});
 
 /* Minijuego de dados: ensaya la acción sin mostrar nada para saber qué dados
    tira el jugador (los que pasan por setDie o pdice), le pide que los lance,
    fija esos valores y repite hasta que no falte ninguno; luego hace la acción
    de verdad con los mismos números. Los dados de los enemigos no se lanzan. */
+/* Acciones que no se ensayan: no tiran dados del jugador o llaman al DM con IA. */
+const NOTHROW=['dice','copy','dmsend','libop','libstart','libtema','libnew','libquit'];
 async function throwAct(a,v,what){
  const snap=JSON.stringify(S),thrown=new Set(),got=[];let fix=[];
  const dv=(k,r)=>k==='dp'?r%10*10:k==='du'?r%10:r;
@@ -123,6 +128,12 @@ function act(a,v){const c=S.c;
   case 'pa':pAct('pa');return;
   case 'dmsend':dmSend();return;
   case 'dmgo':dmGo();return;
+  case 'libop':libSend(g.lib.ops[+v]);return;
+  case 'libtema':libStart(+v);return;
+  case 'libstart':libStart(-1);return;
+  case 'libfight':libFight();return;
+  case 'libnew':startLibre();return;
+  case 'libquit':newGame(g.xp);return;
   default:if(g.cmb){pAct(a,v);return}}
  render()}
 app.addEventListener('input',ev=>{const t=ev.target;if(t.dataset.f){S.c[t.dataset.f]=t.value;try{localStorage.setItem(K_STORE,JSON.stringify(S))}catch(e){}

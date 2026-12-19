@@ -4,8 +4,10 @@
    cambiar (a qué escenas se puede ir, cuántos PX y cuánto daño como mucho).
    Solo funciona dentro de Claude (capacidad «sample»); fuera, el cuadro no aparece. */
 
-let DM=null,dmBusy=false,dmDraft='';
-(async()=>{try{const s=await window.claude?.use?.('sample');if(s){DM=s;if(S.screen==='play')render()}}catch(e){}})();
+let DM=null,DMSTATE='wait',dmBusy=false,dmDraft='';
+(async()=>{let s=null;try{s=await window.claude?.use?.('sample')}catch(e){}DM=s||null;DMSTATE=s?'ok':'no';
+ /* puede llegar antes de que main.js defina S: entonces ya pintará el arranque */
+ try{if(S.screen==='play')render()}catch(e){}})();
 
 const DM_PX=300,DM_DMG=6,DM_ROLLS=3;
 const strip=s=>String(s??'').replace(/<[^>]+>/g,'');
@@ -40,9 +42,16 @@ function dmClues(){const g=S.g,f=g.f,n=g.node,P={};
 const DM_CLUEFX={morvan:g=>{g.f.morvan=1},pass:g=>{g.f.pass=1;g.f.leido=1},llave:g=>{g.f.busc=1;g.f.llave=1;g.pots++;g.gold+=14}};
 const DM_CLUET={morvan:'Pista: Morvan',pass:'Pista: «Anselmo»',llave:'Encuentras poción, 14 po y llave'};
 
-function dmPrompt(q){const g=S.g,c=S.c,C=calc(c,g),n=N[g.node];
+function dmChar(g){const c=S.c,C=calc(c,g);
  const sk=SK.filter(([k])=>C.sk[k].ok).map(([k,nm])=>`${k}: ${nm} ${sg(C.sk[k].tot)}`).join('; ');
  const ab=AB.map(([k,nm])=>`${k}: ${nm} ${sg(C.m[k])}`).join('; ');
+ const sp=knownSpells(c).map(id=>SP[id].n).join(', ');
+ return `${c.name||'Sin nombre'}: ${RACES[c.race].n} ${CL[c.cls].n} de nivel ${LV(c)}, ${c.al||''}. PG ${g.hp}/${C.hpMax}, CA ${C.ac}. ${g.pots} pociones de curar heridas leves, ${g.gold} po. PX ${g.xp}.${c.pers?' Personalidad: '+strip(c.pers)+'.':''}${c.bg?' Trasfondo: '+strip(c.bg):''}
+Características (id: modificador): ${ab}
+Salvaciones (id: bono): fort ${sg(C.fo)}; ref ${sg(C.re)}; vol ${sg(C.vo)}
+Habilidades que puede usar (id: bono): ${sk}${sp?'\nConjuros que conoce: '+sp:''}`}
+
+function dmPrompt(q){const g=S.g,n=N[g.node];
  const fl=Object.keys(g.f).filter(k=>DM_FLAGS[k]).map(k=>'- '+DM_FLAGS[k]).join('\n')||'- Nada destacable todavía.';
  const ex=Object.entries(dmExits()),cl=Object.entries(dmClues());
  const ops=n.o().map(o=>'- '+strip(o.l)).join('\n');
@@ -63,9 +72,7 @@ SECRETOS DEL DM (no los reveles sin que el personaje los descubra)
 Morvan, el sepulturero de Valdehondo, fue expulsado hace un mes por abrir tumbas y juró venganza. Se ha hecho nigromante: tiene a los niños Tomé y Lía atados en una cámara bajo el molino, donde prepara un ritual junto al sarcófago del molinero Anselmo. Le sirven goblins con amuletos de hueso y ha alzado muertos (lobo, esqueletos, zombis). Los esqueletos de la cripta se calman si oyen «Anselmo». La llave del candado de la cámara está en el hatillo de los goblins, entre los sacos del molino. La trampilla del molino tiene una trampa de dardo.
 
 PERSONAJE
-${c.name||'Sin nombre'}: ${RACES[c.race].n} ${CL[c.cls].n} de nivel ${LV(c)}, ${c.al||''}. PG ${g.hp}/${C.hpMax}, CA ${C.ac}. ${g.pots} pociones, ${g.gold} po.${c.pers?' Personalidad: '+strip(c.pers)+'.':''}${c.bg?' Trasfondo: '+strip(c.bg):''}
-Características (id: modificador): ${ab}
-Habilidades que puede usar (id: bono): ${sk}
+${dmChar(g)}
 
 LO QUE YA HA PASADO
 ${fl}
@@ -85,16 +92,26 @@ ${hist?`\nLO QUE YA HA HECHO EN ESTA ESCENA\n${hist}\n`:''}
 ACCIÓN DEL JUGADOR
 ${q}`}
 
-function dmTools(g,node,turn){return[
- {name:'tirada',description:'Tira 1d20 con el bono real del personaje para una habilidad o característica contra una CD, y devuelve el resultado. Úsala antes de narrar un resultado incierto.',
-  inputSchema:{type:'object',properties:{id:{type:'string',description:'Id de la habilidad (p. ej. dip, ave, itm) o de la característica (fue, des, con, int, sab, car).'},cd:{type:'integer',description:'Clase de dificultad, de 5 a 30.'},motivo:{type:'string',description:'Qué intenta, en pocas palabras.'}},required:['id','cd']},
-  execute:({id,cd,motivo})=>{if(S.g!==g||g.node!==node)throw new Error('La escena ha cambiado');if(turn.lines.length>=DM_ROLLS)throw new Error('Ya no quedan tiradas en esta acción');
+/* Tirada pedida por el DM: el juego la hace con el bono real del personaje. En el modo
+   «Lanzar», el jugador lanza el d20 con la mano; si no, sale al azar. */
+const DM_SAVES={fort:['fo','Fortaleza'],ref:['re','Reflejos'],vol:['vo','Voluntad']};
+function dmRollTool(g,node,turn){return{name:'tirada',description:'Tira 1d20 con el bono real del personaje para una habilidad, una característica o una salvación contra una CD, y devuelve el resultado. Úsala antes de narrar un resultado incierto.',
+  inputSchema:{type:'object',properties:{id:{type:'string',description:'Id de la habilidad (p. ej. dip, ave, itm), de la característica (fue, des, con, int, sab, car) o de la salvación (fort, ref, vol).'},cd:{type:'integer',description:'Clase de dificultad, de 5 a 30.'},motivo:{type:'string',description:'Qué intenta, en pocas palabras.'}},required:['id','cd']},
+  execute:async({id,cd,motivo})=>{if(S.g!==g||g.node!==node)throw new Error('La escena ha cambiado');if(turn.lines.length>=DM_ROLLS)throw new Error('Ya no quedan tiradas en esta acción');
    const C=calc(S.c,g);let b,name;
    if(C.sk[id]){if(!C.sk[id].ok)return{error:`${C.sk[id].n} requiere al menos 1 rango: el personaje no puede intentarlo.`};b=C.sk[id].tot;name=C.sk[id].n}
-   else if(ABN[id]){b=C.m[id];name='Prueba de '+ABN[id]}else throw new Error('Id desconocido: '+id);
-   const tg=Math.max(5,Math.min(30,Math.round(+cd)||15)),r=d(20),tot=r+b,ok=tot>=tg;
-   const line=`${name}${motivo?' ('+String(motivo).slice(0,60)+')':''}: d20 (${r}) ${sg(b)} = ${tot} contra CD ${tg} → ${ok?'éxito':'fallo'}`;
-   turn.lines.push(line);setDie(r,line);glog(line);render();return{d20:r,bono:b,total:tot,cd:tg,exito:ok}}},
+   else if(ABN[id]){b=C.m[id];name='Prueba de '+ABN[id]}
+   else if(DM_SAVES[id]){b=C[DM_SAVES[id][0]];name='Salvación de '+DM_SAVES[id][1]}
+   else throw new Error('Id desconocido: '+id);
+   const tg=Math.max(5,Math.min(30,Math.round(+cd)||15)),why=motivo?' ('+String(motivo).slice(0,60)+')':'';
+   let r=null;if(DMODE==='mano'&&D3.ready()&&!THROWING){THROWING=true;try{const v=await D3.throwLive([{n:20,k:'20'}],'Lanza el d20',`${name}${why} ${sg(b)} contra CD ${tg}`);if(v)r=v[0]}catch(e){}finally{THROWING=false}
+    if(S.g!==g||g.node!==node)throw new Error('La escena ha cambiado')}
+   if(r==null)r=d(20);const tot=r+b,ok=tot>=tg;
+   const line=`${name}${why}: d20 (${r}) ${sg(b)} = ${tot} contra CD ${tg} → ${ok?'éxito':'fallo'}`;
+   turn.lines.push(line);setDie(r,line);glog(line);render();return{d20:r,bono:b,total:tot,cd:tg,exito:ok}}}}
+
+function dmTools(g,node,turn){return[
+ dmRollTool(g,node,turn),
  {name:'resolver',description:'Aplica las consecuencias de la acción: llevar al personaje a una salida permitida, darle PX o hacerle daño. Llámala como mucho una vez y solo si hace falta.',
   inputSchema:{type:'object',properties:{destino:{type:'string',description:'Una de las salidas permitidas, o vacío para quedarse.'},px:{type:'integer',description:'PX que gana (0 si ninguno).'},danio:{type:'integer',description:'Daño que recibe (0 si ninguno).'},pistas:{type:'array',items:{type:'string'},description:'Ids de las pistas que el personaje descubre de verdad en esta acción.'}}},
   execute:({destino,px,danio,pistas})=>{if(S.g!==g||g.node!==node)throw new Error('La escena ha cambiado');const ex=dmExits(),cl=dmClues();
@@ -111,7 +128,7 @@ function dmApply(g,turn){const fx=turn.fx;if(!fx)return;const ex=[];
 
 function dmErr(e){const c=e&&e.code;return c==='not_granted'?'No has dado permiso para que la página use Claude. Puedes seguir jugando con los botones.':c==='rate_limited'?'Has llegado al límite de uso de Claude por ahora. Prueba más tarde; los botones siguen funcionando.':'No se pudo hablar con el DM. Vuelve a intentarlo.'}
 
-async function dmSend(){const g=S.g;const q=dmDraft.trim().slice(0,600);if(!DM||dmBusy||!q||!g||g.cmb||g.res||g.over||g.dm?.next)return;
+async function dmSend(){if(S.g&&S.g.node==='libre')return libSend();const g=S.g;const q=dmDraft.trim().slice(0,600);if(!DM||dmBusy||!q||!g||g.cmb||g.res||g.over||g.dm?.next)return;
  if(!g.dm)g.dm={node:g.node,h:[],px:0};
  const node=g.node,turn={q,a:'',lines:[]};g.dm.h.push(turn);dmDraft='';dmBusy=true;glog('Tú: '+q);render();
  try{const prompt=dmPrompt(q);

@@ -32,6 +32,7 @@ la animación, desde el panel de dados.
 | `js/nivel.js` | La subida de nivel |
 | `js/dados3d.js` | El modo de dados (3D, simple o apagado) y el módulo `D3` de dados 3D con física |
 | `js/dm.js` | El DM con IA: cuadro de texto libre en cada escena; Claude narra y da voz a los PNJ, y el juego tira los dados y limita lo que puede cambiar (salidas, PX y daño). Solo aparece dentro de Claude |
+| `js/libre.js` | La aventura libre: el DM con IA inventa una aventura escena a escena (opciones, PNJ, encuentros con monstruos del SRD, tesoro, descanso y final), con los límites que pone el juego |
 | `js/main.js` | El estado global, la pantalla de juego, `render`, los eventos y el arranque |
 | `pruebas/` | Pruebas (ver abajo) |
 
@@ -54,3 +55,18 @@ mismas variables globales. Por eso **el orden de carga en `index.html` importa**
 Si cambias una regla a propósito, los resultados esperados dejarán de coincidir:
 revisa las diferencias y regenera `pruebas/esperado.js` con
 `node pruebas/ejecutar.js --generar`.
+
+## DM con IA
+
+Dentro de Claude, el juego puede usar a Claude como Dungeon Master (capacidad
+`sample` del artefacto; fuera de Claude no aparece):
+
+- **Modo mixto** (`js/dm.js`): en cada escena de la aventura del molino puedes escribir
+  lo que haces o dices. Claude narra y da voz a los PNJ; lo que descubres desbloquea opciones.
+- **Aventura libre** (`js/libre.js`): desde la posada o al terminar la aventura, Claude
+  inventa una aventura nueva. Propone opciones, elige los encuentros entre los monstruos
+  del SRD de `EN` y da tesoro.
+
+En los dos casos el juego tira los dados con los bonos reales del personaje y limita lo
+que Claude puede cambiar (salidas, PX, oro, pociones, daño, descanso y dificultad de los
+encuentros). `node pruebas/dm-ia.js` lo prueba con un Claude simulado.
