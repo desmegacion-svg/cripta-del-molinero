@@ -30,11 +30,21 @@ function dmExits(){const g=S.g,f=g.f;const X={
 
 const DM_FLAGS={morvan:'Sabe que Morvan, el sepulturero expulsado del pueblo, puede estar detrás.',atajo:'Un lobo le guio por un atajo hasta la parte trasera del molino.',alerta:'Los goblins del molino le vieron llegar.',busc:'Ya registró el molino.',llave:'Lleva una llave de hierro grande y nueva.',tarde:'Descansó ocho horas en el molino (Morvan ha tenido tiempo de alzar otro muerto).',leido:'Ya examinó la inscripción de la cripta.',pass:'Sabe que «Anselmo» es la palabra de paso para los muertos.',alerta2:'Morvan sabe que llega.',rindio:'Morvan se rindió.'};
 
+/* Pistas que el DM puede dar por descubiertas en cada escena: desbloquean las mismas
+   opciones que si se hubieran conseguido con los botones. */
+function dmClues(){const g=S.g,f=g.f,n=g.node,P={};
+ if(!f.morvan&&n!=='final')P.morvan='Descubre que Morvan, el sepulturero expulsado del pueblo, está detrás (habilita hacerse pasar por su enviado e intimidarle por su nombre)';
+ if(!f.pass&&['cripta','pasillo'].includes(n))P.pass='Descubre que «Anselmo» es la palabra de paso que calma a los muertos';
+ if(!f.busc&&n==='molino_int')P.llave='Encuentra el hatillo de los goblins entre los sacos: una poción de curar heridas leves, 14 po y la llave de hierro del candado';
+ return P}
+const DM_CLUEFX={morvan:g=>{g.f.morvan=1},pass:g=>{g.f.pass=1;g.f.leido=1},llave:g=>{g.f.busc=1;g.f.llave=1;g.pots++;g.gold+=14}};
+const DM_CLUET={morvan:'Pista: Morvan',pass:'Pista: «Anselmo»',llave:'Encuentras poción, 14 po y llave'};
+
 function dmPrompt(q){const g=S.g,c=S.c,C=calc(c,g),n=N[g.node];
  const sk=SK.filter(([k])=>C.sk[k].ok).map(([k,nm])=>`${k}: ${nm} ${sg(C.sk[k].tot)}`).join('; ');
  const ab=AB.map(([k,nm])=>`${k}: ${nm} ${sg(C.m[k])}`).join('; ');
  const fl=Object.keys(g.f).filter(k=>DM_FLAGS[k]).map(k=>'- '+DM_FLAGS[k]).join('\n')||'- Nada destacable todavía.';
- const ex=Object.entries(dmExits());
+ const ex=Object.entries(dmExits()),cl=Object.entries(dmClues());
  const ops=n.o().map(o=>'- '+strip(o.l)).join('\n');
  const hist=g.dm.h.slice(0,-1).map(t=>`Jugador: ${t.q}\n${t.lines.length?'Tiradas: '+t.lines.join(' | ')+'\n':''}DM: ${t.a||'(sin respuesta)'}`).join('\n\n');
  return `Eres el Dungeon Master de una partida en solitario de D&D 3.5 (reglas del SRD), en español de España. La aventura es «La cripta del molinero», de fantasía oscura. El juego (código) lleva las reglas, los dados, el combate y la historia principal; tú narras lo que pasa cuando el jugador escribe una acción libre en la escena actual y das voz a los PNJ.
@@ -47,6 +57,7 @@ CÓMO RESPONDER
 - Sé justo con las reglas 3.5 y con lo que el personaje sabe y lleva. No le des objetos, oro, conjuros ni pistas que no se haya ganado.
 - No adelantes la aventura: los niños están en la cámara final y solo se llega a ella por las escenas. La mayoría de las acciones dejan al personaje en la misma escena.
 - Solo si la acción lleva claramente a una de las salidas permitidas, llama a la herramienta «resolver» con ese destino. También puedes dar PX (como mucho ${DM_PX - g.dm.px} más en esta escena) por superar un obstáculo de forma ingeniosa, o hacer daño (como mucho ${DM_DMG}) si la acción es temeraria y sale mal. En la escena final, «F:jefeR» solo si Morvan se rinde de verdad.
+- Si en tu narración el personaje descubre de verdad una de las pistas de la lista de abajo (por una tirada con éxito o porque se la cuentan claramente), pásala en «pistas» al llamar a «resolver», aunque no cambie de escena. No la des si solo la intuye o si la tirada falla.
 
 SECRETOS DEL DM (no los reveles sin que el personaje los descubra)
 Morvan, el sepulturero de Valdehondo, fue expulsado hace un mes por abrir tumbas y juró venganza. Se ha hecho nigromante: tiene a los niños Tomé y Lía atados en una cámara bajo el molino, donde prepara un ritual junto al sarcófago del molinero Anselmo. Le sirven goblins con amuletos de hueso y ha alzado muertos (lobo, esqueletos, zombis). Los esqueletos de la cripta se calman si oyen «Anselmo». La llave del candado de la cámara está en el hatillo de los goblins, entre los sacos del molino. La trampilla del molino tiene una trampa de dardo.
@@ -67,6 +78,9 @@ ${ops||'- Ninguna'}
 
 Salidas permitidas para «resolver»:
 ${ex.length?ex.map(([k,v])=>`- ${k}: ${v}`).join('\n'):'- Ninguna: el personaje se queda en la escena.'}
+
+Pistas que se pueden dar en esta escena (ids para «pistas»):
+${cl.length?cl.map(([k,v])=>`- ${k}: ${v}`).join('\n'):'- Ninguna.'}
 ${hist?`\nLO QUE YA HA HECHO EN ESTA ESCENA\n${hist}\n`:''}
 ACCIÓN DEL JUGADOR
 ${q}`}
@@ -82,14 +96,16 @@ function dmTools(g,node,turn){return[
    const line=`${name}${motivo?' ('+String(motivo).slice(0,60)+')':''}: d20 (${r}) ${sg(b)} = ${tot} contra CD ${tg} → ${ok?'éxito':'fallo'}`;
    turn.lines.push(line);setDie(r,line);glog(line);render();return{d20:r,bono:b,total:tot,cd:tg,exito:ok}}},
  {name:'resolver',description:'Aplica las consecuencias de la acción: llevar al personaje a una salida permitida, darle PX o hacerle daño. Llámala como mucho una vez y solo si hace falta.',
-  inputSchema:{type:'object',properties:{destino:{type:'string',description:'Una de las salidas permitidas, o vacío para quedarse.'},px:{type:'integer',description:'PX que gana (0 si ninguno).'},danio:{type:'integer',description:'Daño que recibe (0 si ninguno).'}}},
-  execute:({destino,px,danio})=>{if(S.g!==g||g.node!==node)throw new Error('La escena ha cambiado');const ex=dmExits();
+  inputSchema:{type:'object',properties:{destino:{type:'string',description:'Una de las salidas permitidas, o vacío para quedarse.'},px:{type:'integer',description:'PX que gana (0 si ninguno).'},danio:{type:'integer',description:'Daño que recibe (0 si ninguno).'},pistas:{type:'array',items:{type:'string'},description:'Ids de las pistas que el personaje descubre de verdad en esta acción.'}}},
+  execute:({destino,px,danio,pistas})=>{if(S.g!==g||g.node!==node)throw new Error('La escena ha cambiado');const ex=dmExits(),cl=dmClues();
+   const ps=[...new Set(Array.isArray(pistas)?pistas:[])].filter(k=>cl[k]);
    if(destino&&!ex[destino])return{error:'Ese destino no está permitido aquí. Salidas: '+(Object.keys(ex).join(', ')||'ninguna')};
-   turn.fx={destino:destino||null,px:Math.max(0,Math.min(DM_PX-g.dm.px,Math.round(+px)||0)),danio:Math.max(0,Math.min(DM_DMG,Math.round(+danio)||0))};return{ok:true,aplicado:turn.fx}}}]}
+   turn.fx={destino:destino||null,px:Math.max(0,Math.min(DM_PX-g.dm.px,Math.round(+px)||0)),danio:Math.max(0,Math.min(DM_DMG,Math.round(+danio)||0)),pistas:ps};return{ok:true,aplicado:turn.fx}}}]}
 
 function dmApply(g,turn){const fx=turn.fx;if(!fx)return;const ex=[];
  if(fx.px){g.xp+=fx.px;g.dm.px+=fx.px;ex.push(`+${fx.px} PX`)}
  if(fx.danio){hurtP(fx.danio);ex.push(`${fx.danio} de daño`);glog(`DM: recibes ${fx.danio} de daño.`)}
+ const cl=dmClues();for(const k of fx.pistas||[])if(cl[k]){DM_CLUEFX[k](g);ex.push(DM_CLUET[k]);glog('DM: '+DM_CLUET[k]+'.')}
  if(fx.destino){if(fx.destino==='F:jefeR')g.f.rindio=1;g.dm.next=fx.destino}
  turn.fxt=ex.join(' · ')}
 
