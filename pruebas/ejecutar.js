@@ -17,7 +17,11 @@ const fs=require('fs');
 
 const arg=n=>{const i=process.argv.indexOf(n);return i>0?process.argv[i+1]:null};
 const RAIZ=path.resolve(__dirname,'..');
-const url=f=>'file://'+path.resolve(f);
+/* Las páginas se sirven por http://127.0.0.1 (pruebas/servidor.js): con file://
+   Chromium a veces pierde localStorage al recargar. Un servidor para el repositorio y
+   otro para la carpeta de «--original», así no comparten almacenamiento. */
+const {servir}=require('./servidor.js');const SRV={};
+const url=async f=>{f=path.resolve(f);const dir=f.startsWith(RAIZ+path.sep)?RAIZ:path.dirname(f);SRV[dir]=SRV[dir]||servir(dir);return (await SRV[dir]).url+'/'+path.relative(dir,f).split(path.sep).map(encodeURIComponent).join('/')};
 let fallos=0;
 const ok=(cond,msg)=>{console.log((cond?'  ✓ ':'  ✗ ')+msg);if(!cond)fallos++};
 
@@ -92,16 +96,16 @@ const PJS=[
 
 (async()=>{
  const b=await chromium.launch();
- const juego=url(path.join(RAIZ,'index.html'));
+ const juego=await url(path.join(RAIZ,'index.html'));
 
  if(process.argv.includes('--generar')){
-  const {p}=await pagina(b);await p.goto(url(path.join(RAIZ,'pruebas/index.html')));
+  const {p}=await pagina(b);await p.goto(await url(path.join(RAIZ,'pruebas/index.html')));
   const r=await p.evaluate(()=>resumenTodos());
   fs.writeFileSync(path.join(RAIZ,'pruebas/esperado.js'),'/* Resultados esperados de calc(). Se regeneran con: node pruebas/ejecutar.js --generar */\nconst ESPERADO='+JSON.stringify(r,null,1)+';\n');
   console.log(`pruebas/esperado.js regenerado con ${r.length} personajes.`);await b.close();return}
 
  console.log('1. Pruebas de calc() (pruebas/index.html)');
- {const {p,errores}=await pagina(b);await p.goto(url(path.join(RAIZ,'pruebas/index.html')));
+ {const {p,errores}=await pagina(b);await p.goto(await url(path.join(RAIZ,'pruebas/index.html')));
   const r=await p.evaluate(()=>window.RESULTADO_PRUEBAS);
   const lineas=await p.evaluate(()=>[...document.querySelectorAll('#lista li')].map(l=>l.textContent));
   lineas.forEach(l=>console.log('    '+l.split('\n')[0]));
@@ -128,7 +132,7 @@ const PJS=[
   console.log('4. Comparación paso a paso con '+original+' (mismo azar, misma estrategia)');
   for(const [i,pj] of PJS.entries())for(const estrategia of ['atacar','variada'])for(const semilla of [1,2,3]){
    const s=semilla*10+i;const A=await pagina(b,{semilla:s}),B=await pagina(b,{semilla:s});
-   await A.p.goto(url(original));await B.p.goto(juego);
+   await A.p.goto(await url(original));await B.p.goto(juego);
    const ra=await partida(A.p,{pj,estrategia}),rb=await partida(B.p,{pj,estrategia});
    const ix=ra.fotos.findIndex((f,j)=>f!==rb.fotos[j]);
    const sa=await A.p.evaluate(()=>localStorage.getItem('cripta35-v1')),sb=await B.p.evaluate(()=>localStorage.getItem('cripta35-v1'));
@@ -138,7 +142,7 @@ const PJS=[
   console.log('4b. Capturas de pantalla: el diseño se ve igual (píxel a píxel)');
   for(const [i,pj] of PJS.entries()){
    const A=await pagina(b,{semilla:5+i}),B=await pagina(b,{semilla:5+i});
-   await A.p.goto(url(original));await B.p.goto(juego);
+   await A.p.goto(await url(original));await B.p.goto(juego);
    /* Espera a que terminen la transición de la cabecera (0,4 s) y el desplazamiento suave. */
    const quieta=async q=>{await q.waitForTimeout(900);await q.evaluate(()=>scrollTo({top:0,behavior:'instant'}));await q.waitForTimeout(100);return q.screenshot({fullPage:true})};
    const cap=async()=>[await quieta(A.p),await quieta(B.p)];
@@ -150,11 +154,11 @@ const PJS=[
 
   console.log('5. Partidas guardadas: una partida del original se carga igual en la versión nueva');
   for(const corte of [20,45,70]){
-   const A=await pagina(b,{semilla:corte});await A.p.goto(url(original));
+   const A=await pagina(b,{semilla:corte});await A.p.goto(await url(original));
    await partida(A.p,{pj:PJS[1],estrategia:'variada',max:corte});
    const guardado=await A.p.evaluate(()=>localStorage.getItem('cripta35-v1'));await A.p.close();
    const X=await pagina(b,{guardado}),Y=await pagina(b,{guardado});
-   await X.p.goto(url(original));await Y.p.goto(juego);
+   await X.p.goto(await url(original));await Y.p.goto(juego);
    const hx=await html(X.p),hy=await html(Y.p);
    ok(hx===hy&&!Y.errores.length,`partida guardada tras ${corte} acciones: misma pantalla al cargar`);
    await X.p.close();await Y.p.close()}}
