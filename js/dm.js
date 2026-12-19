@@ -10,6 +10,10 @@ let DM=null,DMSTATE='wait',dmBusy=false,dmDraft='';
  try{if(S.screen==='play')render()}catch(e){}})();
 
 const DM_PX=300,DM_DMG=6,DM_ROLLS=3;
+/* PX que el DM ya ha dado en cada escena. Se guardan en g.f para que el tope valga
+   toda la partida, también al volver a la misma escena (g.dm se vacía al cambiar). */
+const dmPxUsed=(g,n)=>(g.f.dmpx&&g.f.dmpx[n||g.node])||0;
+const dmPxAdd=(g,x)=>{g.f.dmpx=g.f.dmpx||{};g.f.dmpx[g.node]=dmPxUsed(g)+x};
 const strip=s=>String(s??'').replace(/<[^>]+>/g,'');
 
 /* Salidas que el DM puede abrir desde cada escena (las mismas que ya tienen los botones). */
@@ -56,7 +60,7 @@ function dmPrompt(q){const g=S.g,n=N[g.node];
  const ex=Object.entries(dmExits()),cl=Object.entries(dmClues());
  const ops=n.o().map(o=>'- '+strip(o.l)).join('\n');
  const hist=g.dm.h.slice(0,-1).map(t=>`Jugador: ${t.q}\n${t.lines.length?'Tiradas: '+t.lines.join(' | ')+'\n':''}DM: ${t.a||'(sin respuesta)'}`).join('\n\n');
- return `Eres el Dungeon Master de una partida en solitario de D&D 3.5 (reglas del SRD), en español de España. La aventura es «La cripta del molinero», de fantasía oscura. El juego (código) lleva las reglas, los dados, el combate y la historia principal; tú narras lo que pasa cuando el jugador escribe una acción libre en la escena actual y das voz a los PNJ.
+ return `Eres el Dungeon Master de una partida en solitario de D&D 3.5 (reglas del SRD), en español neutro, sin vosotros ni expresiones de España. La aventura es «La cripta del molinero», de fantasía oscura. El juego (código) lleva las reglas, los dados, el combate y la historia principal; tú narras lo que pasa cuando el jugador escribe una acción libre en la escena actual y das voz a los PNJ.
 
 CÓMO RESPONDER
 - Narra en segunda persona, en 1 a 3 párrafos cortos separados por una línea en blanco. Texto plano, sin Markdown ni encabezados.
@@ -65,7 +69,7 @@ CÓMO RESPONDER
 - Si el resultado es incierto, llama a la herramienta «tirada» antes de narrar (CD orientativas: fácil 10, media 15, difícil 20, casi imposible 25). No inventes tiradas ni resultados: usa los que te devuelva. Si algo es trivial o imposible, no tires. Como mucho ${DM_ROLLS} tiradas.
 - Sé justo con las reglas 3.5 y con lo que el personaje sabe y lleva. No le des objetos, oro, conjuros ni pistas que no se haya ganado.
 - No adelantes la aventura: los niños están en la cámara final y solo se llega a ella por las escenas. La mayoría de las acciones dejan al personaje en la misma escena.
-- Solo si la acción lleva claramente a una de las salidas permitidas, llama a la herramienta «resolver» con ese destino. También puedes dar PX (como mucho ${DM_PX - g.dm.px} más en esta escena) por superar un obstáculo de forma ingeniosa, o hacer daño (como mucho ${DM_DMG}) si la acción es temeraria y sale mal. En la escena final, «F:jefeR» solo si Morvan se rinde de verdad.
+- Solo si la acción lleva claramente a una de las salidas permitidas, llama a la herramienta «resolver» con ese destino. También puedes dar PX (como mucho ${DM_PX - dmPxUsed(g)} más en esta escena) por superar un obstáculo de forma ingeniosa, o hacer daño (como mucho ${DM_DMG}) si la acción es temeraria y sale mal. En la escena final, «F:jefeR» solo si Morvan se rinde de verdad.
 - Si en tu narración el personaje descubre de verdad una de las pistas de la lista de abajo (por una tirada con éxito o porque se la cuentan claramente), pásala en «pistas» al llamar a «resolver», aunque no cambie de escena. No la des si solo la intuye o si la tirada falla.
 
 SECRETOS DEL DM (no los reveles sin que el personaje los descubra)
@@ -117,10 +121,10 @@ function dmTools(g,node,turn){return[
   execute:({destino,px,danio,pistas})=>{if(S.g!==g||g.node!==node)throw new Error('La escena ha cambiado');const ex=dmExits(),cl=dmClues();
    const ps=[...new Set(Array.isArray(pistas)?pistas:[])].filter(k=>cl[k]);
    if(destino&&!ex[destino])return{error:'Ese destino no está permitido aquí. Salidas: '+(Object.keys(ex).join(', ')||'ninguna')};
-   turn.fx={destino:destino||null,px:Math.max(0,Math.min(DM_PX-g.dm.px,Math.round(+px)||0)),danio:Math.max(0,Math.min(DM_DMG,Math.round(+danio)||0)),pistas:ps};return{ok:true,aplicado:turn.fx}}}]}
+   turn.fx={destino:destino||null,px:Math.max(0,Math.min(DM_PX-dmPxUsed(g),Math.round(+px)||0)),danio:Math.max(0,Math.min(DM_DMG,Math.round(+danio)||0)),pistas:ps};return{ok:true,aplicado:turn.fx}}}]}
 
 function dmApply(g,turn){const fx=turn.fx;if(!fx)return;const ex=[];
- if(fx.px){g.xp+=fx.px;g.dm.px+=fx.px;ex.push(`+${fx.px} PX`)}
+ if(fx.px){g.xp+=fx.px;dmPxAdd(g,fx.px);ex.push(`+${fx.px} PX`)}
  if(fx.danio){hurtP(fx.danio);ex.push(`${fx.danio} de daño`);glog(`DM: recibes ${fx.danio} de daño.`)}
  const cl=dmClues();for(const k of fx.pistas||[])if(cl[k]){DM_CLUEFX[k](g);ex.push(DM_CLUET[k]);glog('DM: '+DM_CLUET[k]+'.')}
  if(fx.destino){if(fx.destino==='F:jefeR')g.f.rindio=1;g.dm.next=fx.destino}
@@ -129,7 +133,7 @@ function dmApply(g,turn){const fx=turn.fx;if(!fx)return;const ex=[];
 function dmErr(e){const c=e&&e.code;return c==='not_granted'?'No has dado permiso para que la página use Claude. Puedes seguir jugando con los botones.':c==='rate_limited'?'Has llegado al límite de uso de Claude por ahora. Prueba más tarde; los botones siguen funcionando.':'No se pudo hablar con el DM. Vuelve a intentarlo.'}
 
 async function dmSend(){if(S.g&&S.g.node==='libre')return libSend();const g=S.g;const q=dmDraft.trim().slice(0,600);if(!DM||dmBusy||!q||!g||g.cmb||g.res||g.over||g.dm?.next)return;
- if(!g.dm)g.dm={node:g.node,h:[],px:0};
+ if(!g.dm)g.dm={node:g.node,h:[]};
  const node=g.node,turn={q,a:'',lines:[]};g.dm.h.push(turn);dmDraft='';dmBusy=true;glog('Tú: '+q);render();
  try{const prompt=dmPrompt(q);
   const r=await DM(prompt,{tools:dmTools(g,node,turn),cache:false,modelTier:'default',onText:({text})=>{turn.a=text;const el=document.getElementById('dm-live');if(el)el.textContent=text}});

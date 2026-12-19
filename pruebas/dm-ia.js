@@ -4,9 +4,9 @@
    modo «Lanzar», fuera de Claude y móvil).
    Uso: node pruebas/dm-ia.js   (requiere el paquete "playwright" con Chromium) */
 const {chromium}=require('playwright');
-const JUEGO='file://'+require('path').resolve(__dirname,'..','index.html');
+const {servir}=require('./servidor.js');
 let fails=0;const ok=(c,m)=>{console.log((c?' ✓ ':' ✗ ')+m);if(!c)fails++};
-(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:1100,height:900}});const p=await ctx.newPage();const errs=[];
+(async()=>{const srv=await servir(require('path').resolve(__dirname,'..'));const JUEGO=srv.url+'/index.html';const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:1100,height:900}});const p=await ctx.newPage();const errs=[];
 p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
 await p.route(/fonts|cdnjs/,r=>r.abort());
 await p.addInitScript(()=>{if(window.name!=='prep'){window.name='prep';localStorage.clear();localStorage.setItem('cripta35-dados','off')}
@@ -112,4 +112,16 @@ await m.goto(JUEGO);await m.waitForTimeout(400);
 await m.evaluate(()=>{S.g.lib.fin=false;S.g.lib.ops=['Hablar con la mercader de la caravana','Seguir las huellas de carro hacia el puerto','Esperar a que anochezca'];render()});
 ok(await m.evaluate(()=>document.documentElement.scrollWidth<=390),'en móvil no hay desbordamiento horizontal');
 
-ok(!errs.filter(e=>!/Failed to load resource/.test(e)).length,'sin errores en la consola'+(errs.length?'':''));console.log(fails?`\n${fails} comprobaciones fallaron.`:'\nTodas las comprobaciones pasaron.');await b.close();process.exit(fails?1:0)})();
+// 14b. modo mixto: el tope de PX del DM por escena vale toda la partida
+await J(()=>{newGame();go('puerta')});
+await mock(`async(inp,o,call)=>{window.__pp=inp;window.__rx=await call('resolver',{px:300});return 'Bien.'}`);
+await p.fill('[data-dm]','Convenzo al guardia');await p.click('[data-a=dmsend]');await wait();
+const px1=await J(()=>S.g.xp);
+await J(()=>{go('jefe');go('puerta')});
+await p.fill('[data-dm]','Lo intento otra vez');await p.click('[data-a=dmsend]');await wait();
+ok(px1===300&&await J(()=>S.g.xp===300&&__rx.aplicado.px===0&&__pp.includes('como mucho 0 más en esta escena')),'modo mixto: al volver a la misma escena el DM ya no puede dar más PX');
+await J(()=>go('jefe'));await p.fill('[data-dm]','Otra cosa');await p.click('[data-a=dmsend]');await wait();
+ok(await J(()=>S.g.xp===600&&S.g.f.dmpx.puerta===300&&S.g.f.dmpx.jefe===300),'el tope es por escena: en otra escena sí puede dar PX');
+await p.reload();await p.waitForTimeout(400);
+ok(await J(()=>S.g.f.dmpx.puerta===300),'los PX dados por el DM se guardan con la partida');
+ok(!errs.filter(e=>!/Failed to load resource/.test(e)).length,'sin errores en la consola'+(errs.length?'':''));console.log(fails?`\n${fails} comprobaciones fallaron.`:'\nTodas las comprobaciones pasaron.');await b.close();srv.close();process.exit(fails?1:0)})();
