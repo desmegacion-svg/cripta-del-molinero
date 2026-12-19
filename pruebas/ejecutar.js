@@ -29,7 +29,8 @@ async function pagina(b,{semilla=1,dados='off',guardado=null,cdn='bloquear',libs
  p.on('pageerror',e=>errores.push('pageerror: '+e.message));
  p.on('console',m=>{if(m.type()==='error')errores.push('console: '+m.text())});
  await p.addInitScript(`${SEMILLA(semilla)}
-  if(!sessionStorage.getItem('prep')){sessionStorage.setItem('prep','1');localStorage.clear();
+  /* window.name sobrevive a la recarga; sessionStorage en file:// no siempre */
+  if(window.name!=='prep'){window.name='prep';localStorage.clear();
    ${dados?`localStorage.setItem('cripta35-dados',${JSON.stringify(dados)});`:''}
    ${guardado?`localStorage.setItem('cripta35-v1',${JSON.stringify(guardado)});`:''}}`);
  await p.route(/fonts\.(googleapis|gstatic)\.com/,r=>r.fulfill({body:'',contentType:'text/css'}));

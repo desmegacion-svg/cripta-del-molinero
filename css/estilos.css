@@ -162,3 +162,24 @@ body.throwing .dice3d{z-index:11}
 .throwui.rest .thint{font-size:22px;font-family:Cinzel,Georgia,serif}
 .throwui .tbox button{margin-top:6px;min-height:44px;border-radius:999px;border:1px solid var(--line);background:var(--pn2);color:var(--ink);padding:6px 16px;font-size:15px}
 .throwui.go .tbox button{display:none}
+
+/* DM con IA */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.dm{margin-top:18px;padding-top:14px;border-top:1px dashed #cdbba3}
+.dm h3{font-family:Cinzel,serif;color:#7a1322;font-size:18px;margin:0 0 8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.dm h3 span{font-family:inherit;font-size:13px;background:#127a6f;color:#fff;border-radius:999px;padding:2px 10px;font-weight:700}
+.dmh{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:10px}
+.dmh li{background:#f5eadb;border-radius:8px;padding:10px 14px}
+.dmh small{display:block;color:#6a5a50;font-size:14px;margin:4px 0}
+.dmq{font-size:16px;color:#5b1a24;margin:0 0 6px}
+.dma p{font-size:17px;margin:6px 0}
+.dme{color:#7a1322;font-weight:700}
+.dmfx{color:#127a6f;font-weight:700}
+.dmin textarea{display:block;width:100%;background:#fffaf1;color:var(--bink);border:2px solid #cdbba3;border-radius:10px;padding:10px 14px;min-height:64px}
+.dmin textarea:focus{border-color:#7a1322}
+.dmrow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:8px}
+.dmrow small{color:#6a5a50;font-size:14px;flex:1;min-width:200px}
+.lib .dmq{margin-top:4px}
+.lib small.dml{display:block;color:#6a5a50;font-size:14px;margin:4px 0}
+.lib .result{margin:10px 0}
+.dmsep{border:0;border-top:1px dashed #cdbba3;margin:14px 0}
