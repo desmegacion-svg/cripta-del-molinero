@@ -14,11 +14,11 @@ function rScene(){const g=S.g,n=N[g.node],c=S.c;
  if(g.cmb)return rCombat();
  const ps=n.p();let h=`<section class="scene"><h2>${n.t}</h2>${ps.map(p=>`<p>${p}</p>`).join('')}`;
  if(g.res){h+=`<div class="result ${g.res.ok?'ok':''}">${g.res.line?`<small>${esc(g.res.line)}</small>`:''}<p>${g.res.txt}</p></div><div class="choices"><button class="choice" data-a="cont"><span>Continuar</span><span class="ck">→</span></button></div>`}
- else{const os=n.o();h+=`<div class="choices">${os.map((o,i)=>`<button class="choice" data-a="opt" data-v="${i}" ${o.dis?'disabled':''}><span>${o.l}</span>${o.sub||o.dis?`<span class="ck">${esc(o.dis||o.sub)}</span>`:''}</button>`).join('')}</div>`;
+ else{const dn=g.dm&&g.dm.node===g.node&&g.dm.next;if(!dn){const os=n.o();h+=`<div class="choices">${os.map((o,i)=>`<button class="choice" data-a="opt" data-v="${i}" ${o.dis?'disabled':''}><span>${o.l}</span>${o.sub||o.dis?`<span class="ck">${esc(o.dis||o.sub)}</span>`:''}</button>`).join('')}</div>`;
   const C=calc(c,g),xs=[];if(g.pots>0&&g.hp<C.hpMax)xs.push(`<button data-a="xpot">Beber poción (${g.pots})</button>`);
   for(const id of ['curarMen','curarLev','armMago'])if(knownSpells(c).includes(id)&&canCast(id)&&(id==='armMago'?!g.mage:g.hp<C.hpMax))xs.push(`<button data-a="xcast" data-v="${id}">Lanzar ${SP[id].n}</button>`);
   if(g.uses.loh>0&&g.hp<C.hpMax)xs.push(`<button data-a="xloh">Imposición de manos (${g.uses.loh} PG)</button>`);
-  if(xs.length)h+=`<div class="xrow">${xs.join('')}</div>`}
+  if(xs.length)h+=`<div class="xrow">${xs.join('')}</div>`}h+=rDM()}
  return h+'</section>'}
 
 function dieSvg(n){const col=n===20?'#127a6f':n===1?'#3a1016':'#9e1e2c';return`<svg viewBox="0 0 100 100" class="d20${spinNow?' spin':''}" data-k="${S.g.spin||0}" role="img" aria-label="Último d20: ${n??'sin tirar'}"><polygon points="50,4 92,28 92,72 50,96 8,72 8,28" fill="${col}"/><g stroke="#ffffff40" stroke-width="2" fill="none"><polygon points="50,22 76,66 24,66"/><path d="M50 4V22M92 28L76 66M8 28L24 66M50 96L24 66M50 96L76 66M8 72L24 66M92 72L76 66M8 28L50 22M92 28L50 22"/></g><text x="50" y="58" text-anchor="middle" font-size="24" font-weight="700" fill="#fff" font-family="Cinzel,serif">${n??'d20'}</text></svg>`}
@@ -88,6 +88,8 @@ app.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(!b||b
   case 'xcast':{useSlot(v);let t='';if(v==='armMago'){g.mage=true;t='Una armadura invisible te envuelve (+4 CA).'}else{const x=heal(v==='curarMen'?1:pdice('1d8+'+cureCL()).t);t=`Recuperas ${x} PG.`}glog(`Lanzas ${SP[v].n}. ${t}`);toast(t)}break;
   case 'copy':navigator.clipboard.writeText(sheetText()).then(()=>toast('Hoja copiada'),()=>toast('No se pudo copiar'));return;
   case 'pa':pAct('pa');return;
+  case 'dmsend':dmSend();return;
+  case 'dmgo':dmGo();return;
   default:if(g.cmb){pAct(a,v);return}}
  render()});
 app.addEventListener('input',ev=>{const t=ev.target;if(t.dataset.f){S.c[t.dataset.f]=t.value;try{localStorage.setItem(K_STORE,JSON.stringify(S))}catch(e){}

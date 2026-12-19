@@ -8,7 +8,7 @@ function glog(t){const g=S.g;g.log.push(t);if(g.log.length>120)g.log.shift()}
 function clog(t){S.g.cmb.lg.push(t);glog(t)}
 function setDie(r,txt){qDie(20,r);S.g.last=r;S.g.lastTxt=txt||'';S.g.spin=(S.g.spin||0)+1}
 function snap(){const g=S.g;const o={...g};delete o.ck;delete o.log;delete o.res;return JSON.parse(JSON.stringify(o))}
-function go(n){const g=S.g;g.node=n;g.res=null;if(N[n].enter)N[n].enter();g.ck=snap();render(true)}
+function go(n){const g=S.g;g.node=n;g.res=null;g.dm=null;if(N[n].enter)N[n].enter();g.ck=snap();render(true)}
 function maxHp(){const C=calc(S.c,S.g);return C.hpMax+(S.g.cmb&&S.g.cb.rage?rageHp(S.c):0)}
 function heal(x){const g=S.g;const b=g.hp;g.hp=Math.min(maxHp(),g.hp+x);return g.hp-b}
 function hurtP(n){const g=S.g;const a=Math.min(g.thp,n);g.thp-=a;g.hp-=n-a}

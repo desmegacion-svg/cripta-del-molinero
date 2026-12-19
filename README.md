@@ -31,6 +31,7 @@ la animación, desde el panel de dados.
 | `js/combate.js` | El combate por turnos: iniciativa, ataques, conjuros, acciones especiales, turno de los enemigos, Morvan y la pantalla de combate |
 | `js/nivel.js` | La subida de nivel |
 | `js/dados3d.js` | El modo de dados (3D, simple o apagado) y el módulo `D3` de dados 3D con física |
+| `js/dm.js` | El DM con IA: cuadro de texto libre en cada escena; Claude narra y da voz a los PNJ, y el juego tira los dados y limita lo que puede cambiar (salidas, PX y daño). Solo aparece dentro de Claude |
 | `js/main.js` | El estado global, la pantalla de juego, `render`, los eventos y el arranque |
 | `pruebas/` | Pruebas (ver abajo) |
 
