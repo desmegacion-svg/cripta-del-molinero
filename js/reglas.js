@@ -15,19 +15,28 @@ const pdice=e=>dice(e,1);
 const sg=n=>(n>=0?'+':'')+n;
 
 function baseAb(c){if(c.method==='pb')return{...c.base};const o={};AB.forEach(([k])=>{const i=c.assign[k];o[k]=(i==null||!c.rolls)?10:c.rolls[i].t});return o}
-function finalAb(c){const b=baseAb(c),r=RACES[c.race].adj;const o={};AB.forEach(([k])=>o[k]=b[k]+(r[k]||0));return o}
+/* Características finales: base + ajuste racial + los +1 elegidos a nivel 4 (c.inc). */
+function finalAb(c){const b=baseAb(c),r=RACES[c.race].adj;const o={};AB.forEach(([k])=>o[k]=b[k]+(r[k]||0));(c.inc||[]).forEach(k=>{if(k in o)o[k]++});return o}
+/* Inteligencia que tenía el personaje a nivel n (el +1 de nivel 4 cuenta desde ese nivel). */
+const intAt=(c,n)=>baseAb(c).int+(RACES[c.race].adj.int||0)+(c.inc||[]).filter((k,i)=>k==='int'&&4*(i+1)<=n).length;
 const featSk=(c,id)=>c.feats.reduce((s,f)=>s+((FT[f]&&FT[f].sk&&FT[f].sk[id])||0),0);
-const bonusSp=x=>x>=1?Math.floor((x-1)/4)+1:0;
+/* Conjuros extra por característica alta (SRD): para el nivel de conjuro lv hace falta un modificador de lv o más. */
+const bonusSp=(m,lv=1)=>lv>0&&m>=lv?Math.floor((m-lv)/4)+1:0;
 function slotsOf(c,ab){const o=slotsRaw(c,ab);if(o&&c.hero!==false&&o.s1>0)o.s1++;return o}
-function slotsRaw(c,ab){const k=CL[c.cls].key;if(!k)return null;const v=ab[k],m=md(v),L2=LV(c)>=2;
- switch(c.cls){
-  case 'mago':{const s1=v>=11?(L2?2:1)+bonusSp(m):0;return{k,s0:v>=10?(L2?4:3):0,s1,sd:0,n0:L2?4:3,n1:Math.max(s1,0)}}
-  case 'hech':{const s1=v>=11?(L2?4:3)+bonusSp(m):0;return{k,s0:v>=10?(L2?6:5):0,s1,sd:0,n0:L2?5:4,n1:v>=11?2:0}}
-  case 'cler':{const s1=v>=11?(L2?2:1)+bonusSp(m):0;return{k,s0:v>=10?(L2?4:3):0,s1,sd:v>=11?1:0,n0:L2?4:3,n1:s1}}
-  case 'drui':{const s1=v>=11?(L2?2:1)+bonusSp(m):0;return{k,s0:v>=10?(L2?4:3):0,s1,sd:0,n0:L2?4:3,n1:s1}}
-  case 'bard':return L2?{k,s0:v>=10?3:0,s1:v>=11?bonusSp(m):0,sd:0,n0:5,n1:v>=11?2:0}:{k,s0:v>=10?2:0,s1:0,sd:0,n0:4,n1:0}}
- return null}
-
+/* Espacios por día (sN) y conjuros que se eligen (nN) de cada nivel de conjuro N, según SPD y SPK.
+   sd: espacios de dominio del clérigo, uno por cada nivel de conjuro que puede lanzar.
+   s2/s3 solo aparecen cuando la clase ya tiene espacios de ese nivel. */
+function slotsRaw(c,ab){const k=CL[c.cls].key;if(!k)return null;const L=Math.min(LV(c),LVMAX),row=SPD[c.cls][L-1];if(!row)return null;
+ const v=ab[k],m=md(v),kn=SPK[c.cls]&&SPK[c.cls][L-1],top=Math.max(2,row.length),o={k},n={};
+ for(let lv=0;lv<top;lv++){const b=row[lv],s=b==null||v<10+lv?0:b+bonusSp(m,lv);o['s'+lv]=s;
+  n['n'+lv]=kn?(lv&&v<10+lv?0:kn[lv]||0):lv?s:(b||0)}
+ o.sd=c.cls==='cler'?row.slice(1).filter((b,i)=>b!=null&&v>=11+i).length:0;
+ return Object.assign(o,n)}
+/* Niveles de conjuro que tiene la clase ahora (0 solo si tiene trucos). */
+const slotLvs=sl=>[0,1,2,3].filter(l=>sl&&sl['s'+l]!=null&&(l||sl.n0>0||sl.s0>0));
+/* Espacio que gasta un conjuro de nivel lv: uno de su nivel o, si no quedan, uno de nivel
+   superior (el SRD permite lanzar un conjuro de nivel bajo con un espacio más alto). −1 si no hay. */
+function freeSlot(sl,used,lv){for(let l=lv;l<=3;l++)if(sl['s'+l]>0&&(used[l]||0)<sl['s'+l])return l;return -1}
 function calc(c,g){
  const R=RACES[c.race],K=CL[c.cls],cb=(g&&g.cmb&&g.cb)||{};
  const base=finalAb(c),ab={...base};
@@ -40,18 +49,22 @@ function calc(c,g){
  const armB=Math.max(arm?arm.ca:0,g&&g.mage?4:0);
  const shB=Math.max(sh?sh.ca:0,cb.escudo?4:0);
  const dexA=Math.min(m.des,arm?arm.md:99);
- const dodge=has('esquiva')?1:0,monk=c.cls==='monk'?Math.max(0,m.sab):0,defl=cb.escFe?2:0;
+ const L=LV(c);
+ const dodge=has('esquiva')?1:0,monk=c.cls==='monk'?Math.max(0,m.sab)+(L>=5?1:0):0,defl=cb.escFe?2:0;
  const misc=(cb.rage?-2:0)+(cb.def?4:0)+(cb.prone?-4:0);
  const ac=10+armB+shB+dexA+sm+dodge+monk+defl+misc;
  const touch=10+dexA+sm+dodge+monk+defl+misc;
- const L=LV(c);const ff=c.cls==='barb'&&L>=2?ac:ac-Math.max(0,dexA)-dodge;
+ /* Esquiva asombrosa: el bárbaro (nivel 2) y el pícaro (nivel 4) conservan la Destreza desprevenidos. */
+ const ff=c.cls==='barb'&&L>=2||c.cls==='pica'&&L>=4?ac:ac-Math.max(0,dexA)-dodge;
  const hpMax=Math.max(1,K.dg+md(base.con))*(c.hero!==false?2:1)+(c.hpL||[]).reduce((s,r)=>s+Math.max(1,r+md(base.con)),0)+(has('dureza')?3:0)+(c.fam==='sapo'?3:0);
  const bab=babOf(c),shk=g&&g.shk>0?2:0;
  const atkB=(cb.valor?1:0)+(cb.bend?1:0)+(cb.favor?1:0)+(cb.armaMag?1:0)-shk;
  const dmgB=(cb.valor?1:0)+(cb.favor?1:0)+(cb.armaMag?1:0);
  const w=ARMS[K.kit.m],rw=K.kit.r?ARMS[K.kit.r]:null;
  const foc=(has('soltura')||c.domain==='guerra')?1:0;
- const mw={...w,die:sm?w.ds:w.d,st:(w.h===2&&m.fue>0?Math.floor(m.fue*1.5):m.fue)+dmgB};
+ /* El impacto sin armas del monje pasa a 1d8 (1d6 si es Pequeño) a nivel 4. */
+ const ki=c.cls==='monk'&&L>=4&&K.kit.m==='sinArmas';
+ const mw={...w,die:ki?(sm?'1d6':'1d8'):sm?w.ds:w.d,st:(w.h===2&&m.fue>0?Math.floor(m.fue*1.5):m.fue)+dmgB+(has('especial')?2:0)};
  const ma=bab+m.fue+sm+foc+atkB;
  let rwo=null,ra=0;
  if(rw){const pb=has('bocajarro')?1:0;rwo={...rw,die:sm?rw.ds:rw.d,st:(rw.r==='honda'?m.fue:rw.r==='arco'?Math.min(0,m.fue):0)+pb+dmgB};ra=bab+m.des+sm+pb+atkB}
@@ -67,29 +80,73 @@ function calc(c,g){
   if(id==='eso'&&sm)t+=4;
   if(ACPS.includes(id))t+=acp*(id==='nad'?2:1);
   sk[id]={p,rk,cs,tot:t,ok:!tr||rk>0,n,a,tr};}
- const sp=Math.max(1,K.sp+md(base.int))*4+(c.race==='humano'?4:0)+(L-1)*skPer(c);
- return{ab,base,m,ac,touch,ff,hpMax,bab,ma,mw,ra,rw:rwo,fo,re,vo,init,sk,spent,sp,acp,sm,has,slots:slotsOf(c,base),paOk:has('poder')&&bab>=1,arm,sh}
+ let sp=Math.max(1,K.sp+md(intAt(c,1)))*4+(c.race==='humano'?4:0);for(let n=2;n<=L;n++)sp+=skPerAt(c,n);
+ return{lv:L,cls:c.cls,ab,base,m,ac,touch,ff,hpMax,bab,ma,mw,ra,rw:rwo,fo,re,vo,init,sk,spent,sp,acp,sm,has,slots:slotsOf(c,base),paOk:has('poder')&&bab>=1,arm,sh}
 }
 const LV=c=>c.lvl||1;
 
 const babOf=c=>Math.floor(LV(c)*BABT[c.cls]);
 const svOf=(v,L)=>v===2?2+Math.floor(L/2):Math.floor(L/3);
-const skPer=c=>Math.max(1,CL[c.cls].sp+md(finalAb(c).int))+(c.race==='humano'?1:0);
+/* Puntos de habilidad que da el nivel n (con la Inteligencia que tenía en ese nivel). */
+const skPerAt=(c,n)=>Math.max(1,CL[c.cls].sp+md(intAt(c,n)))+(c.race==='humano'?1:0);
+const skPer=c=>skPerAt(c,LV(c));
+/* Nivel de lanzador: el paladín y el explorador lanzan como la mitad de su nivel. */
+const casterLv=c=>['pala','expl'].includes(c.cls)?Math.floor(LV(c)/2):LV(c);
+/* Dados de ataque furtivo del pícaro: 1d6 cada dos niveles (1d6, 2d6 a nivel 3, 3d6 a nivel 5). */
+const sneakD=c=>Math.ceil(LV(c)/2);
+/* Penalizador de la ráfaga de golpes del monje: −2, y −1 a nivel 5. */
+const flurryPen=c=>LV(c)>=5?-1:-2;
+/* Sentido de las trampas: +1 a la CA y a los Reflejos contra trampas (bárbaro y pícaro de nivel 3). */
+const trapSense=c=>['barb','pica'].includes(c.cls)&&LV(c)>=3?1:0;
+/* Nivel con el que expulsa muertos vivientes: el clérigo, su nivel; el paladín, su nivel − 3. */
+const turnLv=c=>c.cls==='cler'?LV(c):c.cls==='pala'&&LV(c)>=4?LV(c)-3:0;
+/* Enemigos predilectos del explorador: +2 al daño; a nivel 5, un segundo tipo y +4 contra uno de ellos (favX). */
+const favB=(c,t)=>t&&(t===c.fav||t===c.fav2)?(c.fav2&&t===c.favX?4:2):0;
+/* Compañero animal del druida (lobo). A nivel 3 gana 2 DG, +2 armadura natural y +1 Fue y Des (SRD). */
+const compSt=c=>c.cls!=='drui'?null:LV(c)>=3?{hp:26,atk:6,dmg:'1d6+3',ac:17}:{hp:13,atk:3,dmg:'1d6+1',ac:14};
 
-const rsOf=c=>[...CL[c.cls].rs,...(LV(c)>=2?RS2[c.cls]:[])];
+/* Texto de los conjuros por día de un nivel, para la lista de rasgos (niveles 3 a 5). */
+function spTxt(cls,n){const row=SPD[cls]&&SPD[cls][n-1];if(!row||['pala','expl'].includes(cls))return'';
+ const ps=row.map((b,i)=>b==null?null:b?`${b} de nivel ${i}`:`los de nivel ${i} que te dé tu ${ABN[CL[cls].key]}`).filter(Boolean);
+ const kn=SPK[cls]&&SPK[cls][n-1];
+ return'Más conjuros: '+ps.slice(0,-1).join(', ')+(ps.length>1?' y ':'')+ps[ps.length-1]+(cls==='cler'?', más uno de dominio por nivel de conjuro':'')+(kn?`; conoces ${kn.slice(0,-1).join(', ')}${kn.length>1?' y ':''}${kn[kn.length-1]}`:'')+(cls==='mago'?'; añades conjuros a tu libro':'')}
+const HIGHSP='Espacios de conjuro de nivel 2 y superiores: todavía no hay conjuros de esos niveles en el juego, así que sirven para lanzar conjuros de nivel más bajo (el SRD lo permite)';
+
+/* Rasgos de clase hasta el nivel del personaje: los de nivel 1, RS2 y RSL. */
+function rsOf(c){const L=LV(c),l=[...CL[c.cls].rs,...(L>=2?RS2[c.cls]:[])];
+ const put=x=>{if(typeof x==='string'){l.push(x);return}const i=l.findIndex(s=>s.startsWith(x.r));if(i<0){l.push(x.t);return}
+  l[i]=x.t;for(let j=l.length-1;j>i;j--)if(l[j].startsWith(x.r))l.splice(j,1)};
+ for(let n=3;n<=L;n++){(RSL[c.cls][n]||[]).forEach(put);const t=spTxt(c.cls,n);if(t)put({r:'Más conjuros',t})}
+ if(SPD[c.cls]&&(SPD[c.cls][Math.min(L,LVMAX)-1]||[]).length>2)l.push(HIGHSP);
+ return l}
+/* Rasgos nuevos de un nivel concreto (pantalla de subida). */
+function rsNew(c,n){if(n===2)return RS2[c.cls];const l=(RSL[c.cls][n]||[]).map(x=>typeof x==='string'?x:x.t),t=spTxt(c.cls,n);if(t)l.push(t);
+ const row=SPD[c.cls]&&SPD[c.cls][n-1],prev=SPD[c.cls]&&SPD[c.cls][n-2];if(row&&row.length>2&&!(prev&&prev.length>2))l.push(HIGHSP);return l}
 /* PG extra de la furia: +4 Con dan +2 PG por dado de golpe. */
 const rageHp=c=>2*LV(c);
-function dailyUses(c,m){const L=LV(c);return{rage:c.cls==='barb'?1:0,smite:c.cls==='pala'?1:0,turn:c.cls==='cler'?Math.max(0,3+m.car):0,music:c.cls==='bard'?L:0,stun:c.cls==='monk'?L:0,dsmite:c.domain==='destruccion'?1:0,gturn:c.domain==='sol'?1:0,loh:c.cls==='pala'&&L>=2?Math.max(0,m.car)*L:0}}
-const featCount=c=>1+(c.race==='humano'?1:0)+(c.cls==='guer'?1:0);
+function dailyUses(c,m){const L=LV(c);return{rage:c.cls==='barb'?(L>=4?2:1):0,smite:c.cls==='pala'?(L>=5?2:1):0,turn:turnLv(c)?Math.max(0,3+m.car):0,music:c.cls==='bard'?L:0,stun:c.cls==='monk'?L:0,dsmite:c.domain==='destruccion'?1:0,gturn:c.domain==='sol'?1:0,loh:c.cls==='pala'&&L>=2?Math.max(0,m.car)*L:0}}
+/* Dotes al crear el personaje (nivel 1): una, más la del humano y la adicional del guerrero. */
+const featCount=c=>genAt(1)+(c.race==='humano'?1:0)+bonAt(c.cls,1);
 const spellPool=(c,lv)=>Object.entries(SP).filter(([k,s])=>s.lv===lv&&s.cl.includes(c.cls)).map(([k])=>k);
 
 function knownSpells(c){const l=[...c.spells];if(c.cls==='cler'){if(!l.includes('curarLev')&&calc(c).slots.s1)l.push('curarLev');if(c.domain&&!l.includes(DOM[c.domain].sp))l.push(DOM[c.domain].sp)}return l}
 
+/* Trucos a voluntad en modo heroico; el conjuro de dominio puede usar un espacio de dominio;
+   si no quedan espacios del nivel del conjuro, se usa uno de nivel superior. */
 function canCast(id){const c=S.c,g=S.g,s=SP[id],sl=calc(c).slots;if(!sl)return false;
- if(s.lv===0)return sl.s0>0&&(c.hero!==false||g.used[0]<sl.s0);
+ if(s.lv===0&&c.hero!==false)return sl.s0>0;
  if(c.cls==='cler'&&c.domain&&DOM[c.domain].sp===id&&g.used.d<sl.sd)return true;
- return g.used[1]<sl.s1}
-function useSlot(id){const c=S.c,g=S.g,s=SP[id],sl=calc(c).slots;if(s.lv===0){if(c.hero===false)g.used[0]++;return}
- if(c.cls==='cler'&&c.domain&&DOM[c.domain].sp===id&&g.used.d<sl.sd){g.used.d++;return}g.used[1]++}
+ return freeSlot(sl,g.used,s.lv)>=0}
+function useSlot(id){const c=S.c,g=S.g,s=SP[id],sl=calc(c).slots;if(s.lv===0&&c.hero!==false)return;
+ if(c.cls==='cler'&&c.domain&&DOM[c.domain].sp===id&&g.used.d<sl.sd){g.used.d++;return}
+ const l=freeSlot(sl,g.used,s.lv);const k=l<0?s.lv:l;g.used[k]=(g.used[k]||0)+1}
+/* Nivel del espacio que gastaría ahora el conjuro (para avisar si usa uno superior). */
+function slotFor(id){const c=S.c,g=S.g,s=SP[id],sl=calc(c).slots;if(!sl||s.lv===0&&c.hero!==false)return s.lv;
+ if(c.cls==='cler'&&c.domain&&DOM[c.domain].sp===id&&g.used.d<sl.sd)return s.lv;return freeSlot(sl,g.used,s.lv)}
+/* Lista de espacios para los textos: «2 de nivel 1, 1 de nivel 2» (g: los que quedan hoy). */
+function slotParts(c,sl,g,hl0){const u=g?g.used:{},p=[];
+ for(const l of slotLvs(sl)){if(l===0){p.push(c.hero!==false?hl0:(g?Math.max(0,sl.s0-u[0]):sl.s0)+' de nivel 0');continue}
+  if(l===1&&!sl.s1||l>1&&!sl['s'+l])continue;p.push(`${g?Math.max(0,sl['s'+l]-(u[l]||0)):sl['s'+l]} de nivel ${l}`)}
+ return p}
 const saveDC=id=>{const C=calc(S.c);return 10+SP[id].lv+C.m[C.slots.k]};
-const cureCL=()=>Math.min(5,LV(S.c)+(S.c.domain==='curacion'?1:0));
+const cureCL=()=>Math.min(5,casterLv(S.c)+(S.c.domain==='curacion'?1:0));

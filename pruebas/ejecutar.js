@@ -17,7 +17,11 @@ const fs=require('fs');
 
 const arg=n=>{const i=process.argv.indexOf(n);return i>0?process.argv[i+1]:null};
 const RAIZ=path.resolve(__dirname,'..');
-const url=f=>'file://'+path.resolve(f);
+/* Las páginas se sirven por http://127.0.0.1 (pruebas/servidor.js): con file://
+   Chromium a veces pierde localStorage al recargar. Un servidor para el repositorio y
+   otro para la carpeta de «--original», así no comparten almacenamiento. */
+const {servir}=require('./servidor.js');const SRV={};
+const url=async f=>{f=path.resolve(f);const dir=f.startsWith(RAIZ+path.sep)?RAIZ:path.dirname(f);SRV[dir]=SRV[dir]||servir(dir);return (await SRV[dir]).url+'/'+path.relative(dir,f).split(path.sep).map(encodeURIComponent).join('/')};
 let fallos=0;
 const ok=(cond,msg)=>{console.log((cond?'  ✓ ':'  ✗ ')+msg);if(!cond)fallos++};
 
@@ -92,16 +96,16 @@ const PJS=[
 
 (async()=>{
  const b=await chromium.launch();
- const juego=url(path.join(RAIZ,'index.html'));
+ const juego=await url(path.join(RAIZ,'index.html'));
 
  if(process.argv.includes('--generar')){
-  const {p}=await pagina(b);await p.goto(url(path.join(RAIZ,'pruebas/index.html')));
+  const {p}=await pagina(b);await p.goto(await url(path.join(RAIZ,'pruebas/index.html')));
   const r=await p.evaluate(()=>resumenTodos());
   fs.writeFileSync(path.join(RAIZ,'pruebas/esperado.js'),'/* Resultados esperados de calc(). Se regeneran con: node pruebas/ejecutar.js --generar */\nconst ESPERADO='+JSON.stringify(r,null,1)+';\n');
-  console.log(`pruebas/esperado.js regenerado con ${r.length} personajes.`);await b.close();return}
+  console.log(`pruebas/esperado.js regenerado con ${r.length} personajes.`);await b.close();process.exit(0)}
 
  console.log('1. Pruebas de calc() (pruebas/index.html)');
- {const {p,errores}=await pagina(b);await p.goto(url(path.join(RAIZ,'pruebas/index.html')));
+ {const {p,errores}=await pagina(b);await p.goto(await url(path.join(RAIZ,'pruebas/index.html')));
   const r=await p.evaluate(()=>window.RESULTADO_PRUEBAS);
   const lineas=await p.evaluate(()=>[...document.querySelectorAll('#lista li')].map(l=>l.textContent));
   lineas.forEach(l=>console.log('    '+l.split('\n')[0]));
@@ -123,12 +127,47 @@ const PJS=[
   ok(!errores.length&&info.fin&&info.nivel2!==false,`${pj.nombre} (${estrategia}): ${info.fin||'sin terminar'}, ${info.combates} combates, ${info.victorias} victorias, ${info.acciones} acciones`+(info.nivel2?', sube a nivel 2':'')+(errores.length?' · '+errores.join(' | '):''));
   await p.close()}
 
+ console.log('3b. Subida de nivel 1→2→3→4→5 (pantalla de subida, combate en cada nivel)');
+ for(const [i,pj] of PJS.entries()){
+  const {p,errores}=await pagina(b,{semilla:200+i});await p.goto(juego);
+  await partida(p,{pj,max:0});
+  /* El primero recibe de golpe los PX del nivel 5: sube de uno en uno y el botón vuelve a salir. */
+  if(i===0)await p.evaluate(()=>{S.g.xp=XPN[5];render()});const xp0=i===0;
+  const pasos=[];let bien=true;
+  for(let n=2;n<=5;n++){
+   /* con los PG al máximo: la subida suma la diferencia de PG máximos */
+   await p.evaluate(([n,todo])=>{S.g.hp=calc(S.c,S.g).hpMax;if(!todo)S.g.xp=XPN[n];render()},[n,xp0]);
+   const boton=await p.evaluate(()=>(document.querySelector('[data-a="lvup"]')||{}).textContent||'');
+   if(boton!=='Subir a nivel '+n){bien=false;pasos.push(`botón «${boton}»`);break}
+   await clic(p,'[data-a="lvup"]');
+   const cab=await p.evaluate(()=>document.querySelector('.scene h2').textContent+' · '+document.querySelector('.scene p').textContent);
+   if(!cab.startsWith('Subida a nivel '+n)||!cab.includes(`al llegar a ${[0,0,1000,3000,6000,10000][n]} PX`)){bien=false;pasos.push('cabecera: '+cab);break}
+   let ok=false;
+   for(let k=0;k<150&&!ok;k++){
+    const hecho=await p.evaluate(()=>{const q=s=>[...document.querySelectorAll(s)].find(x=>!x.disabled);
+     const none=a=>!document.querySelector(`[data-a="${a}"][aria-pressed="true"]`);
+     for(const [s,c] of [['[data-a="lroll"]',1],['[data-a="linc"]',none('linc')],['[data-a="lfeat"]',none('lfeat')],['[data-a="lfav2"]',none('lfav2')],['[data-a="lfavx"]',none('lfavx')],['[data-a="lspell"][aria-pressed="false"]',1],['[data-a="lsk+"]',1],['[data-a="lok"]',1]]){
+      if(!c)continue;const e=q(s);if(e){e.click();return s}}return null});
+    if(!hecho){pasos.push('nivel '+n+': no se pudo terminar ('+await p.evaluate(()=>lvErr())+')');break}
+    if(hecho.includes('lok'))ok=true}
+   const est=await p.evaluate(()=>({lv:LV(S.c),lu:!!S.lu,hp:S.g.hp,max:calc(S.c,S.g).hpMax,sp:calc(S.c).spent+'/'+calc(S.c).sp}));
+   if(!ok||est.lv!==n||est.lu||est.hp!==est.max){bien=false;pasos.push('nivel '+n+': '+JSON.stringify(est));break}
+   /* un combate con todas las acciones disponibles, por turnos */
+   await p.evaluate(()=>{startFight('gob');render()});
+   for(let k=0;k<60&&await p.$('.foes');k++)await p.evaluate(k=>{const bs=[...document.querySelectorAll('.acts .act:not([disabled])')];if(bs.length)bs[(k*7)%bs.length].click()},k);
+   const fin=await p.evaluate(()=>S.g.over?'derrota':S.g.cmb?'sin terminar':'victoria');
+   if(fin==='derrota')await p.evaluate(()=>{S.g.over=null;S.g.cmb=null;S.g.cb={};S.g.hp=calc(S.c,S.g).hpMax;S.g.res=null;go('molino_int')});else if(fin==='victoria')await clic(p,'[data-a="cont"]');
+   pasos.push(`${n}: PG ${est.max}, habilidades ${est.sp}, combate ${fin}`)}
+  const f=await p.evaluate(()=>{S.g.xp=99999;render();return{lv:LV(S.c),boton:!!document.querySelector('[data-a="lvup"]'),hoja:document.querySelector('.sheet .note').textContent,hpL:(S.c.hpL||[]).length,inc:(S.c.inc||[]).length}});
+  ok(bien&&f.lv===5&&!f.boton&&f.hpL===4&&f.inc===1&&/nivel máximo/.test(f.hoja)&&!errores.length,`${pj.nombre}: ${pasos.join(' · ')}`+(f.lv===5?'; a nivel 5 ya no sale «Subir»':'')+(errores.length?' · '+errores.join(' | '):''));
+  await p.close()}
+
  const original=arg('--original');
  if(original){
   console.log('4. Comparación paso a paso con '+original+' (mismo azar, misma estrategia)');
   for(const [i,pj] of PJS.entries())for(const estrategia of ['atacar','variada'])for(const semilla of [1,2,3]){
    const s=semilla*10+i;const A=await pagina(b,{semilla:s}),B=await pagina(b,{semilla:s});
-   await A.p.goto(url(original));await B.p.goto(juego);
+   await A.p.goto(await url(original));await B.p.goto(juego);
    const ra=await partida(A.p,{pj,estrategia}),rb=await partida(B.p,{pj,estrategia});
    const ix=ra.fotos.findIndex((f,j)=>f!==rb.fotos[j]);
    const sa=await A.p.evaluate(()=>localStorage.getItem('cripta35-v1')),sb=await B.p.evaluate(()=>localStorage.getItem('cripta35-v1'));
@@ -138,7 +177,7 @@ const PJS=[
   console.log('4b. Capturas de pantalla: el diseño se ve igual (píxel a píxel)');
   for(const [i,pj] of PJS.entries()){
    const A=await pagina(b,{semilla:5+i}),B=await pagina(b,{semilla:5+i});
-   await A.p.goto(url(original));await B.p.goto(juego);
+   await A.p.goto(await url(original));await B.p.goto(juego);
    /* Espera a que terminen la transición de la cabecera (0,4 s) y el desplazamiento suave. */
    const quieta=async q=>{await q.waitForTimeout(900);await q.evaluate(()=>scrollTo({top:0,behavior:'instant'}));await q.waitForTimeout(100);return q.screenshot({fullPage:true})};
    const cap=async()=>[await quieta(A.p),await quieta(B.p)];
@@ -150,11 +189,11 @@ const PJS=[
 
   console.log('5. Partidas guardadas: una partida del original se carga igual en la versión nueva');
   for(const corte of [20,45,70]){
-   const A=await pagina(b,{semilla:corte});await A.p.goto(url(original));
+   const A=await pagina(b,{semilla:corte});await A.p.goto(await url(original));
    await partida(A.p,{pj:PJS[1],estrategia:'variada',max:corte});
    const guardado=await A.p.evaluate(()=>localStorage.getItem('cripta35-v1'));await A.p.close();
    const X=await pagina(b,{guardado}),Y=await pagina(b,{guardado});
-   await X.p.goto(url(original));await Y.p.goto(juego);
+   await X.p.goto(await url(original));await Y.p.goto(juego);
    const hx=await html(X.p),hy=await html(Y.p);
    ok(hx===hy&&!Y.errores.length,`partida guardada tras ${corte} acciones: misma pantalla al cargar`);
    await X.p.close();await Y.p.close()}}
