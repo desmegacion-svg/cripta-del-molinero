@@ -32,7 +32,7 @@ function libPrompt(q,start){const g=S.g,L=g.lib,c=S.c;
  const foes=Object.keys(LIB_FOES).map(k=>`- ${k}: ${EN[k].n}, ${EN[k].xp} PX, ${EN[k].hp} PG, CA ${EN[k].ac}. ${LIB_FOES[k]}`).join('\n');
  const recent=L.h.slice(start?L.h.length:-(LIB.hist+1),-1).map(t=>t.ev?`[${t.ev}]`:`${t.q?'Jugador: '+t.q+'\n':''}${t.lines.length?'Tiradas: '+t.lines.join(' | ')+'\n':''}${t.fxt?'Efectos: '+t.fxt+'\n':''}DM: ${t.a||'(sin respuesta)'}`).join('\n\n');
  const left={px:LIB.advPx-L.px,gold:LIB.advGold-L.gold,pots:LIB.advPots-L.pots};
- return `Eres el Dungeon Master de una partida en solitario de D&D 3.5 (reglas del SRD), en español de España. Es una AVENTURA LIBRE que inventas tú, escena a escena, para un único personaje de nivel ${LV(c)}. El código del juego lleva las reglas: tiradas, combates, PX, PG y tesoro. Tú narras, das voz a los PNJ y decides qué pasa, dentro de los límites de tus herramientas.
+ return `Eres el Dungeon Master de una partida en solitario de D&D 3.5 (reglas del SRD), en español neutro, sin vosotros ni expresiones de España. Es una AVENTURA LIBRE que inventas tú, escena a escena, para un único personaje de nivel ${LV(c)}. El código del juego lleva las reglas: tiradas, combates, PX, PG y tesoro. Tú narras, das voz a los PNJ y decides qué pasa, dentro de los límites de tus herramientas.
 
 CÓMO RESPONDER
 - Narra en segunda persona, en 1 a 3 párrafos cortos separados por una línea en blanco. Texto plano, sin Markdown ni encabezados.

@@ -56,7 +56,7 @@ function dmPrompt(q){const g=S.g,n=N[g.node];
  const ex=Object.entries(dmExits()),cl=Object.entries(dmClues());
  const ops=n.o().map(o=>'- '+strip(o.l)).join('\n');
  const hist=g.dm.h.slice(0,-1).map(t=>`Jugador: ${t.q}\n${t.lines.length?'Tiradas: '+t.lines.join(' | ')+'\n':''}DM: ${t.a||'(sin respuesta)'}`).join('\n\n');
- return `Eres el Dungeon Master de una partida en solitario de D&D 3.5 (reglas del SRD), en español de España. La aventura es «La cripta del molinero», de fantasía oscura. El juego (código) lleva las reglas, los dados, el combate y la historia principal; tú narras lo que pasa cuando el jugador escribe una acción libre en la escena actual y das voz a los PNJ.
+ return `Eres el Dungeon Master de una partida en solitario de D&D 3.5 (reglas del SRD), en español neutro, sin vosotros ni expresiones de España. La aventura es «La cripta del molinero», de fantasía oscura. El juego (código) lleva las reglas, los dados, el combate y la historia principal; tú narras lo que pasa cuando el jugador escribe una acción libre en la escena actual y das voz a los PNJ.
 
 CÓMO RESPONDER
 - Narra en segunda persona, en 1 a 3 párrafos cortos separados por una línea en blanco. Texto plano, sin Markdown ni encabezados.
