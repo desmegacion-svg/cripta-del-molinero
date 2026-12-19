@@ -1,11 +1,12 @@
-/* Dados: modo de animación (3D, simple o apagado), cola de dados,
-   módulo D3 con three.js y cannon.js, y tirada de prueba. */
+/* Dados: modo (Lanzar, 3D, simple o apagado), cola de dados,
+   módulo D3 con three.js y cannon.js, minijuego de lanzamiento y tirada de prueba.
+   «Lanzar»: el jugador arrastra y suelta los dados; el número sale de la física. */
 /* ---------- dados 3D ---------- */
 const DK='cripta35-dados';
-let DMODE=(()=>{try{const v=localStorage.getItem(DK);if(['3d','simple','off'].includes(v))return v}catch(e){}return matchMedia('(prefers-reduced-motion: reduce)').matches?'off':'3d'})();
+let DMODE=(()=>{try{const v=localStorage.getItem(DK);if(['mano','3d','simple','off'].includes(v))return v}catch(e){}return matchMedia('(prefers-reduced-motion: reduce)').matches?'off':'mano'})();
 let pendingDice=[],spinNow=false;
 /* n: caras (4,6,8,10,12,20); k: 'dp' decenas del d%, 'du' unidades del d% */
-function qDie(n,v,k){pendingDice.push({n,v,k:k||String(n)})}
+function qDie(n,v,k){const it={n,v,k:k||String(n)};pendingDice.push(it);if(RNG.on)RNG.pl.push(it)}
 const D3=(()=>{
  const LIBS=window.__DICE_LIBS||['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js','https://cdnjs.cloudflare.com/ajax/libs/cannon.js/0.6.2/cannon.min.js'];
  const PHI=(1+Math.sqrt(5))/2,IP=1/PHI,MAXD=8;
@@ -60,23 +61,29 @@ const D3=(()=>{
   const fl=new T.Mesh(new T.PlaneGeometry(120,120),new T.ShadowMaterial({opacity:.4}));fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;sc.add(fl);
   X={T,cv,rd,sc,cam};addEventListener('resize',size)}
  function size(){if(!X)return;const w=innerWidth,h=innerHeight;X.rd.setSize(w,h,false);X.cam.aspect=w/h;X.cam.updateProjectionMatrix();if(meshes.length)X.rd.render(X.sc,X.cam)}
- function gp(nx,ny){const T=X.T,c=X.cam,v=new T.Vector3(nx,ny,.5).unproject(c).sub(c.position).normalize();return c.position.clone().add(v.multiplyScalar(-c.position.y/v.y))}
- function sim(list){const C=CANNON,w=new C.World();w.gravity.set(0,-50,0);w.broadphase=new C.NaiveBroadphase();w.solver.iterations=14;w.allowSleep=true;
+ function gp(nx,ny,h=0){const T=X.T,c=X.cam,v=new T.Vector3(nx,ny,.5).unproject(c).sub(c.position).normalize();return c.position.clone().add(v.multiplyScalar((h-c.position.y)/v.y))}
+ /* mundo físico: suelo y cuatro paredes en el borde de la pantalla */
+ function world(){const C=CANNON,w=new C.World();w.gravity.set(0,-50,0);w.broadphase=new C.NaiveBroadphase();w.solver.iterations=14;w.allowSleep=true;
   const xh=Math.max(2.4,gp(.88,-.82).x),zn=gp(0,-.82).z,zf=gp(0,.75).z;
   const mD=new C.Material(),mF=new C.Material();w.addContactMaterial(new C.ContactMaterial(mD,mF,{friction:.3,restitution:.42}));w.addContactMaterial(new C.ContactMaterial(mD,mD,{friction:.2,restitution:.3}));
   const wall=(n,p)=>{const b=new C.Body({mass:0,material:mF});b.addShape(new C.Plane());b.quaternion.setFromVectors(new C.Vec3(0,0,1),new C.Vec3(...n));b.position.set(...p);w.addBody(b)};
   wall([0,1,0],[0,0,0]);wall([1,0,0],[-xh,0,0]);wall([-1,0,0],[xh,0,0]);wall([0,0,1],[0,0,zf]);wall([0,0,-1],[0,0,zn]);
+  const body=n=>{const sp=spec(n),b=new C.Body({mass:1,material:mD,shape:new C.ConvexPolyhedron(sp.V.map(v=>new C.Vec3(...v)),sp.F.map(f=>f.v))});
+   b.sleepSpeedLimit=.12;b.sleepTimeLimit=.25;b.linearDamping=.25;b.angularDamping=.2;return b};
+  return{w,xh,zn,zf,body}}
+ function sim(list){const C=CANNON,{w,xh,zn,body}=world();
   const s=Math.random()<.5?-1:1,r=n=>(Math.random()*2-1)*n;
-  const B=list.map((it,i)=>{const sp=spec(it.n),b=new C.Body({mass:1,material:mD,shape:new C.ConvexPolyhedron(sp.V.map(v=>new C.Vec3(...v)),sp.F.map(f=>f.v))});
-   b.sleepSpeedLimit=.12;b.sleepTimeLimit=.25;b.linearDamping=.25;b.angularDamping=.2;
+  const B=list.map((it,i)=>{const b=body(it.n);
    b.position.set(s*(xh-1.2-Math.floor(i/3)*1.2),2.5+i*1.5,zn-1.2-(i%3)*1.4);
    b.velocity.set(-s*(5+Math.random()*5),-2,-(5+Math.random()*5));
    b.angularVelocity.set(r(22),r(22),r(22));b.quaternion.setFromEuler(Math.random()*6.3,Math.random()*6.3,Math.random()*6.3);w.addBody(b);return b});
   const fr=[];
   for(let i=0;i<420;i++){w.step(1/60);fr.push(B.map(b=>[b.position.x,b.position.y,b.position.z,b.quaternion.x,b.quaternion.y,b.quaternion.z,b.quaternion.w]));if(i>30&&B.every(b=>b.sleepState===C.Body.SLEEPING))break}
   return fr}
- function read(sp,q){const T=X.T,Q=new T.Quaternion(q[3],q[4],q[5],q[6]);let bi=0,by=-9;
-  (sp.n===4?sp.V:sp.F.map(f=>f.n)).forEach((v,i)=>{const y=new T.Vector3(...v).applyQuaternion(Q).y;if(y>by){by=y;bi=i}});return bi}
+ /* índice de la cara (o del vértice del d4) que mira hacia arriba, y cuánto: 1 = plano */
+ function readY(sp,q){const T=X.T,Q=new T.Quaternion(q[3],q[4],q[5],q[6]);let bi=0,by=-9;
+  (sp.n===4?sp.V:sp.F.map(f=>f.n)).forEach((v,i)=>{const y=new T.Vector3(...v).normalize().applyQuaternion(Q).y;if(y>by){by=y;bi=i}});return[bi,by]}
+ const read=(sp,q)=>readY(sp,q)[0];
  function relabel(sp,lab,top,want){const g=lab.indexOf(want);if(g===top||g<0)return;const sw=(a,b)=>{const t=lab[a];lab[a]=lab[b];lab[b]=t};sw(top,g);if(sp.n!==4&&g!==sp.opp[top])sw(sp.opp[top],sp.opp[g])}
  const want=it=>it.k==='dp'?(it.v===0?10:it.v/10):it.k==='du'?(it.v===0?10:it.v):it.v;
  function build(it,lab){const sp=spec(it.n),g=sp.geo.clone();let ms;
@@ -96,11 +103,57 @@ const D3=(()=>{
   const step=t=>{const i=Math.max(0,Math.floor((t-t0)/1000*75));if(i>=fr.length-1){land();return}show(i);raf=requestAnimationFrame(step)};
   raf=requestAnimationFrame(step);return true}
  function skip(){if(fin)fin()}
- return{prep,roll,skip,ready:()=>ok,shown:()=>lastV.slice()}
+ /* Minijuego: los dados flotan en la mano; el jugador los arrastra y los suelta
+    con impulso. La física decide el número. Devuelve una promesa con los valores
+    (etiquetas 1..n; en el d% la decena «00» es 10 y la unidad «0» es 10). */
+ function throwLive(list,title,sub){if(!ok)return Promise.resolve(null);stop();clear();size();list=list.slice(0,MAXD);
+  const C=CANNON,T=X.T,{cv,rd,sc,cam}=X,W=world(),r=n=>(Math.random()*2-1)*n,H=2.6;
+  const lim=p=>{p.x=Math.max(-W.xh+1,Math.min(W.xh-1,p.x));p.z=Math.max(W.zf+1,Math.min(W.zn-1.2,p.z));return p};
+  const home=lim(gp(0,-.38,H)),off=i=>{const c=Math.min(list.length,4),row=Math.floor(i/4),col=i%4,cn=row?list.length-4:c;return[(col-(cn-1)/2)*1.45,0,row*1.4]};
+  meshes=list.map(it=>build(it,spec(it.n).lab.slice()));
+  const spin=meshes.map(()=>new T.Vector3(r(1),r(1),r(1)).normalize()),tgt=home.clone(),cur=home.clone(),hist=[];
+  meshes.forEach(m=>m.quaternion.setFromEuler(new T.Euler(Math.random()*6.3,Math.random()*6.3,Math.random()*6.3)));
+  const ui=document.createElement('div');ui.className='throwui';
+  ui.innerHTML=`<div class="tbox" role="dialog" aria-label="Lanzar los dados"><b></b><span class="tsub"></span><span class="thint">Arrastra los dados y suéltalos con impulso</span><button type="button">Tirar por mí</button></div>`;
+  ui.querySelector('b').textContent=title;ui.querySelector('.tsub').textContent=sub||'';if(!sub)ui.querySelector('.tsub').remove();
+  document.body.appendChild(ui);cv.classList.add('on');document.body.classList.add('throwing');
+  const btn=ui.querySelector('button'),hint=ui.querySelector('.thint');btn.focus({preventScroll:true});
+  let ph='wait',B=[],t0=performance.now(),last=t0,acc=0,fly=0,nudge=0,calm=0,done=null;
+  const ptr=ev=>{const R=cv.getBoundingClientRect();return lim(gp((ev.clientX-R.left)/R.width*2-1,-(ev.clientY-R.top)/R.height*2+1,H))};
+  const release=(vx,vz)=>{if(ph!=='wait'&&ph!=='hold')return;ph='fly';fly=0;hint.textContent='¡Rodando!';btn.disabled=true;ui.classList.add('go');
+   let s=Math.hypot(vx,vz);if(s<.5){vx=r(2);vz=-8;s=Math.hypot(vx,vz)}
+   const k=Math.max(9,Math.min(42,s))/s;vx*=k;vz*=k;s=Math.hypot(vx,vz);
+   B=meshes.map((m,i)=>{const b=W.body(list[i].n);b.position.set(m.position.x,m.position.y,m.position.z);b.quaternion.set(m.quaternion.x,m.quaternion.y,m.quaternion.z,m.quaternion.w);
+    b.velocity.set(vx*(.9+Math.random()*.2)+r(1.5),3+s*.12,vz*(.9+Math.random()*.2)+r(1.5));
+    const a=spin[i].clone().multiplyScalar(10+s*.45);b.angularVelocity.set(a.x+r(6),a.y+r(6),a.z+r(6));W.w.addBody(b);return b})};
+  const auto=()=>release(r(7),-(18+Math.random()*14));
+  const down=ev=>{if(ph!=='wait'||ev.target===btn)return;ev.preventDefault();ph='hold';ui.setPointerCapture?.(ev.pointerId);tgt.copy(ptr(ev));hist.length=0;hist.push([performance.now(),tgt.x,tgt.z]);ui.classList.add('hold');hint.textContent='Suelta para lanzar'};
+  const move=ev=>{if(ph!=='hold')return;tgt.copy(ptr(ev));const n=performance.now();hist.push([n,tgt.x,tgt.z]);while(hist.length>2&&n-hist[0][0]>110)hist.shift()};
+  const up=ev=>{if(ph!=='hold')return;move(ev);const a=hist[0],b=hist[hist.length-1],dt=Math.max(.016,(b[0]-a[0])/1000);ui.classList.remove('hold');release((b[1]-a[1])/dt,(b[2]-a[2])/dt)};
+  const key=ev=>{if(ph==='wait'&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();auto()}};
+  ui.addEventListener('pointerdown',down);ui.addEventListener('pointermove',move);ui.addEventListener('pointerup',up);ui.addEventListener('pointercancel',up);
+  btn.addEventListener('click',auto);ui.addEventListener('keydown',key);
+  const vals=()=>B.map((b,i)=>{const sp=spec(list[i].n),q=[0,0,0,b.quaternion.x,b.quaternion.y,b.quaternion.z,b.quaternion.w],[ix,y]=readY(sp,q);return{v:sp.lab[ix],y,b}});
+  const tick=t=>{const dt=Math.min(.05,(t-last)/1000);last=t;
+   if(ph==='wait'||ph==='hold'){if(ph==='wait')tgt.copy(home);cur.lerp(tgt,ph==='hold'?.45:.2);
+    meshes.forEach((m,i)=>{const o=off(i),bob=Math.sin(t/260+i*1.7)*.18;m.position.set(cur.x+o[0],H+bob+(i%2)*.15,cur.z+o[2]);
+     m.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(spin[i],dt*(ph==='hold'?9:2.2)));if(ph==='hold'&&Math.random()<.04)spin[i].set(r(1),r(1),r(1)).normalize()})}
+   else if(ph==='fly'){acc+=dt;fly+=dt;while(acc>=1/60){W.w.step(1/60);acc-=1/60}
+    B.forEach((b,i)=>{meshes[i].position.set(b.position.x,b.position.y,b.position.z);meshes[i].quaternion.set(b.quaternion.x,b.quaternion.y,b.quaternion.z,b.quaternion.w)});
+    const still=B.every(b=>b.sleepState===C.Body.SLEEPING||(b.velocity.length()<.08&&b.angularVelocity.length()<.15));calm=still?calm+dt:0;
+    if(fly>.6&&(calm>.3||fly>7)){const R=vals(),bad=R.filter(x=>x.y<.97);
+     if(bad.length&&nudge<3){nudge++;calm=0;fly=.4;hint.textContent='Un dado quedó montado: se asienta';bad.forEach(x=>{x.b.wakeUp();x.b.velocity.set(r(2),5,r(2));x.b.angularVelocity.set(r(9),r(9),r(9))})}
+     else{ph='rest';done=R.map(x=>x.v);const lbl=done.map((v,i)=>{const k=list[i].k;return k==='dp'?String((v%10)*10).padStart(2,'0'):k==='du'?String(v%10):String(v)});
+      hint.textContent='Sale '+lbl.join(' · ');ui.classList.add('rest');
+      tm=setTimeout(()=>{ui.remove();cv.classList.remove('on');document.body.classList.remove('throwing');tm=setTimeout(clear,400);res(done)},1100)}}}
+   rd.render(sc,cam);if(ph!=='rest')raf=requestAnimationFrame(tick)};
+  let res;return new Promise(f=>{res=f;raf=requestAnimationFrame(tick)})}
+ return{prep,roll,skip,throwLive,ready:()=>ok,shown:()=>lastV.slice()}
 })();
-const d3fail=()=>{if(DMODE!=='3d')return;DMODE='simple';toast('No se pudieron cargar los dados 3D: uso el modo simple.');render()};
+const d3fail=()=>{if(DMODE!=='3d'&&DMODE!=='mano')return;DMODE='simple';toast('No se pudieron cargar los dados 3D: uso el modo simple.');render()};
 const rolling=()=>document.body.classList.contains('rolling');
 for(const t of['click','keydown'])addEventListener(t,ev=>{if(!rolling())return;if(t==='keydown'&&!['Enter',' ','Escape'].includes(ev.key))return;ev.preventDefault();ev.stopPropagation();D3.skip()},true);
-function testRoll(){const L=[];let v20=1;for(const n of[4,6,8,10,12,20]){const v=d(n);L.push(`d${n} ${v}`);if(n===20)v20=v;else qDie(n,v)}
- const p=d(100),u=p%10,t=p===100?0:p-u;qDie(10,t,'dp');qDie(10,u,'du');L.push(`d% ${p}`);
- setDie(v20,'Prueba: '+L.join(' · '))}
+function testRoll(){const L=[];for(const n of[4,6,8,10,12]){const v=d(n);L.push(`d${n} ${v}`);qDie(n,v)}
+ /* d%: decenas y unidades con dos d10 (00 y 0 = 100); el d20 va el último para lanzarlo con los demás */
+ const t=d(10)%10*10,u=d(10)%10,p=t+u||100;qDie(10,t,'dp');qDie(10,u,'du');
+ const v20=d(20);L.push(`d20 ${v20}`,`d% ${p}`);setDie(v20,'Prueba: '+L.join(' · '))}

@@ -2,8 +2,13 @@
    derivada del personaje), espacios de conjuro, usos diarios, salvaciones,
    ataque base y uso de conjuros durante la partida. */
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const d=n=>1+Math.floor(Math.random()*n);
-const pick=a=>a[Math.floor(Math.random()*a.length)];
+/* Azar con registro. Con RNG.on, cada número al azar se anota en seq y, si fix
+   trae un valor para esa posición, se usa ese: así el minijuego de dados ensaya
+   una acción para saber qué dados tira el jugador y luego fija los que lanzó. */
+const RNG={on:false,i:0,fix:[],seq:[],calls:[],pl:[]};
+const rnd=()=>{if(!RNG.on)return Math.random();const k=RNG.i++,u=RNG.fix[k]!=null?RNG.fix[k]:Math.random();RNG.seq[k]=u;return u};
+const d=n=>{const k=RNG.i,r=1+Math.floor(rnd()*n);if(RNG.on)RNG.calls.push({k,n,r});return r};
+const pick=a=>a[Math.floor(rnd()*a.length)];
 const dice=(e,sh)=>{const m=/^(\d+)d(\d+)([+-]\d+)?$/.exec(e);let t=0;const rs=[];for(let i=0;i<+m[1];i++){const r=d(+m[2]);rs.push(r);t+=r;if(sh)qDie(+m[2],r)}return{t:t+(m[3]?+m[3]:0),rs}};
 const md=v=>Math.floor((v-10)/2);
 const pdice=e=>dice(e,1);
