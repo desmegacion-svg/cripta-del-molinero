@@ -30,6 +30,9 @@ la animación, desde el panel de dados.
 | `js/aventura.js` | El estado de la partida, las opciones y pruebas de cada escena, las escenas de la aventura (`N`) y los combates de cada escena (`FIGHTS`) |
 | `js/combate.js` | El combate por turnos: iniciativa, ataques, conjuros, acciones especiales, turno de los enemigos, Morvan y la pantalla de combate |
 | `js/conjuros.js` | Los conjuros de nivel 2 y 3: efectos en combate, criaturas convocadas (`SUM`, en `datos.js`), conjuros que se conocen por clase o dominio y la elección de conjuros pendientes |
+| `js/mapa.js` | Los mapas con casillas: terreno (`TER`), distancias, línea de efecto y cobertura, los mapas de la aventura (`MAPS`), la lectura y corrección de los que dibuja el DM y el dibujo en SVG |
+| `js/tactica.js` | El combate con posiciones: movimiento, carga, retirada, ataques de oportunidad, flanqueo, alcance y áreas de los conjuros, y la táctica de enemigos (`TAC`) y aliados |
+| `js/memoria.js` | La memoria del DM entre aventuras (`g.mem`) y el «Diario» que ve el jugador |
 | `js/nivel.js` | La subida de nivel (pantalla de subida para cualquier nivel hasta el 5) |
 | `js/dados3d.js` | El modo de dados (3D, simple o apagado) y el módulo `D3` de dados 3D con física |
 | `js/dm.js` | El DM con IA: cuadro de texto libre en cada escena; Claude narra y da voz a los PNJ, y el juego tira los dados y limita lo que puede cambiar (salidas, PX y daño). Solo aparece dentro de Claude |
@@ -58,6 +61,9 @@ mismas variables globales. Por eso **el orden de carga en `index.html` importa**
   los conjuros de nivel 2 y 3, los espacios de dominio y las partidas guardadas de antes,
   y juega combates al azar en los que se lanzan todos.
 
+- **`pruebas/mapas.js`** (opcional, igual que los anteriores): comprueba con dados fijados las
+  reglas de posición, los mapas del DM y la memoria, y juega combates al azar en todos los mapas.
+
 Si cambias una regla a propósito, los resultados esperados dejarán de coincidir:
 revisa las diferencias y regenera `pruebas/esperado.js` con
 `node pruebas/ejecutar.js --generar`.
@@ -69,6 +75,12 @@ Dentro de Claude, el juego puede usar a Claude como Dungeon Master (capacidad
 
 - **Modo mixto** (`js/dm.js`): en cada escena de la aventura del molino puedes escribir
   lo que haces o dices. Claude narra y da voz a los PNJ; lo que descubres desbloquea opciones.
+- **Memoria** (`js/memoria.js`): con la herramienta «recordar», el DM guarda personas y su
+  actitud, promesas y consecuencias, que pasan de una aventura a otra del mismo personaje.
+  Se ven en el «Diario». Dentro de cada aventura recibe además una crónica con una frase por turno.
+- **Escenarios** (`js/mapa.js`): en la aventura libre dibuja cada lugar como un mapa de casillas
+  con puntos de interés. El juego lo valida (tamaño, que se llegue a todo), le pide otro si está
+  mal y lo usa también para los combates.
 - **Aventura libre** (`js/libre.js`): desde la posada o al terminar la aventura, Claude
   inventa una aventura nueva. Propone opciones, elige los encuentros entre los monstruos
   del SRD de `EN` y da tesoro.
@@ -76,3 +88,15 @@ Dentro de Claude, el juego puede usar a Claude como Dungeon Master (capacidad
 En los dos casos el juego tira los dados con los bonos reales del personaje y limita lo
 que Claude puede cambiar (salidas, PX, oro, pociones, daño, descanso y dificultad de los
 encuentros). `node pruebas/dm-ia.js` lo prueba con un Claude simulado.
+
+## Combate con casillas
+
+Cada casilla mide 1,5 m. En tu turno tienes un movimiento y una acción, en el orden que quieras,
+o una acción que gasta el turno (cargar, retirarse, doble movimiento, ráfaga). Toca una casilla
+para ver cómo llegar y si provocas ataques; toca otra vez para ir. Los conjuros de área se apuntan
+en el mapa y pueden alcanzarte.
+
+Simplificaciones: todas las criaturas ocupan una casilla; tus aliados se mueven solos, buscando
+flanquear, y no hacen ni provocan ataques de oportunidad; las áreas de radio se centran en una
+casilla y no en una intersección; el arma espiritual, la esfera flamígera y quien huye no se
+mueven por el mapa. Los combates guardados antes de los mapas se terminan sin mapa.

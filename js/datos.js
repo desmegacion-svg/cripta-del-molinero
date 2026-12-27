@@ -46,7 +46,7 @@ guer:{n:'Guerrero',dg:10,bab:1,fo:2,re:0,vo:0,sp:2,sk:['tre','tra','itm','sal','
 monk:{n:'Monje',dg:8,bab:0,fo:2,re:2,vo:2,sp:4,sk:['equ','tre','cnc','dip','eso','sal','arc','rel','esc','mov','ave','avi','pir','nad','itp'],kit:{m:'sinArmas',r:'honda'},auto:['sinArmasMej','aturdidor'],ord:['sab','des','fue','con','int','car'],al:['LB','LN','LM'],d:'Artista marcial disciplinado.',rs:['Ráfaga de golpes: dos ataques con −2','Golpe aturdidor 1/día (Fortaleza CD 10 + Sab)','Bonificador de Sabiduría a la CA sin armadura','Impacto sin armas 1d6']},
 pala:{n:'Paladín',dg:10,bab:1,fo:2,re:0,vo:0,sp:2,key:'sab',sk:['cnc','dip','tra','san','rel','ave'],kit:{m:'espadaLarga',r:'ballesta',arm:'escamas',sh:'escP'},ord:['fue','car','con','sab','des','int'],al:['LB'],d:'Campeón sagrado de la ley y el bien.',rs:['Aura de bien','Detectar el mal','Castigar el mal 1/día: +Car al ataque, +1 al daño']},
 expl:{n:'Explorador',dg:8,bab:1,fo:2,re:2,vo:0,sp:6,key:'sab',sk:['tre','cnc','tra','san','eso','sal','nat','esc','mov','bus','avi','sup','nad'],kit:{m:'espadaLarga',r:'arcoLargo',arm:'tachonado'},ord:['des','fue','sab','con','int','car'],al:ALL_AL,d:'Rastreador y cazador de las tierras salvajes.',rs:['Enemigo predilecto: +2 al daño contra un tipo de criatura','Rastrear','Empatía salvaje']},
-pica:{n:'Pícaro',dg:6,bab:0,fo:0,re:2,vo:0,sp:8,sk:['equ','eng','tre','dsc','dip','inu','eso','itm','sal','esc','mov','abr','bus','ave','avi','nad','pir','itp'],kit:{m:'espadaCorta',r:'ballesta',arm:'cuero'},ord:['des','int','con','car','sab','fue'],al:ALL_AL,d:'Experto en sigilo, trampas y golpes certeros.',rs:['Ataque furtivo +1d6 contra enemigos desprevenidos o tras una finta','Encontrar trampas']},
+pica:{n:'Pícaro',dg:6,bab:0,fo:0,re:2,vo:0,sp:8,sk:['equ','eng','tre','dsc','dip','inu','eso','itm','sal','esc','mov','abr','bus','ave','avi','nad','pir','itp'],kit:{m:'espadaCorta',r:'ballesta',arm:'cuero'},ord:['des','int','con','car','sab','fue'],al:ALL_AL,d:'Experto en sigilo, trampas y golpes certeros.',rs:['Ataque furtivo +1d6 contra enemigos desprevenidos, flanqueados o tras una finta','Encontrar trampas']},
 hech:{n:'Hechicero',dg:4,bab:0,fo:0,re:0,vo:2,sp:2,key:'car',sk:['cnc','arc','cdc','eng'],kit:{m:'daga',r:'ballesta'},ord:['car','des','con','int','sab','fue'],al:ALL_AL,d:'La magia corre por su sangre.',rs:['Conjuros arcanos espontáneos (Carisma)','Familiar opcional']},
 mago:{n:'Mago',dg:4,bab:0,fo:0,re:0,vo:2,sp:2,key:'int',sk:['cnc','dsc','arc','rel','nat','cdc'],kit:{m:'baston',r:'ballesta'},ord:['int','des','con','sab','car','fue'],al:ALL_AL,d:'Estudioso de la magia arcana.',rs:['Conjuros arcanos preparados (Inteligencia)','Familiar opcional','Escribir pergaminos']}
 };
@@ -66,7 +66,7 @@ inic:{n:'Iniciativa mejorada',t:'+4 a la iniciativa.',c:1},
 esquiva:{n:'Esquiva',t:'+1 de esquiva a la CA. Requiere Des 13.',c:1,req:C=>C.ab.des>=13,rq:'Des 13'},
 poder:{n:'Ataque poderoso',t:'Cambia −1 al ataque por +1 al daño (+2 a dos manos). Requiere Fue 13 y ataque base +1.',c:1,req:C=>C.ab.fue>=13&&C.bab>=1,rq:'Fue 13, ataque base +1'},
 soltura:{n:'Soltura con un arma',t:'+1 al ataque con tu arma cuerpo a cuerpo. Requiere ataque base +1.',c:1,req:C=>C.bab>=1,rq:'ataque base +1'},
-bocajarro:{n:'Disparo a bocajarro',t:'+1 al ataque y daño a distancia (los combates de la aventura son a corta distancia).',c:1},
+bocajarro:{n:'Disparo a bocajarro',t:'+1 al ataque y daño a distancia (hasta 9 m).',c:1},
 rapido:{n:'Disparo rápido',t:'Dos disparos por ronda, cada uno con −2. Requiere Des 13 y Disparo a bocajarro.',c:1,req:C=>C.ab.des>=13&&C.has('bocajarro'),rq:'Des 13, Disparo a bocajarro'},
 especial:{n:'Especialización con un arma',t:'+2 al daño con tu arma cuerpo a cuerpo. Requiere Soltura con un arma y guerrero de nivel 4.',c:1,req:C=>C.has('soltura')&&C.cls==='guer'&&C.lv>=4,rq:'Soltura con un arma, guerrero de nivel 4'}
 };
@@ -83,8 +83,8 @@ curarMen:{n:'Curar heridas menores',lv:0,cl:['cler','drui'],t:'Cura 1 PG.'},
 virtud:{n:'Virtud',lv:0,cl:['cler','drui'],t:'Ganas 1 PG temporal.'},
 orient:{n:'Orientación divina',lv:0,cl:['cler','drui'],t:'+1 a tu siguiente tirada de ataque.'},
 proy:{n:'Proyectil mágico',lv:1,cl:['mago','hech'],of:1,t:'Impacta siempre: 1d4+1 de fuerza.'},
-dormir:{n:'Dormir',lv:1,cl:['mago','hech','bard'],of:1,t:'Duerme hasta 4 DG de criaturas vivas (Voluntad niega). Una criatura dormida puede ser rematada.'},
-manos:{n:'Manos ardientes',lv:1,cl:['mago','hech'],of:1,t:'Cono de fuego contra todos los enemigos: 1d4 (Reflejos mitad).'},
+dormir:{n:'Dormir',lv:1,cl:['mago','hech','bard'],of:1,t:'Duerme hasta 4 DG de criaturas vivas en 3 m a la redonda (Voluntad niega). Una criatura dormida puede ser rematada.'},
+manos:{n:'Manos ardientes',lv:1,cl:['mago','hech'],of:1,t:'Cono de fuego de 4,5 m: 1d4 (Reflejos mitad).'},
 armMago:{n:'Armadura de mago',lv:1,cl:['mago','hech'],t:'+4 de armadura a la CA hasta tu próximo descanso.'},
 escudo:{n:'Escudo',lv:1,cl:['mago','hech'],t:'+4 de escudo a la CA durante el combate.'},
 miedo:{n:'Causar miedo',lv:1,cl:['mago','hech','cler','bard'],of:1,t:'Una criatura viva de 5 DG o menos huye (Voluntad: solo queda sacudida).'},
@@ -93,7 +93,7 @@ bendecir:{n:'Bendecir',lv:1,cl:['cler','pala'],t:'+1 al ataque durante el combat
 favor:{n:'Favor divino',lv:1,cl:['cler','pala'],t:'+1 al ataque y al daño durante el combate.'},
 escFe:{n:'Escudo de la fe',lv:1,cl:['cler'],t:'+2 de desvío a la CA durante el combate.'},
 llama:{n:'Producir llama',lv:1,cl:['drui'],t:'Llamas en tu mano: después puedes arrojarlas cada ronda (toque a distancia, 1d6+1 de fuego).'},
-enmar:{n:'Enmarañar',lv:1,cl:['drui','expl'],of:1,t:'Las plantas atrapan a los enemigos (Reflejos niega): −2 al ataque y a la CA.'},
+enmar:{n:'Enmarañar',lv:1,cl:['drui','expl'],of:1,t:'Las plantas atrapan a los enemigos (Reflejos niega): no se mueven, −2 al ataque y a la CA.'},
 colmillo:{n:'Colmillo mágico',lv:1,cl:['drui'],t:'Tu compañero animal gana +1 al ataque y al daño en este combate.'},
 armaMag:{n:'Arma mágica',lv:1,cl:['pala'],t:'+1 al ataque y al daño durante el combate.'},
 infligir:{n:'Infligir heridas leves',lv:1,cl:[],of:1,t:'Toque: 1d8+1 de daño (Voluntad mitad). Cura a los muertos vivientes.'},
@@ -103,8 +103,8 @@ rayoAbr:{n:'Rayo abrasador',lv:2,cl:['mago','hech'],of:1,t:'Ataque de toque a di
 flecha:{n:'Flecha ácida',lv:2,cl:['mago','hech'],of:1,t:'Ataque de toque a distancia: 2d4 de ácido, y otros 2d4 en la ronda siguiente.'},
 esfera:{n:'Esfera flamígera',lv:2,cl:['mago','hech','drui'],of:1,t:'Una bola de fuego ataca sola cada ronda: 2d6 (Reflejos niega). Dura 1 ronda por nivel.'},
 armaEsp:{n:'Arma espiritual',lv:2,cl:['cler'],of:1,t:'Un arma de fuerza ataca sola cada ronda (ataque base + Sabiduría): 1d8+1. Dura 1 ronda por nivel.'},
-sonido:{n:'Explosión de sonido',lv:2,cl:['cler','bard'],of:1,t:'1d8 a todos los enemigos; los vivos quedan aturdidos 1 ronda (Fortaleza niega).'},
-polvo:{n:'Polvo centelleante',lv:2,cl:['mago','hech','bard'],of:1,t:'Ciega a los enemigos 1 ronda por nivel (Voluntad niega): −2 a la CA, sin Destreza, y fallan la mitad de sus golpes.'},
+sonido:{n:'Explosión de sonido',lv:2,cl:['cler','bard'],of:1,t:'1d8 en 3 m a la redonda; los vivos quedan aturdidos 1 ronda (Fortaleza niega).'},
+polvo:{n:'Polvo centelleante',lv:2,cl:['mago','hech','bard'],of:1,t:'Ciega a los enemigos que estén en 3 m a la redonda 1 ronda por nivel (Voluntad niega): −2 a la CA, sin Destreza, y fallan la mitad de sus golpes.'},
 inmov:{n:'Inmovilizar persona',lv:2,lvc:{mago:3,hech:3},cl:['cler','bard','mago','hech'],of:1,t:'Paraliza a un humanoide (Voluntad niega; repite la salvación cada ronda). Puedes rematarlo.'},
 estallar:{n:'Estallar',lv:2,cl:['cler','bard','mago','hech'],of:1,t:'Rompe el arma de un enemigo (Voluntad niega): desde entonces pelea sin ella, con 1d3 o 1d4.'},
 calentar:{n:'Calentar metal',lv:2,cl:['drui'],of:1,t:'Quema durante 7 rondas a un enemigo que lleve metal (Voluntad niega): hasta 2d4 por ronda con armadura de metal, 1 o 2 si solo lleva el arma.'},
@@ -121,8 +121,8 @@ heroismo:{n:'Heroísmo',lv:2,lvc:{mago:3,hech:3},cl:['bard','mago','hech'],t:'+2
 curarMod:{n:'Curar heridas moderadas',lv:2,lvc:{drui:3},cl:['cler','bard','drui'],t:'Cura 2d8 + tu nivel de lanzador.'},
 convM2:{n:'Convocar monstruo II',lv:2,cl:['cler','bard','mago','hech'],t:'Una criatura lucha a tu lado 1 ronda por nivel. Eliges cuál al lanzarlo; llega al final de la ronda.'},
 convA2:{n:'Convocar aliado natural II',lv:2,cl:['drui'],t:'Un animal lucha a tu lado 1 ronda por nivel. Eliges cuál al lanzarlo; llega al final de la ronda.'},
-bola:{n:'Bola de fuego',lv:3,cl:['mago','hech'],of:1,t:'1d6 de fuego por nivel a todos los enemigos (Reflejos mitad).'},
-relamp:{n:'Relámpago',lv:3,cl:['mago','hech'],of:1,t:'1d6 de electricidad por nivel a todos los enemigos (Reflejos mitad).'},
+bola:{n:'Bola de fuego',lv:3,cl:['mago','hech'],of:1,t:'1d6 de fuego por nivel en 6 m a la redonda (Reflejos mitad). Puede alcanzarte.'},
+relamp:{n:'Relámpago',lv:3,cl:['mago','hech'],of:1,t:'1d6 de electricidad por nivel en línea recta desde ti (Reflejos mitad).'},
 llamarRel:{n:'Llamar al relámpago',lv:3,cl:['drui'],of:1,t:'Un rayo de 3d6 a un enemigo (Reflejos mitad). Después puedes llamar otro cada ronda, uno por nivel en total.'},
 luzAbr:{n:'Luz abrasadora',lv:3,cl:['cler'],of:1,t:'Ataque de toque a distancia: 1d8 cada dos niveles, o 1d6 por nivel contra muertos vivientes.'},
 infligirGrav:{n:'Infligir heridas graves',lv:3,cl:['cler'],of:1,t:'Toque: 3d8 + tu nivel de daño (Voluntad mitad). Cura a los muertos vivientes.'},
@@ -256,12 +256,12 @@ const RS2={barb:['Esquiva asombrosa: conservas tu Destreza a la CA aunque te pil
 
 /* Rasgos de clase de los niveles 3 a 5. Una entrada {r,t} sustituye a los rasgos anteriores
    que empiezan por r (por ejemplo, «Furia 1/día» pasa a «Furia 2/día»). Los rasgos que el juego
-   no puede usar (no hay mapa táctico, aliados ni viajes) se muestran con SE. */
+   no puede usar (no hay aliados humanos ni viajes) se muestran con SE. */
 const SE=' (sin efecto en este juego)';
 const RSL={
  barb:{3:['Sentido de las trampas +1: +1 a la CA y a los Reflejos contra trampas'],
   4:[{r:'Furia 1/día',t:'Furia 2/día: +4 Fue, +4 Con, +2 Voluntad, −2 CA'}],
-  5:['Esquiva asombrosa mejorada: no se te puede flanquear'+SE]},
+  5:['Esquiva asombrosa mejorada: no se te puede flanquear']},
  bard:{3:[{r:'Música de bardo 2/día',t:'Música de bardo 3/día'},'Inspirar competencia: +2 a las pruebas de habilidad de un aliado'+SE],
   4:[{r:'Música de bardo 3/día',t:'Música de bardo 4/día'}],
   5:[{r:'Música de bardo 4/día',t:'Música de bardo 5/día'}]},

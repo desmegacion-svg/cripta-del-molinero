@@ -29,9 +29,10 @@ function dieSvg(n){const col=n===20?'#127a6f':n===1?'#3a1016':'#9e1e2c';return`<
 function rPlay(){const g=S.g,c=S.c;return`<div class="play"><div>${rScene()}</div><aside>
  <div class="card"><div class="tray">${dieSvg(g.last)}<p>${esc(g.lastTxt||'Tus tiradas de d20 aparecerán aquí.')}</p></div><div class="dmode" role="group" aria-label="Animación de los dados"><span>Dados</span>${[['mano','Lanzar'],['3d','3D'],['simple','Simple'],['off','Apagado']].map(([k,l])=>`<button data-a="dice" data-v="${k}" aria-pressed="${DMODE===k}">${l}</button>`).join('')}<button data-a="dtest" aria-label="Tirada de prueba">Probar</button></div></div>
  <div class="card sheet" style="margin-top:12px">${S.lu&&!S.lu.solo?'<p class="note" style="color:var(--ac)">Vista previa de nivel '+LV(S.lu.c)+'</p>':''}${sheetHTML(S.lu?S.lu.c:c,g)}<div class="row" style="margin-top:12px">${canLevel()?`<button class="btn" data-a="lvup">Subir a nivel ${LV(c)+1}</button>`:''}${!g.cmb&&!g.over&&!S.lu&&needSpells(c)?'<button class="btn" data-a="lspells">Elegir conjuros nuevos</button>':''}<button class="btn sec" data-a="copy">Copiar hoja</button></div></div>
+ ${rDiary()}
  <details class="card" style="margin-top:12px"><summary>Registro de tiradas</summary><ol class="glog">${g.log.slice(-60).map(t=>`<li>${esc(t)}</li>`).join('')}</ol></details>
  <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec" data-a="reset">${S.confirm?'¿Seguro? Toca otra vez':'Abandonar y crear otro personaje'}</button></div>
- <p class="note" style="margin-top:10px">Reglas del SRD 3.5 simplificadas: sin mapa táctico, un solo personaje de nivel ${LV(c)}. Modo ${c.hero!==false?`heroico${g.sw?' · segundo aliento disponible':' · segundo aliento usado'}`:'estricto'}.</p></aside></div>`}
+ <p class="note" style="margin-top:10px">Reglas del SRD 3.5 simplificadas: un solo personaje de nivel ${LV(c)}. Modo ${c.hero!==false?`heroico${g.sw?' · segundo aliento disponible':' · segundo aliento usado'}`:'estricto'}.</p></aside></div>`}
 
 function toast(t){if(PROBING)return;const el=document.createElement('div');el.className='toast';el.textContent=t;document.body.appendChild(el);setTimeout(()=>el.remove(),1800)}
 
@@ -43,7 +44,7 @@ function render(top){if(PROBING)return;const key=S.screen+'|'+S.step+'|'+(S.g?S.
  const pr=pendingDice;pendingDice=[];const use3d=pr.length&&S.screen==='play'&&DMODE==='3d'&&D3.ready();spinNow=!use3d&&(DMODE==='simple'||DMODE==='mano'&&!D3.ready())&&pr.some(x=>x.n===20);
  if(S.screen==='play'&&(DMODE==='3d'||DMODE==='mano'))D3.prep().catch(d3fail);
  app.innerHTML=S.screen==='create'?rCreate():rPlay();
- if(use3d)D3.roll(pr);
+ if(use3d)D3.roll(pr);mapFx(app);const cl=app.querySelector('.clog.cm');if(cl)cl.scrollTop=cl.scrollHeight;
  const cur=app.querySelector('.st[aria-current=step]');if(cur)cur.parentElement.scrollLeft=cur.offsetLeft-cur.parentElement.offsetLeft-24;
  if(fk&&!top){const [a,v]=fk.split('|');const el=app.querySelector(`[data-a="${a}"]${v?`[data-v="${v}"]`:''}`);if(el&&!el.disabled)el.focus({preventScroll:true})}
  if(top||key!==lastView){if(lastView)app.scrollIntoView({block:'start',behavior:'smooth'})}
@@ -58,7 +59,7 @@ app.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(!b||b
    fija esos valores y repite hasta que no falte ninguno; luego hace la acción
    de verdad con los mismos números. Los dados de los enemigos no se lanzan. */
 /* Acciones que no se ensayan: no tiran dados del jugador o llaman al DM con IA. */
-const NOTHROW=['dice','copy','dmsend','libop','libstart','libtema','libnew','libquit'];
+const NOTHROW=['dice','copy','dmsend','libop','libstart','libtema','libnew','libquit','xcell','xpoi','xdo'];
 async function throwAct(a,v,what){
  const snap=JSON.stringify(S),thrown=new Set(),got=[];let fix=[];
  const dv=(k,r)=>k==='dp'?r%10*10:k==='du'?r%10:r;
@@ -137,8 +138,10 @@ function act(a,v){const c=S.c;
   case 'libtema':libStart(+v);return;
   case 'libstart':libStart(-1);return;
   case 'libfight':libFight();return;
+  case 'xcell':libCell(v);return;
+  case 'xdo':libDo(+v);return;
   case 'libnew':startLibre();return;
-  case 'libquit':newGame(g.xp);return;
+  case 'libquit':if(g.lib&&g.lib.n&&!g.lib.fin)memAdv(g,g.lib.nom||g.lib.tit,libStory(g.lib),'sin terminar');newGame(g.xp);return;
   default:if(g.cmb){pAct(a,v);return}}
  render()}
 app.addEventListener('input',ev=>{const t=ev.target;if(t.dataset.f){S.c[t.dataset.f]=t.value;try{localStorage.setItem(K_STORE,JSON.stringify(S))}catch(e){}
