@@ -7,6 +7,9 @@ const LIB={turnPx:300,advPx:600,turnGold:60,advGold:300,advPots:3,dmg:8,ops:4,re
 const LIB_FOES={kobold:'pequeño reptiloide cobarde y traicionero; lanza; va en grupo',rata:'rata del tamaño de un perro; cloacas, sótanos y cuevas',goblin:'pequeño, cruel y ruidoso; morral y lucero del alba',lobo:'depredador del bosque; intenta derribar',orco:'guerrero brutal con gran cimitarra; golpea muy fuerte',hobgoblin:'goblinoide disciplinado, soldado con espada larga',bandido:'salteador humano con espada larga y escudo',esq:'muerto viviente; resiste el daño cortante y perforante',zombi:'muerto viviente lento y duro; resiste el daño contundente y perforante',gnoll:'humanoide con cabeza de hiena; hacha de batalla',arana:'araña monstruosa del tamaño de un poni; acecha en telarañas',osgo:'goblinoide enorme y peludo, sigiloso; jefe peligroso'};
 const LIB_TEMAS=['Sorpréndeme','Bandidos en el camino real','Una mina abandonada','Un templo hundido en el pantano'];
 const libBudget=()=>300*(LV(S.c)+1);
+/* Tope de PX que el DM puede dar sin combate: igual a niveles 1 y 2; desde el 3 crece con el
+   nivel (×2, ×3, ×4), porque cada nivel pide 1000 PX más que el anterior. */
+const libPx=()=>Math.max(1,LV(S.c)-1);
 const libOpsDef=['Registrar el lugar','Recuperar el aliento y seguir adelante'];
 
 N.libre={t:'Aventura libre',p:()=>[],o:()=>[],enter:()=>{const L=S.g.lib;if(!L||!L.fight)return;
@@ -31,7 +34,7 @@ function libFight(){const g=S.g,L=g.lib;if(!L||!L.fight||g.cmb)return;g.ck=snap(
 function libPrompt(q,start){const g=S.g,L=g.lib,c=S.c;
  const foes=Object.keys(LIB_FOES).map(k=>`- ${k}: ${EN[k].n}, ${EN[k].xp} PX, ${EN[k].hp} PG, CA ${EN[k].ac}. ${LIB_FOES[k]}`).join('\n');
  const recent=L.h.slice(start?L.h.length:-(LIB.hist+1),-1).map(t=>t.ev?`[${t.ev}]`:`${t.q?'Jugador: '+t.q+'\n':''}${t.lines.length?'Tiradas: '+t.lines.join(' | ')+'\n':''}${t.fxt?'Efectos: '+t.fxt+'\n':''}DM: ${t.a||'(sin respuesta)'}`).join('\n\n');
- const left={px:LIB.advPx-L.px,gold:LIB.advGold-L.gold,pots:LIB.advPots-L.pots};
+ const left={px:LIB.advPx*libPx()-L.px,gold:LIB.advGold-L.gold,pots:LIB.advPots-L.pots};
  return `Eres el Dungeon Master de una partida en solitario de D&D 3.5 (reglas del SRD), en español neutro, sin vosotros ni expresiones de España. Es una AVENTURA LIBRE que inventas tú, escena a escena, para un único personaje de nivel ${LV(c)}. El código del juego lleva las reglas: tiradas, combates, PX, PG y tesoro. Tú narras, das voz a los PNJ y decides qué pasa, dentro de los límites de tus herramientas.
 
 CÓMO RESPONDER
@@ -44,7 +47,7 @@ CÓMO RESPONDER
 REGLAS DE LA AVENTURA
 - Aventura corta: un gancho claro, 4 a 8 escenas (exploración, PNJ, una complicación) y un enfrentamiento final. Cambia «titulo» cuando el personaje cambie de lugar o de escena.
 - Combate: no lo resuelvas narrando. Cuando empiece una pelea, narra hasta que se desenvainan las armas y pasa «combate» a «resolver» (sin opciones). Usa solo los monstruos de la lista, de 1 a 4, y la suma de sus PX no puede pasar de ${libBudget()}. «sorpresa» solo si el personaje la ha ganado (sigilo con éxito, emboscada suya). No todo se resuelve luchando: los PNJ pueden negociar, huir o rendirse.
-- El juego da los PX de los combates. Tú puedes dar PX por superar retos sin luchar o por cumplir objetivos: como mucho ${LIB.turnPx} por respuesta y ${left.px} más en esta aventura.
+- El juego da los PX de los combates. Tú puedes dar PX por superar retos sin luchar o por cumplir objetivos: como mucho ${LIB.turnPx*libPx()} por respuesta y ${left.px} más en esta aventura.
 - Tesoro: oro (como mucho ${LIB.turnGold} por respuesta; quedan ${left.gold}) y pociones de curar heridas leves (como mucho 1 por respuesta; quedan ${left.pots}). No des otros objetos mágicos ni equipo: el juego no los puede usar.
 - Daño fuera de combate (trampas, caídas, venenos): como mucho ${LIB.dmg}, y normalmente después de una tirada o salvación fallida.
 - «descanso» solo si el personaje descansa de verdad 8 horas en un sitio razonablemente seguro (recupera conjuros y usos diarios).
@@ -85,7 +88,7 @@ function libTools(g,turn){return[dmRollTool(g,'libre',turn),
   execute:(a)=>{if(S.g!==g||g.node!=='libre')throw new Error('La partida ha cambiado');const L=g.lib,fx={};
    fx.resumen=String(a.resumen||'').slice(0,1500);fx.titulo=String(a.titulo||'').trim().slice(0,60);
    const n=(v,max)=>Math.max(0,Math.min(max,Math.round(+v)||0));
-   fx.px=n(a.px,Math.min(LIB.turnPx,LIB.advPx-L.px));fx.oro=n(a.oro,Math.min(LIB.turnGold,LIB.advGold-L.gold));fx.pociones=n(a.pociones,Math.min(1,LIB.advPots-L.pots));fx.danio=n(a.danio,LIB.dmg);
+   fx.px=n(a.px,Math.min(LIB.turnPx*libPx(),LIB.advPx*libPx()-L.px));fx.oro=n(a.oro,Math.min(LIB.turnGold,LIB.advGold-L.gold));fx.pociones=n(a.pociones,Math.min(1,LIB.advPots-L.pots));fx.danio=n(a.danio,LIB.dmg);
    fx.descanso=!!a.descanso;if(fx.descanso&&L.n-L.restAt<LIB.rest)return{error:'El personaje descansó hace muy poco: no puede volver a descansar todavía. Vuelve a llamar a resolver sin descanso.'};
    fx.fin=!!a.fin;
    if(a.combate&&!fx.fin){const en=Array.isArray(a.combate.enemigos)?a.combate.enemigos.filter(k=>LIB_FOES[k]):[];
@@ -137,8 +140,8 @@ function rLibre(){const g=S.g,L=g.lib||{h:[],ops:[]};let h=`<section class="scen
   return`${t.q?`<p class="dmq"><b>Tú:</b> ${esc(t.q)}</p>`:''}${t.lines.map(l=>`<small class="dml">${esc(l)}</small>`).join('')}${live?`<div class="dma"><p id="dm-live">${esc(t.a||'El DM está pensando…')}</p></div>`:`<div class="dma">${dmParas(t.a)||(t.err?'':'<p><i>(Sin respuesta)</i></p>')}${t.err?`<p class="dme">${esc(t.err)}</p>`:''}${t.fxt?`<p class="dmfx">${esc(t.fxt)}</p>`:''}</div>`}`}).join('<hr class="dmsep">');
  h+=`<div class="lib">${turns}</div>`;
  if(dmBusy)return h+`<div class="dmrow"><button class="btn" disabled>El DM está narrando…</button></div></section>`;
- if(L.fin){h+=`<div class="result ok"><p><b>Fin de la aventura.</b> Experiencia total: <b>${g.xp} PX</b>. ${LV(S.c)>=2?'Eres de nivel '+LV(S.c)+'.':g.xp>=1000?'Tienes experiencia suficiente para subir a <b>nivel 2</b>.':'Te faltan '+(1000-g.xp)+' PX para el nivel 2.'}</p></div>
-  <div class="choices">${canLevel()?'<button class="choice" data-a="lvup"><span>Subir a nivel 2</span><span class="ck">Reglas SRD 3.5</span></button>':''}<button class="choice" data-a="libnew"><span>Otra aventura con el DM</span><span class="ck">Conservas PX, oro y pociones</span></button><button class="choice" data-a="libquit"><span>Volver a la aventura del molino</span><span class="ck">Conservas tu experiencia</span></button><button class="choice" data-a="newc"><span>Crear otro personaje</span></button></div></section>`;return h}
+ if(L.fin){h+=`<div class="result ok"><p><b>Fin de la aventura.</b> Experiencia total: <b>${g.xp} PX</b>. ${LV(S.c)>=2?'Eres de nivel '+LV(S.c)+'. '+lvNext(g.xp,S.c):lvNext(g.xp,S.c)}</p></div>
+  <div class="choices">${canLevel()?`<button class="choice" data-a="lvup"><span>Subir a nivel ${LV(S.c)+1}</span><span class="ck">Reglas SRD 3.5</span></button>`:''}<button class="choice" data-a="libnew"><span>Otra aventura con el DM</span><span class="ck">Conservas PX, oro y pociones</span></button><button class="choice" data-a="libquit"><span>Volver a la aventura del molino</span><span class="ck">Conservas tu experiencia</span></button><button class="choice" data-a="newc"><span>Crear otro personaje</span></button></div></section>`;return h}
  if(L.fight){const ct={};L.fight.en.forEach(k=>ct[EN[k].n]=(ct[EN[k].n]||0)+1);
   return h+`<div class="choices"><button class="choice" data-a="libfight"><span>¡A luchar! ${esc(Object.entries(ct).map(([n,k])=>k>1?`${k} × ${n}`:n).join(', '))}</span><span class="ck">${L.fight.sur?'Asalto sorpresa':'Combate'}</span></button></div>${rXrow()}</section>`}
  h+=`<div class="choices">${(L.ops||[]).map((o,i)=>`<button class="choice" data-a="libop" data-v="${i}"><span>${esc(o)}</span><span class="ck">→</span></button>`).join('')}</div>

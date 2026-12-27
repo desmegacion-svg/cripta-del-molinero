@@ -102,7 +102,7 @@ const PJS=[
   const {p}=await pagina(b);await p.goto(await url(path.join(RAIZ,'pruebas/index.html')));
   const r=await p.evaluate(()=>resumenTodos());
   fs.writeFileSync(path.join(RAIZ,'pruebas/esperado.js'),'/* Resultados esperados de calc(). Se regeneran con: node pruebas/ejecutar.js --generar */\nconst ESPERADO='+JSON.stringify(r,null,1)+';\n');
-  console.log(`pruebas/esperado.js regenerado con ${r.length} personajes.`);await b.close();return}
+  console.log(`pruebas/esperado.js regenerado con ${r.length} personajes.`);await b.close();process.exit(0)}
 
  console.log('1. Pruebas de calc() (pruebas/index.html)');
  {const {p,errores}=await pagina(b);await p.goto(await url(path.join(RAIZ,'pruebas/index.html')));
@@ -125,6 +125,41 @@ const PJS=[
   const {p,errores}=await pagina(b,{semilla:100+i});await p.goto(juego);
   const {info}=await partida(p,{pj,estrategia});
   ok(!errores.length&&info.fin&&info.nivel2!==false,`${pj.nombre} (${estrategia}): ${info.fin||'sin terminar'}, ${info.combates} combates, ${info.victorias} victorias, ${info.acciones} acciones`+(info.nivel2?', sube a nivel 2':'')+(errores.length?' · '+errores.join(' | '):''));
+  await p.close()}
+
+ console.log('3b. Subida de nivel 1→2→3→4→5 (pantalla de subida, combate en cada nivel)');
+ for(const [i,pj] of PJS.entries()){
+  const {p,errores}=await pagina(b,{semilla:200+i});await p.goto(juego);
+  await partida(p,{pj,max:0});
+  /* El primero recibe de golpe los PX del nivel 5: sube de uno en uno y el botón vuelve a salir. */
+  if(i===0)await p.evaluate(()=>{S.g.xp=XPN[5];render()});const xp0=i===0;
+  const pasos=[];let bien=true;
+  for(let n=2;n<=5;n++){
+   /* con los PG al máximo: la subida suma la diferencia de PG máximos */
+   await p.evaluate(([n,todo])=>{S.g.hp=calc(S.c,S.g).hpMax;if(!todo)S.g.xp=XPN[n];render()},[n,xp0]);
+   const boton=await p.evaluate(()=>(document.querySelector('[data-a="lvup"]')||{}).textContent||'');
+   if(boton!=='Subir a nivel '+n){bien=false;pasos.push(`botón «${boton}»`);break}
+   await clic(p,'[data-a="lvup"]');
+   const cab=await p.evaluate(()=>document.querySelector('.scene h2').textContent+' · '+document.querySelector('.scene p').textContent);
+   if(!cab.startsWith('Subida a nivel '+n)||!cab.includes(`al llegar a ${[0,0,1000,3000,6000,10000][n]} PX`)){bien=false;pasos.push('cabecera: '+cab);break}
+   let ok=false;
+   for(let k=0;k<150&&!ok;k++){
+    const hecho=await p.evaluate(()=>{const q=s=>[...document.querySelectorAll(s)].find(x=>!x.disabled);
+     const none=a=>!document.querySelector(`[data-a="${a}"][aria-pressed="true"]`);
+     for(const [s,c] of [['[data-a="lroll"]',1],['[data-a="linc"]',none('linc')],['[data-a="lfeat"]',none('lfeat')],['[data-a="lfav2"]',none('lfav2')],['[data-a="lfavx"]',none('lfavx')],['[data-a="lspell"][aria-pressed="false"]',1],['[data-a="lsk+"]',1],['[data-a="lok"]',1]]){
+      if(!c)continue;const e=q(s);if(e){e.click();return s}}return null});
+    if(!hecho){pasos.push('nivel '+n+': no se pudo terminar ('+await p.evaluate(()=>lvErr())+')');break}
+    if(hecho.includes('lok'))ok=true}
+   const est=await p.evaluate(()=>({lv:LV(S.c),lu:!!S.lu,hp:S.g.hp,max:calc(S.c,S.g).hpMax,sp:calc(S.c).spent+'/'+calc(S.c).sp}));
+   if(!ok||est.lv!==n||est.lu||est.hp!==est.max){bien=false;pasos.push('nivel '+n+': '+JSON.stringify(est));break}
+   /* un combate con todas las acciones disponibles, por turnos */
+   await p.evaluate(()=>{startFight('gob');render()});
+   for(let k=0;k<60&&await p.$('.foes');k++)await p.evaluate(k=>{const bs=[...document.querySelectorAll('.acts .act:not([disabled])')];if(bs.length)bs[(k*7)%bs.length].click()},k);
+   const fin=await p.evaluate(()=>S.g.over?'derrota':S.g.cmb?'sin terminar':'victoria');
+   if(fin==='derrota')await p.evaluate(()=>{S.g.over=null;S.g.cmb=null;S.g.cb={};S.g.hp=calc(S.c,S.g).hpMax;S.g.res=null;go('molino_int')});else if(fin==='victoria')await clic(p,'[data-a="cont"]');
+   pasos.push(`${n}: PG ${est.max}, habilidades ${est.sp}, combate ${fin}`)}
+  const f=await p.evaluate(()=>{S.g.xp=99999;render();return{lv:LV(S.c),boton:!!document.querySelector('[data-a="lvup"]'),hoja:document.querySelector('.sheet .note').textContent,hpL:(S.c.hpL||[]).length,inc:(S.c.inc||[]).length}});
+  ok(bien&&f.lv===5&&!f.boton&&f.hpL===4&&f.inc===1&&/nivel máximo/.test(f.hoja)&&!errores.length,`${pj.nombre}: ${pasos.join(' · ')}`+(f.lv===5?'; a nivel 5 ya no sale «Subir»':'')+(errores.length?' · '+errores.join(' | '):''));
   await p.close()}
 
  const original=arg('--original');

@@ -29,8 +29,8 @@ function attack(e,mode,o={}){const g=S.g,cm=g.cmb,c=S.c,C=calc(c,g);
  let crit=false;if(r>=w.cr&&!e.und){const r2=d(20);crit=r2===20||(r2!==1&&r2+b>=ac);clog(`Confirmación de crítico: d20 (${r2}) ${sg(b)} = ${r2+b} → ${crit?'¡crítico!':'no confirmado'}`)}
  const mult=crit?w.x:1;let dm=0;for(let k=0;k<mult;k++)dm+=pdice(w.die).t+w.st;
  if(pa)dm+=(w.h===2?2:1)*mult;
- if(o.smite&&e.evil)dm+=LV(c);if(o.ds)dm+=LV(c);if(c.fav&&c.fav===e.type)dm+=2;
- if(c.cls==='pica'&&!e.und&&(cm.flat||e.st.feint||e.st.stun>0)){const s=pdice('1d6').t;dm+=s;clog(`Ataque furtivo: +${s}.`)}
+ if(o.smite&&e.evil)dm+=LV(c);if(o.ds)dm+=LV(c);dm+=favB(c,e.type);
+ if(c.cls==='pica'&&!e.und&&(cm.flat||e.st.feint||e.st.stun>0)){const s=pdice(sneakD(c)+'d6').t;dm+=s;clog(`Ataque furtivo: +${s}.`)}
  e.st.feint=false;dm=Math.max(1,dm);hurtE(e,dm,w.t);
  if(o.stun&&e.hp>0){if(e.und)clog(`${e.nm} es inmune al aturdimiento.`);else if(!eSave(e,'f',10+Math.floor(LV(c)/2)+Math.max(0,C.m.sab),'Fortaleza'))  {e.st.stun=1;clog(`${e.nm} queda aturdido.`)}}
  return true}
@@ -45,9 +45,10 @@ function cast(id){const g=S.g,c=S.c,s=SP[id],e=tgtE(),C=calc(c,g);useSlot(id);co
  case 'curarMen':clog(`Recuperas ${heal(1)} PG.`);break;
  case 'virtud':g.thp=Math.max(g.thp,1);clog('Ganas 1 PG temporal.');break;
  case 'orient':g.cb.guia=true;break;
- case 'proy':{const x=pdice('1d4+1').t;clog('El proyectil impacta sin fallar.');hurtE(e,x,'e');break}
+ case 'proy':{/* un proyectil más cada dos niveles de lanzador por encima del 1 (máximo 5) */const n=Math.min(5,Math.floor((casterLv(c)+1)/2));if(n===1){const x=pdice('1d4+1').t;clog('El proyectil impacta sin fallar.');hurtE(e,x,'e');break}
+  clog(`Los ${n} proyectiles impactan sin fallar.`);for(let k=0;k<n;k++){const t=e.hp>0?e:tgtE();if(!t)break;hurtE(t,pdice('1d4+1').t,'e')}break}
  case 'dormir':{let pool=4;const t=active().filter(x=>!x.und&&!x.st.sleep).sort((a,b)=>a.hd-b.hd);if(!t.length)clog('No hay criaturas vivas a las que dormir.');for(const x of t){if(x.hd>pool)continue;pool-=x.hd;if(!eSave(x,'v',dc,'Voluntad')){x.st.sleep=1;clog(`${x.nm} cae dormido.`)}}break}
- case 'manos':{const x=pdice('1d4').t;clog(`Las llamas brotan de tus dedos (${x}).`);for(const t of active()){const sv=eSave(t,'r',dc,'Reflejos');hurtE(t,Math.max(sv?Math.floor(x/2):x,sv?0:1),'e')}break}
+ case 'manos':{const x=pdice(Math.min(5,casterLv(c))+'d4').t;clog(`Las llamas brotan de tus dedos (${x}).`);for(const t of active()){const sv=eSave(t,'r',dc,'Reflejos');hurtE(t,Math.max(sv?Math.floor(x/2):x,sv?0:1),'e')}break}
  case 'armMago':g.mage=true;break;
  case 'escudo':g.cb.escudo=1;break;
  case 'miedo':if(e.und||e.hd>5)clog(`${e.nm} es inmune al miedo.`);else if(eSave(e,'v',dc,'Voluntad')){e.st.shk=1;clog(`${e.nm} queda sacudido.`)}else{e.st.fled=1;clog(`${e.nm} huye aterrorizado.`)}break;
@@ -59,7 +60,7 @@ function cast(id){const g=S.g,c=S.c,s=SP[id],e=tgtE(),C=calc(c,g);useSlot(id);co
  case 'llama':g.cb.llama=1;clog('Una llama danza en tu mano.');break;
  case 'enmar':for(const t of active()){if(!eSave(t,'r',dc,'Reflejos')){t.st.enm=1;clog(`${t.nm} queda enredado.`)}}break;
  case 'colmillo':g.cb.colm=1;break;
- case 'infligir':if(touchAtk(e,false,s.n)){const x=pdice('1d8+'+Math.min(5,LV(c))).t;hurtE(e,eSave(e,'v',dc,'Voluntad')?Math.floor(x/2):x,'e')}break;
+ case 'infligir':if(touchAtk(e,false,s.n)){const x=pdice('1d8+'+Math.min(5,casterLv(c))).t;hurtE(e,eSave(e,'v',dc,'Voluntad')?Math.floor(x/2):x,'e')}break;
  }}
 function castUndead(){const g=S.g,e=tgtE();useSlot('curarLev');clog('Canalizas energía positiva contra el muerto viviente.');if(touchAtk(e,false,'Curar heridas leves')){const x=pdice('1d8+'+cureCL()).t;hurtE(e,eSave(e,'v',saveDC('curarLev'),'Voluntad')?Math.floor(x/2):x,'e')}}
 
@@ -71,11 +72,11 @@ function pAct(a,v){const g=S.g,cm=g.cmb,c=S.c,C=calc(c,g),e=tgtE();
  switch(a){
  case 'mel':attack(e,'m');break;
  case 'ran':attack(e,'r');break;
- case 'flu':attack(e,'m',{pen:-2,lab:'Ráfaga 1'});{const e2=tgtE();if(e2)attack(e2,'m',{pen:-2,lab:'Ráfaga 2'})}break;
+ case 'flu':attack(e,'m',{pen:flurryPen(c),lab:'Ráfaga 1'});{const e2=tgtE();if(e2)attack(e2,'m',{pen:flurryPen(c),lab:'Ráfaga 2'})}break;
  case 'stun':g.uses.stun--;attack(e,'m',{stun:1,lab:'Golpe aturdidor'});break;
  case 'smite':g.uses.smite--;attack(e,'m',{smite:1,lab:'Castigar el mal'});break;
  case 'ds':g.uses.dsmite--;attack(e,'m',{ds:1,lab:'Golpe destructor'});break;
- case 'flame':if(touchAtk(e,true,'Llama arrojada'))hurtE(e,pdice('1d6+'+Math.min(5,LV(c))).t,'e');break;
+ case 'flame':if(touchAtk(e,true,'Llama arrojada'))hurtE(e,pdice('1d6+'+Math.min(5,casterLv(c))).t,'e');break;
  case 'rap':attack(e,'r',{pen:-2,lab:'Disparo rápido 1'});{const e2=tgtE();if(e2)attack(e2,'r',{pen:-2,lab:'Disparo rápido 2'})}break;
  case 'loh':{const x=heal(Math.min(g.uses.loh,maxHp()-g.hp));g.uses.loh-=x;clog(`Imposición de manos: recuperas ${x} PG.`);break}
  case 'cast':cast(v);break;
@@ -84,7 +85,7 @@ function pAct(a,v){const g=S.g,cm=g.cmb,c=S.c,C=calc(c,g),e=tgtE();
  case 'def':g.cb.def=1;clog('Te pones a la defensiva (+4 a la CA).');break;
  case 'music':g.uses.music--;g.cb.valor=1;clog('Tu canción enciende el valor: +1 al ataque y al daño.');break;
  case 'feint':{if(e.und){clog('Los muertos sin mente no caen en fintas.');break}const r=d(20),b=C.sk.eng.tot+(e.fpen||0),t=r+b,o=d(20)+e.fb;const ok=t>=o;setDie(r);clog(`Finta: d20 (${r}) ${sg(b)} = ${t} contra ${o} → ${ok?'éxito: bajará la guardia ante tu próximo ataque':'fallo'}.`);if(ok)e.st.feint=1;break}
- case 'turn':{g.uses.turn--;const r=d(20),ch=r+C.m.car;const adj=ch<=0?-4:ch<=3?-3:ch<=6?-2:ch<=9?-1:ch<=12?0:ch<=15?1:ch<=18?2:ch<=21?3:4;const maxHD=LV(c)+adj;let pool=pdice('2d6').t+LV(c)+C.m.car;setDie(r);
+ case 'turn':{g.uses.turn--;const tl=turnLv(c),r=d(20),ch=r+C.m.car;const adj=ch<=0?-4:ch<=3?-3:ch<=6?-2:ch<=9?-1:ch<=12?0:ch<=15?1:ch<=18?2:ch<=21?3:4;const maxHD=tl+adj;let pool=pdice('2d6').t+tl+C.m.car;setDie(r);
   clog(`Expulsar muertos vivientes: d20 (${r}) ${sg(C.m.car)} = ${ch} → afectas a muertos de hasta ${maxHD} DG; ${pool} DG en total.`);
   const gt=g.uses.gturn>0;let any=false;for(const u of active().filter(x=>x.und).sort((a,b)=>a.hd-b.hd)){if(u.hd>maxHD||u.hd>pool)continue;pool-=u.hd;any=true;if(gt){u.hp=0;clog(`${u.nm} arde en luz y queda destruido.`)}else{u.st.fled=1;clog(`${u.nm} huye de tu símbolo sagrado.`)}}
   if(gt&&any)g.uses.gturn--;if(!any)clog('Ningún muerto viviente cede ante tu fe.');break}
@@ -105,8 +106,8 @@ function afterP(){const g=S.g,cm=g.cmb;if(g.shk>0)g.shk--;
 function startTurn(){const g=S.g,cm=g.cmb;g.cb.def=0;if(g.cb.prone){g.cb.prone=0;clog('Te levantas del suelo.')}
  if(g.cb.rage){g.cb.rageR--;if(g.cb.rageR<=0){endRage(false);if(g.hp<=0){checkOver();return}}}
  if(g.lost){g.lost=false;if(g.shk>0)g.shk--;clog('El terror te paraliza: pierdes el turno.');compAct();if(checkEnd())return;enemiesAct();if(checkEnd())return;cm.rnd++;startTurn()}}
-function compAct(){const g=S.g;if(!(g.comp>0)||!g.cmb)return;const t=active().filter(e=>!e.st.sleep);if(!t.length)return;const e=pick(t);const b=3+(g.cb.colm?1:0),ac=eAC(e),r=d(20),hit=r===20||(r!==1&&r+b>=ac);
- clog(`Tu lobo muerde a ${e.nm}: d20 (${r}) ${sg(b)} = ${r+b} contra CA ${ac} → ${hit?'impacto':'fallo'}.`);if(hit)hurtE(e,dice('1d6+1').t+(g.cb.colm?1:0),'p')}
+function compAct(){const g=S.g;if(!(g.comp>0)||!g.cmb)return;const t=active().filter(e=>!e.st.sleep);if(!t.length)return;const e=pick(t),W=compSt(S.c)||compSt({cls:'drui'});const b=W.atk+(g.cb.colm?1:0),ac=eAC(e),r=d(20),hit=r===20||(r!==1&&r+b>=ac);
+ clog(`Tu lobo muerde a ${e.nm}: d20 (${r}) ${sg(b)} = ${r+b} contra CA ${ac} → ${hit?'impacto':'fallo'}.`);if(hit)hurtE(e,dice(W.dmg).t+(g.cb.colm?1:0),'p')}
 function enemiesAct(){const g=S.g,cm=g.cmb;
  for(const e of cm.en){if(!(e.hp>0)||e.st.fled||e.st.sleep)continue;
   if(e.st.daze){e.st.daze=0;clog(`${e.nm} está aturdido y no actúa.`);continue}
@@ -115,13 +116,14 @@ function enemiesAct(){const g=S.g,cm=g.cmb;
   eAttack(e);if(g.hp<=0)break}
  cm.flat=false;cm.en.forEach(e=>{e.st.shk=0})}
 function eAttack(e){const g=S.g,c=S.c,C=calc(c,g);
- if(g.comp>0&&d(3)===1){const b=e.atk-(e.st.shk?2:0)-(e.st.enm?2:0),r=d(20),hit=r===20||(r!==1&&r+b>=14);clog(`${e.nm} ataca a tu lobo: ${r+b} contra CA 14 → ${hit?'impacto':'fallo'}.`);if(hit){const x=dice(e.dmg).t;g.comp-=x;clog(`Tu lobo recibe ${x} de daño.${g.comp<=0?' Cae malherido y deja de luchar.':''}`)}return}
+ if(g.comp>0&&d(3)===1){const wac=(compSt(c)||compSt({cls:'drui'})).ac,b=e.atk-(e.st.shk?2:0)-(e.st.enm?2:0),r=d(20),hit=r===20||(r!==1&&r+b>=wac);clog(`${e.nm} ataca a tu lobo: ${r+b} contra CA ${wac} → ${hit?'impacto':'fallo'}.`);if(hit){const x=dice(e.dmg).t;g.comp-=x;clog(`Tu lobo recibe ${x} de daño.${g.comp<=0?' Cae malherido y deja de luchar.':''}`)}return}
  const b=e.atk-(e.st.shk?2:0)-(e.st.enm?2:0),r=d(20),t=r+b,hit=r===20||(r!==1&&t>=C.ac);
  clog(`${e.nm} te ataca: d20 (${r}) ${sg(b)} = ${t} contra tu CA ${C.ac} → ${hit?'impacto':'fallo'}.`);if(!hit)return;
  let crit=false;if(r>=e.cr){const r2=d(20);crit=r2===20||(r2!==1&&r2+b>=C.ac);if(crit)clog('¡Golpe crítico!')}
  let x=0;for(let k=0;k<(crit?e.x:1);k++)x+=dice(e.dmg).t;x=Math.max(1,x);hurtP(x);clog(`Recibes ${x} de daño.`);
  if(e.trip&&g.hp>0){const R=RACES[c.race];const a=d(20)+1,dd=d(20)+Math.max(C.m.fue,C.m.des)+(c.race==='enano'?4:0)-(R.size==='P'?4:0);if(a>dd){g.cb.prone=1;clog(`El lobo te derriba (${a} contra ${dd}): −4 a la CA hasta tu turno.`)}else clog(`Intenta derribarte, pero aguantas (${a} contra ${dd}).`)}}
 function morvan(e){const g=S.g,cm=g.cmb,c=S.c,C=calc(c,g),R=RACES[c.race];
+ if(cm.ms===0&&c.cls==='pala'&&LV(c)>=3){cm.ms=1;clog('Morvan te señala y lanza Causar miedo, pero tu aura de valor te hace inmune al miedo.');return true}
  if(cm.ms===0){cm.ms=1;const b=C.vo+(R.saveSp||0)+(R.fear||0),r=d(20),t=r+b,ok=r===20||(r!==1&&t>=12);clog(`Morvan te señala y lanza Causar miedo. Voluntad: d20 (${r}) ${sg(b)} = ${t} contra CD 12 → ${ok?'salvas':'fallas'}.`);
   if(ok){g.shk=Math.max(g.shk,1);clog('Un escalofrío te recorre: quedas sacudido 1 ronda (−2).')}else{const h=S.c.hero!==false;if(!h)g.lost=true;g.shk=Math.max(g.shk,1+d(4));clog(h?`El pánico te atenaza: quedas sacudido ${g.shk} rondas (−2).`:`El pánico te atenaza: pierdes tu próximo turno y quedas sacudido ${g.shk} rondas.`)}return true}
  if(cm.ms===1){cm.ms=2;const x=dice('2d4').t,b=C.re+(R.saveSp||0),r=d(20),t=r+b,ok=r===20||(r!==1&&t>=12);const ev=ok&&['pica','monk'].includes(c.cls)&&LV(c)>=2;const dm=ev?0:ok?Math.floor(x/2):x;clog(`Morvan lanza Manos ardientes (${x}). Reflejos: d20 (${r}) ${sg(b)} = ${t} contra CD 12 → ${ev?'evasión: esquivas las llamas':ok?'mitad':'daño completo'}.`);hurtP(dm);clog(`Recibes ${dm} de daño de fuego.`);return true}
@@ -132,20 +134,21 @@ function rCombat(){const g=S.g,cm=g.cmb,c=S.c,C=calc(c,g),e=tgtE(),K=CL[c.cls];c
  const foes=cm.en.map(x=>`<button class="foe" data-a="tgt" data-v="${x.id}" aria-pressed="${e&&e.id===x.id}" ${x.hp>0&&!x.st.fled?'':'disabled'}><svg viewBox="0 0 64 64" aria-hidden="true">${FOE_SVG[x.k]}</svg><b>${esc(x.nm)}</b><div class="hpbar"><i style="width:${Math.max(0,x.hp/x.max*100)}%"></i></div><small>${st(x)||(cm.flat?'desprevenido':'&nbsp;')}</small></button>`).join('');
  const tags=[g.cb.rage&&`Furia (${g.cb.rageR})`,g.fat&&'Fatigado',g.shk>0&&`Sacudido (${g.shk})`,g.cb.prone&&'Derribado',g.cb.valor&&'Inspirado',g.cb.bend&&'Bendecido',g.cb.favor&&'Favor divino',g.cb.escudo&&'Escudo',g.mage&&'Armadura de mago',g.cb.escFe&&'Escudo de la fe',g.cb.resist&&'Resistencia',g.cb.llama&&'Llama en la mano',g.comp>0&&`Lobo ${g.comp} PG`].filter(Boolean);
  let acts='';
- if(cm.menu==='sp'){const sl=C.slots;acts=knownSpells(c).filter(id=>!['luz','detMag'].includes(id)).map(id=>{const s=SP[id],ok=canCast(id)&&!(id==='infligir'&&e&&e.und);return`<button class="act t" data-a="cast" data-v="${id}" ${ok?'':'disabled'}>${s.n}<small>Nivel ${s.lv} · ${s.t}</small></button>`}).join('');
+ if(cm.menu==='sp'){const sl=C.slots;acts=knownSpells(c).filter(id=>!['luz','detMag'].includes(id)).map(id=>{const s=SP[id],ok=canCast(id)&&!(id==='infligir'&&e&&e.und),sl2=ok?slotFor(id):s.lv;return`<button class="act t" data-a="cast" data-v="${id}" ${ok?'':'disabled'}>${s.n}<small>Nivel ${s.lv}${sl2>s.lv?` (usa un espacio de nivel ${sl2})`:''} · ${s.t}</small></button>`}).join('');
   if(c.cls==='cler'&&e&&e.und)acts+=`<button class="act t" data-a="castU" ${canCast('curarLev')?'':'disabled'}>Curar heridas leves contra ${esc(e.nm)}<small>Toque: 1d8+${cureCL()} de energía positiva</small></button>`;
   acts+=`<button class="act s" data-a="menu" data-v="">Volver</button>`;}
  else{const L=[];
   L.push(`<button class="act" data-a="mel">Atacar con ${esc(C.mw.n)}<small>${sg(C.ma-(cm.pa&&C.paOk?1:0))} · ${C.mw.die}${C.mw.st?sg(C.mw.st):''}</small></button>`);
   if(C.rw)L.push(`<button class="act" data-a="ran">Disparar ${esc(C.rw.n)}<small>${sg(C.ra)} · ${C.rw.die}${C.rw.st?sg(C.rw.st):''}</small></button>`);
-  if(c.cls==='expl'&&LV(c)>=2&&C.rw)L.push(`<button class="act" data-a="rap">Disparo rápido<small>Dos disparos a ${sg(C.ra-2)}</small></button>`);
-  if(c.cls==='monk')L.push(`<button class="act" data-a="flu">Ráfaga de golpes<small>Dos ataques a ${sg(C.ma-2)}</small></button>`,`<button class="act" data-a="stun" ${g.uses.stun>0?'':'disabled'}>Golpe aturdidor<small>${g.uses.stun}/día · Fortaleza CD ${10+Math.floor(LV(c)/2)+Math.max(0,C.m.sab)}</small></button>`);
+  if((c.cls==='expl'&&LV(c)>=2||C.has('rapido'))&&C.rw)L.push(`<button class="act" data-a="rap">Disparo rápido<small>Dos disparos a ${sg(C.ra-2)}</small></button>`);
+  if(c.cls==='monk')L.push(`<button class="act" data-a="flu">Ráfaga de golpes<small>Dos ataques a ${sg(C.ma+flurryPen(c))}</small></button>`,`<button class="act" data-a="stun" ${g.uses.stun>0?'':'disabled'}>Golpe aturdidor<small>${g.uses.stun}/día · Fortaleza CD ${10+Math.floor(LV(c)/2)+Math.max(0,C.m.sab)}</small></button>`);
   if(c.cls==='pala')L.push(`<button class="act" data-a="smite" ${g.uses.smite>0?'':'disabled'}>Castigar el mal<small>${g.uses.smite}/día · +${Math.max(0,C.m.car)} ataque, +${LV(c)} daño</small></button>`);
   if(c.cls==='pala'&&LV(c)>=2)L.push(`<button class="act t" data-a="loh" ${g.uses.loh>0&&g.hp<maxHp()?'':'disabled'}>Imposición de manos<small>${g.uses.loh} PG disponibles hoy</small></button>`);
   if(c.domain==='destruccion')L.push(`<button class="act" data-a="ds" ${g.uses.dsmite>0?'':'disabled'}>Golpe destructor<small>${g.uses.dsmite}/día · +4 ataque, +${LV(c)} daño</small></button>`);
   if(g.cb.llama)L.push(`<button class="act t" data-a="flame">Arrojar la llama<small>Toque a distancia · 1d6+${Math.min(5,LV(c))}</small></button>`);
-  if(C.slots)L.push(`<button class="act t" data-a="menu" data-v="sp">Lanzar un conjuro<small>${c.hero!==false?'nivel 0 a voluntad':Math.max(0,C.slots.s0-g.used[0])+' de nivel 0'} · ${Math.max(0,C.slots.s1-g.used[1])+Math.max(0,C.slots.sd-g.used.d)} de nivel 1</small></button>`);
-  if(c.cls==='cler')L.push(`<button class="act t" data-a="turn" ${g.uses.turn>0&&und?'':'disabled'}>Expulsar muertos vivientes<small>${g.uses.turn} usos${g.uses.gturn?' · expulsión mayor lista':''}</small></button>`);
+  if(C.slots){const sl=C.slots,u=g.used,p=[];if(slotLvs(sl).includes(0))p.push(c.hero!==false?'nivel 0 a voluntad':Math.max(0,sl.s0-u[0])+' de nivel 0');p.push(`${Math.max(0,sl.s1-u[1])+Math.max(0,sl.sd-u.d)} de nivel 1`);for(const l of [2,3])if(sl['s'+l]!=null)p.push(`${Math.max(0,sl['s'+l]-(u[l]||0))} de nivel ${l}`);
+   L.push(`<button class="act t" data-a="menu" data-v="sp">Lanzar un conjuro<small>${p.join(' · ')}</small></button>`)}
+  if(turnLv(c))L.push(`<button class="act t" data-a="turn" ${g.uses.turn>0&&und?'':'disabled'}>Expulsar muertos vivientes<small>${g.uses.turn} usos${g.uses.gturn?' · expulsión mayor lista':''}</small></button>`);
   if(c.cls==='bard'){const ok=C.sk.itp.rk>=3;L.push(`<button class="act t" data-a="music" ${g.uses.music>0&&ok&&!g.cb.valor?'':'disabled'}>Inspirar valor<small>${ok?g.uses.music+'/día · +1 ataque y daño':'Requiere 3 rangos en Interpretar'}</small></button>`)}
   if(c.cls==='barb'&&!g.cb.rage)L.push(`<button class="act" data-a="rage" ${g.uses.rage>0&&!g.fat?'':'disabled'}>Entrar en furia<small>Acción gratuita · ${g.uses.rage}/día</small></button>`);
   L.push(`<button class="act s" data-a="feint">Fintar<small>Engañar ${sg(C.sk.eng.tot)}${c.cls==='pica'?' · abre un ataque furtivo':''}</small></button>`);
