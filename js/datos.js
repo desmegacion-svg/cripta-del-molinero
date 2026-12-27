@@ -73,36 +73,93 @@ especial:{n:'Especialización con un arma',t:'+2 al daño con tu arma cuerpo a c
 const AUTOFT={sinArmasMej:'Golpe sin armas mejorado',aturdidor:'Golpe aturdidor'};
 
 const SP={
-rayo:{n:'Rayo de escarcha',lv:0,cl:['mago','hech'],t:'Ataque de toque a distancia: 1d3 de frío.'},
-acido:{n:'Salpicadura de ácido',lv:0,cl:['mago','hech'],t:'Ataque de toque a distancia: 1d3 de ácido.'},
-aturdir:{n:'Aturdir',lv:0,cl:['mago','hech','bard'],t:'Un humanoide de 4 DG o menos pierde su siguiente acción (Voluntad niega).'},
+rayo:{n:'Rayo de escarcha',lv:0,cl:['mago','hech'],of:1,t:'Ataque de toque a distancia: 1d3 de frío.'},
+acido:{n:'Salpicadura de ácido',lv:0,cl:['mago','hech'],of:1,t:'Ataque de toque a distancia: 1d3 de ácido.'},
+aturdir:{n:'Aturdir',lv:0,cl:['mago','hech','bard'],of:1,t:'Un humanoide de 4 DG o menos pierde su siguiente acción (Voluntad niega).'},
 resist:{n:'Resistencia',lv:0,cl:['mago','hech','bard','cler','drui'],t:'+1 a tus salvaciones durante el combate.'},
 luz:{n:'Luz',lv:0,cl:['mago','hech','bard','cler','drui'],t:'Un objeto brilla como una antorcha.'},
 detMag:{n:'Detectar magia',lv:0,cl:['mago','hech','bard','cler','drui'],t:'Percibes auras mágicas cercanas.'},
 curarMen:{n:'Curar heridas menores',lv:0,cl:['cler','drui'],t:'Cura 1 PG.'},
 virtud:{n:'Virtud',lv:0,cl:['cler','drui'],t:'Ganas 1 PG temporal.'},
 orient:{n:'Orientación divina',lv:0,cl:['cler','drui'],t:'+1 a tu siguiente tirada de ataque.'},
-proy:{n:'Proyectil mágico',lv:1,cl:['mago','hech'],t:'Impacta siempre: 1d4+1 de fuerza.'},
-dormir:{n:'Dormir',lv:1,cl:['mago','hech','bard'],t:'Duerme hasta 4 DG de criaturas vivas (Voluntad niega). Una criatura dormida puede ser rematada.'},
-manos:{n:'Manos ardientes',lv:1,cl:['mago','hech'],t:'Cono de fuego contra todos los enemigos: 1d4 (Reflejos mitad).'},
+proy:{n:'Proyectil mágico',lv:1,cl:['mago','hech'],of:1,t:'Impacta siempre: 1d4+1 de fuerza.'},
+dormir:{n:'Dormir',lv:1,cl:['mago','hech','bard'],of:1,t:'Duerme hasta 4 DG de criaturas vivas (Voluntad niega). Una criatura dormida puede ser rematada.'},
+manos:{n:'Manos ardientes',lv:1,cl:['mago','hech'],of:1,t:'Cono de fuego contra todos los enemigos: 1d4 (Reflejos mitad).'},
 armMago:{n:'Armadura de mago',lv:1,cl:['mago','hech'],t:'+4 de armadura a la CA hasta tu próximo descanso.'},
 escudo:{n:'Escudo',lv:1,cl:['mago','hech'],t:'+4 de escudo a la CA durante el combate.'},
-miedo:{n:'Causar miedo',lv:1,cl:['mago','hech','cler','bard'],t:'Una criatura viva de 5 DG o menos huye (Voluntad: solo queda sacudida).'},
+miedo:{n:'Causar miedo',lv:1,cl:['mago','hech','cler','bard'],of:1,t:'Una criatura viva de 5 DG o menos huye (Voluntad: solo queda sacudida).'},
 curarLev:{n:'Curar heridas leves',lv:1,cl:['cler','drui','bard','pala'],t:'Cura 1d8+1 PG. Contra un muerto viviente, inflige ese daño (toque; Voluntad mitad).'},
 bendecir:{n:'Bendecir',lv:1,cl:['cler','pala'],t:'+1 al ataque durante el combate.'},
 favor:{n:'Favor divino',lv:1,cl:['cler','pala'],t:'+1 al ataque y al daño durante el combate.'},
 escFe:{n:'Escudo de la fe',lv:1,cl:['cler'],t:'+2 de desvío a la CA durante el combate.'},
 llama:{n:'Producir llama',lv:1,cl:['drui'],t:'Llamas en tu mano: después puedes arrojarlas cada ronda (toque a distancia, 1d6+1 de fuego).'},
-enmar:{n:'Enmarañar',lv:1,cl:['drui','expl'],t:'Las plantas atrapan a los enemigos (Reflejos niega): −2 al ataque y a la CA.'},
+enmar:{n:'Enmarañar',lv:1,cl:['drui','expl'],of:1,t:'Las plantas atrapan a los enemigos (Reflejos niega): −2 al ataque y a la CA.'},
 colmillo:{n:'Colmillo mágico',lv:1,cl:['drui'],t:'Tu compañero animal gana +1 al ataque y al daño en este combate.'},
 armaMag:{n:'Arma mágica',lv:1,cl:['pala'],t:'+1 al ataque y al daño durante el combate.'},
-infligir:{n:'Infligir heridas leves',lv:1,cl:[],t:'Toque: 1d8+1 de daño (Voluntad mitad). Cura a los muertos vivientes.'}
+infligir:{n:'Infligir heridas leves',lv:1,cl:[],of:1,t:'Toque: 1d8+1 de daño (Voluntad mitad). Cura a los muertos vivientes.'},
+/* Nivel 2 y 3. lvc: nivel distinto para una clase; al: descriptor de alineamiento;
+   auto: nunca se elige (se conoce por clase o dominio); of: va contra un enemigo (rompe la invisibilidad). */
+rayoAbr:{n:'Rayo abrasador',lv:2,cl:['mago','hech'],of:1,t:'Ataque de toque a distancia: 4d6 de fuego.'},
+flecha:{n:'Flecha ácida',lv:2,cl:['mago','hech'],of:1,t:'Ataque de toque a distancia: 2d4 de ácido, y otros 2d4 en la ronda siguiente.'},
+esfera:{n:'Esfera flamígera',lv:2,cl:['mago','hech','drui'],of:1,t:'Una bola de fuego ataca sola cada ronda: 2d6 (Reflejos niega). Dura 1 ronda por nivel.'},
+armaEsp:{n:'Arma espiritual',lv:2,cl:['cler'],of:1,t:'Un arma de fuerza ataca sola cada ronda (ataque base + Sabiduría): 1d8+1. Dura 1 ronda por nivel.'},
+sonido:{n:'Explosión de sonido',lv:2,cl:['cler','bard'],of:1,t:'1d8 a todos los enemigos; los vivos quedan aturdidos 1 ronda (Fortaleza niega).'},
+polvo:{n:'Polvo centelleante',lv:2,cl:['mago','hech','bard'],of:1,t:'Ciega a los enemigos 1 ronda por nivel (Voluntad niega): −2 a la CA, sin Destreza, y fallan la mitad de sus golpes.'},
+inmov:{n:'Inmovilizar persona',lv:2,lvc:{mago:3,hech:3},cl:['cler','bard','mago','hech'],of:1,t:'Paraliza a un humanoide (Voluntad niega; repite la salvación cada ronda). Puedes rematarlo.'},
+estallar:{n:'Estallar',lv:2,cl:['cler','bard','mago','hech'],of:1,t:'Rompe el arma de un enemigo (Voluntad niega): desde entonces pelea sin ella, con 1d3 o 1d4.'},
+calentar:{n:'Calentar metal',lv:2,cl:['drui'],of:1,t:'Quema durante 7 rondas a un enemigo que lleve metal (Voluntad niega): hasta 2d4 por ronda con armadura de metal, 1 o 2 si solo lleva el arma.'},
+imagen:{n:'Imagen múltiple',lv:2,cl:['mago','hech','bard'],t:'1d4+1 copias de ti confunden a los enemigos; cada golpe a una copia la destruye.'},
+borroso:{n:'Contorno borroso',lv:2,cl:['mago','hech','bard'],t:'Los golpes contra ti fallan un 20 % de las veces durante el combate.'},
+invis:{n:'Invisibilidad',lv:2,cl:['mago','hech','bard'],t:'Casi nunca te encuentran hasta que ataques. Ese primer ataque tiene +2 y pilla al enemigo desprevenido.'},
+vidaFalsa:{n:'Vida falsa',lv:2,cl:['mago','hech'],t:'Ganas 1d10 + tu nivel de PG temporales, hasta que los pierdas o descanses.'},
+auxilio:{n:'Auxilio',lv:2,cl:['cler'],t:'+1 al ataque y contra el miedo, y 1d8 + tu nivel de PG temporales, durante el combate.'},
+toro:{n:'Fuerza de toro',lv:2,cl:['cler','drui','mago','hech'],t:'+4 a la Fuerza durante el combate.'},
+gracia:{n:'Gracia felina',lv:2,cl:['drui','bard','mago','hech'],t:'+4 a la Destreza durante el combate (la armadura puede limitar la CA).'},
+oso:{n:'Resistencia de oso',lv:2,cl:['cler','drui','mago','hech'],t:'+4 a la Constitución durante el combate: +2 PG por nivel y +2 a Fortaleza.'},
+robliza:{n:'Piel robliza',lv:2,cl:['drui'],t:'+2 de armadura natural a la CA durante el combate.'},
+heroismo:{n:'Heroísmo',lv:2,lvc:{mago:3,hech:3},cl:['bard','mago','hech'],t:'+2 al ataque, a las salvaciones y a las habilidades durante el combate.'},
+curarMod:{n:'Curar heridas moderadas',lv:2,lvc:{drui:3},cl:['cler','bard','drui'],t:'Cura 2d8 + tu nivel de lanzador.'},
+convM2:{n:'Convocar monstruo II',lv:2,cl:['cler','bard','mago','hech'],t:'Una criatura lucha a tu lado 1 ronda por nivel. Eliges cuál al lanzarlo; llega al final de la ronda.'},
+convA2:{n:'Convocar aliado natural II',lv:2,cl:['drui'],t:'Un animal lucha a tu lado 1 ronda por nivel. Eliges cuál al lanzarlo; llega al final de la ronda.'},
+bola:{n:'Bola de fuego',lv:3,cl:['mago','hech'],of:1,t:'1d6 de fuego por nivel a todos los enemigos (Reflejos mitad).'},
+relamp:{n:'Relámpago',lv:3,cl:['mago','hech'],of:1,t:'1d6 de electricidad por nivel a todos los enemigos (Reflejos mitad).'},
+llamarRel:{n:'Llamar al relámpago',lv:3,cl:['drui'],of:1,t:'Un rayo de 3d6 a un enemigo (Reflejos mitad). Después puedes llamar otro cada ronda, uno por nivel en total.'},
+luzAbr:{n:'Luz abrasadora',lv:3,cl:['cler'],of:1,t:'Ataque de toque a distancia: 1d8 cada dos niveles, o 1d6 por nivel contra muertos vivientes.'},
+infligirGrav:{n:'Infligir heridas graves',lv:3,cl:['cler'],of:1,t:'Toque: 3d8 + tu nivel de daño (Voluntad mitad). Cura a los muertos vivientes.'},
+contagio:{n:'Contagio',lv:3,cl:['cler','drui'],al:'M',of:1,t:'Toque a una criatura viva: pierde 1d6 de Fuerza (Fortaleza niega). Conjuro maligno.'},
+vampiro:{n:'Toque vampírico',lv:3,cl:['mago','hech'],of:1,t:'Toque a una criatura viva: 1d6 cada dos niveles, y ganas esos PG como temporales.'},
+despl:{n:'Desplazamiento',lv:3,cl:['mago','hech'],t:'Los golpes contra ti fallan la mitad de las veces. Dura 1 ronda por nivel.'},
+acelerar:{n:'Acelerar',lv:3,cl:['mago','hech'],t:'Un ataque extra cada vez que atacas con armas, y +1 al ataque, a la CA y a Reflejos. Dura 1 ronda por nivel.'},
+plegaria:{n:'Plegaria',lv:3,cl:['cler'],of:1,t:'+1 a tus ataques, daño, salvaciones y habilidades, y −1 a los de tus enemigos. Dura 1 ronda por nivel.'},
+vest:{n:'Vestidura mágica',lv:3,cl:['cler'],t:'+1 a la CA de tu armadura hasta tu próximo descanso.'},
+curarGrav:{n:'Curar heridas graves',lv:3,cl:['cler'],t:'Cura 3d8 + tu nivel de lanzador.'},
+convM3:{n:'Convocar monstruo III',lv:3,cl:['cler','mago','hech'],t:'Una criatura más fuerte lucha a tu lado 1 ronda por nivel. Eliges cuál al lanzarlo; llega al final de la ronda.'},
+convA3:{n:'Convocar aliado natural III',lv:3,cl:['drui'],t:'Un animal más fuerte lucha a tu lado 1 ronda por nivel. Eliges cuál al lanzarlo; llega al final de la ronda.'}
+};
+/* Nivel de un conjuro para una clase (Inmovilizar persona es 2 para el clérigo y 3 para el mago). */
+const spLv=(id,cls)=>{const s=SP[id];return s.lvc&&s.lvc[cls]||s.lv};
+/* Criaturas que se pueden convocar (SRD 3.5). in: conjuros; al: alineamiento del conjuro al convocarla;
+   at: ataques completos [bono, daño, tipo, fuego extra]. Sin aptitudes especiales (derribo, veneno, aliento…). */
+const SUM={
+perroCel:{n:'Perro de monta celestial',in:['convM2'],al:'B',hp:13,ac:16,at:[[3,'1d6+3','p']]},
+loboInf:{n:'Lobo infernal',in:['convM2'],al:'LM',hp:13,ac:14,at:[[3,'1d6+1','p']]},
+aranaInf:{n:'Araña monstruosa infernal',in:['convM2'],al:'CM',hp:11,ac:14,at:[[4,'1d6','p']]},
+osoCel:{n:'Oso negro celestial',in:['convM3'],al:'LB',hp:19,ac:13,at:[[6,'1d4+4','c'],[6,'1d4+4','c'],[1,'1d6+2','p']]},
+hipoCel:{n:'Hipogrifo celestial',in:['convM3'],al:'CB',hp:25,ac:15,at:[[6,'1d4+4','c'],[6,'1d4+4','c'],[1,'1d8+2','p']]},
+tierra:{n:'Elemental de tierra pequeño',in:['convM3','convA2'],al:'',hp:11,ac:17,at:[[5,'1d6+4','b']]},
+can:{n:'Can del infierno',in:['convM3'],al:'LM',hp:22,ac:16,at:[[5,'1d8+1','p','1d6']]},
+jabaliInf:{n:'Jabalí infernal',in:['convM3'],al:'M',hp:25,ac:16,at:[[4,'1d8+3','p']]},
+osoNegro:{n:'Oso negro',in:['convA2'],al:'',hp:19,ac:13,at:[[6,'1d4+4','c'],[6,'1d4+4','c'],[1,'1d6+2','p']]},
+cocodrilo:{n:'Cocodrilo',in:['convA2'],al:'',hp:22,ac:15,at:[[6,'1d12+6','b']]},
+loboTer:{n:'Lobo terrible',in:['convA3'],al:'',hp:45,ac:14,at:[[11,'1d8+10','p']]},
+leon:{n:'León',in:['convA3'],al:'',hp:32,ac:15,at:[[7,'1d4+5','c'],[7,'1d4+5','c'],[2,'1d8+2','p']]},
+simio:{n:'Simio',in:['convA3'],al:'',hp:29,ac:14,at:[[7,'1d6+5','c'],[7,'1d6+5','c'],[2,'1d6+2','p']]}
 };
 const DOM={
-curacion:{n:'Curación',sp:'curarLev',t:'Tus curaciones suman +1 nivel de lanzador.'},
-guerra:{n:'Guerra',sp:'armaMag',t:'Soltura con un arma gratuita (+1 al ataque).'},
-destruccion:{n:'Destrucción',sp:'infligir',t:'Golpe destructor 1/día: +4 al ataque y +1 al daño.'},
-sol:{n:'Sol',sp:'manos',t:'Expulsión mayor 1/día: los muertos vivientes que expulses quedan destruidos.'}
+curacion:{n:'Curación',sp:'curarLev',s2:'curarMod',s3:'curarGrav',t:'Tus curaciones suman +1 nivel de lanzador.'},
+guerra:{n:'Guerra',sp:'armaMag',s2:'armaEsp',s3:'vest',t:'Soltura con un arma gratuita (+1 al ataque).'},
+destruccion:{n:'Destrucción',sp:'infligir',s2:'estallar',s3:'contagio',t:'Golpe destructor 1/día: +4 al ataque y +1 al daño.'},
+sol:{n:'Sol',sp:'manos',s2:'calentar',s3:'luzAbr',t:'Expulsión mayor 1/día: los muertos vivientes que expulses quedan destruidos.'}
 };
 const FAV=[['animal','Animales'],['goblinoide','Humanoides (goblinoides)'],['muerto','Muertos vivientes'],['humano','Humanoides (humanos)']];
 const FAM={'':'Sin familiar',sapo:'Sapo (+3 PG)',gato:'Gato (+3 Moverse sigilosamente)',buho:'Búho (+3 Avistar)',murcielago:'Murciélago (+3 Escuchar)',rata:'Rata (+2 Fortaleza)',comadreja:'Comadreja (+2 Reflejos)',serpiente:'Serpiente (+3 Engañar)',lagarto:'Lagarto (+3 Trepar)'};
@@ -124,6 +181,9 @@ gnoll:{n:'Gnoll',hd:2,hp:11,ac:15,tac:10,ff:15,atk:3,dmg:'1d8+2',cr:20,x:3,f:4,r
 arana:{n:'Araña monstruosa',hd:2,hp:11,ac:14,tac:13,ff:11,atk:4,dmg:'1d6',cr:20,x:2,f:4,r:4,v:1,xp:300,type:'sabandija',evil:false,init:3,fb:0,fpen:-8},
 osgo:{n:'Osgo',hd:3,hp:16,ac:17,tac:11,ff:16,atk:5,dmg:'1d8+2',cr:20,x:2,f:2,r:4,v:1,xp:600,type:'goblinoide',evil:true,init:1,hum:1,fb:1,fpen:0}
 };
+/* Equipo de los enemigos que Estallar y Calentar metal pueden afectar. Fuera de EN para no cambiar las
+   partidas guardadas. arma: lleva un arma que se puede romper; metal: 2 con armadura de metal, 1 solo el arma. */
+const GEAR={goblin:{arma:1,metal:1},esq:{arma:1,metal:1},kobold:{arma:1,metal:1},orco:{arma:1,metal:1},hobgoblin:{arma:1,metal:1},bandido:{arma:1,metal:2},gnoll:{arma:1,metal:2},osgo:{arma:1,metal:1},morvan:{arma:1}};
 const FOE_SVG={
 lobo:'<path d="M12 16l10 14h20l10-14 4 22-8 16-8 6H22l-8-6-8-16z" fill="#4a4250"/><path d="M24 44q8 6 16 0l-3 10h-10z" fill="#6b6170"/><circle cx="25" cy="35" r="3" fill="#2fa696"/><circle cx="39" cy="35" r="3" fill="#2fa696"/><path d="M29 48h6l-3 4z" fill="#16121a"/>',
 goblin:'<path d="M6 22l17 9M58 22l-17 9" stroke="#8a7a3a" stroke-width="8" stroke-linecap="round"/><ellipse cx="32" cy="36" rx="16" ry="18" fill="#8a7a3a"/><circle cx="26" cy="32" r="3" fill="#e2b93b"/><circle cx="38" cy="32" r="3" fill="#e2b93b"/><path d="M23 44q9 7 18 0" stroke="#2a1d22" stroke-width="2" fill="none"/><path d="M27 45l2 3 2-3M33 45l2 3 2-3" fill="#fff"/>',

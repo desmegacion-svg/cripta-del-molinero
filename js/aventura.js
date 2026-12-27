@@ -9,10 +9,10 @@ function clog(t){S.g.cmb.lg.push(t);glog(t)}
 function setDie(r,txt){qDie(20,r);S.g.last=r;S.g.lastTxt=txt||'';S.g.spin=(S.g.spin||0)+1}
 function snap(){const g=S.g;const o={...g};delete o.ck;delete o.log;delete o.res;return JSON.parse(JSON.stringify(o))}
 function go(n){const g=S.g;g.node=n;g.res=null;g.dm=null;if(N[n].enter)N[n].enter();g.ck=snap();render(true)}
-function maxHp(){const C=calc(S.c,S.g);return C.hpMax+(S.g.cmb&&S.g.cb.rage?rageHp(S.c):0)}
+function maxHp(){const C=calc(S.c,S.g);return C.hpMax+(S.g.cmb&&S.g.cb.rage?rageHp(S.c):0)+osoHp(S.c,S.g)}
 function heal(x){const g=S.g;const b=g.hp;g.hp=Math.min(maxHp(),g.hp+x);return g.hp-b}
 function hurtP(n){const g=S.g;const a=Math.min(g.thp,n);g.thp-=a;g.hp-=n-a}
-function rest(){const g=S.g,c=S.c,m=calc(c).m;g.used={0:0,1:0,d:0};g.uses=dailyUses(c,m);g.fat=0;g.mage=false;g.thp=0;heal(LV(c))}
+function rest(){const g=S.g,c=S.c,m=calc(c).m;g.used={0:0,1:0,d:0};g.uses=dailyUses(c,m);g.fat=0;g.mage=false;delete g.vest;g.thp=0;heal(LV(c))}
 function secondWind(){const g=S.g;if(g.hp<=0&&g.sw){g.sw=0;g.hp=Math.ceil(calc(S.c,g).hpMax/2);const t=`Segundo aliento: te niegas a caer y te levantas con ${g.hp} PG.`;if(g.cmb)clog(t);else glog(t);if(g.res)g.res.txt+=` <b>${t}</b>`;return true}return false}
 function checkOver(){const g=S.g;if(g.hp<=0&&!g.over&&!secondWind()){g.over={dead:g.hp<=-10}}}
 

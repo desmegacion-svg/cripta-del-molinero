@@ -29,6 +29,7 @@ la animación, desde el panel de dados.
 | `js/creacion.js` | La creación del personaje: los ocho pasos, la validación, la vista previa y la hoja de personaje |
 | `js/aventura.js` | El estado de la partida, las opciones y pruebas de cada escena, las escenas de la aventura (`N`) y los combates de cada escena (`FIGHTS`) |
 | `js/combate.js` | El combate por turnos: iniciativa, ataques, conjuros, acciones especiales, turno de los enemigos, Morvan y la pantalla de combate |
+| `js/conjuros.js` | Los conjuros de nivel 2 y 3: efectos en combate, criaturas convocadas (`SUM`, en `datos.js`), conjuros que se conocen por clase o dominio y la elección de conjuros pendientes |
 | `js/nivel.js` | La subida de nivel (pantalla de subida para cualquier nivel hasta el 5) |
 | `js/dados3d.js` | El modo de dados (3D, simple o apagado) y el módulo `D3` de dados 3D con física |
 | `js/dm.js` | El DM con IA: cuadro de texto libre en cada escena; Claude narra y da voz a los PNJ, y el juego tira los dados y limita lo que puede cambiar (salidas, PX y daño). Solo aparece dentro de Claude |
@@ -52,6 +53,10 @@ mismas variables globales. Por eso **el orden de carga en `index.html` importa**
   `--original <archivo.html>` compara pantalla a pantalla con otra versión del juego,
   con el mismo azar. También sube a cuatro personajes de nivel 1 a 5 desde la
   pantalla de subida, con un combate en cada nivel.
+
+- **`pruebas/conjuros.js`** (opcional, igual que el anterior): comprueba con dados fijados
+  los conjuros de nivel 2 y 3, los espacios de dominio y las partidas guardadas de antes,
+  y juega combates al azar en los que se lanzan todos.
 
 Si cambias una regla a propósito, los resultados esperados dejarán de coincidir:
 revisa las diferencias y regenera `pruebas/esperado.js` con
