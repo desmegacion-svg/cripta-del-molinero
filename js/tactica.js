@@ -76,18 +76,19 @@ function eMod(e,k,ranged){const cm=S.g.cmb,t=cm.pos[k],o={b:0,ac:0};
 
 /* ---------- ataques de oportunidad ---------- */
 /* ¿Puede e atacarte si bajas la guardia en la casilla c? Uno por asalto. */
-const eThreat=(e,c)=>{const cm=S.g.cmb;return e.hp>0&&!e.st.fled&&foeOk(e)&&!(e.st.blind>0)&&!cm.flat&&!S.g.cb.invis&&e.st.ao!==cm.rnd&&mAdj(e.p,c)&&!sight(cm.map,e.p,c,[],true).cov};
+const eThreat=(e,c)=>{const cm=S.g.cmb;return e.hp>0&&!e.st.fled&&foeOk(e)&&!(e.st.blind>0)&&!cm.flat&&!S.g.cb.invis&&e.st.ao!==cm.rnd&&eRch(e,c)&&!sight(cm.map,e.p,c,[],true).cov};
 const threats=(c=pPos())=>active().filter(e=>eThreat(e,c));
 function aoo(e){e.st.ao=S.g.cmb.rnd;const o=eMod(e,'p');clog(`Bajas la guardia ante ${e.nm}: ataque de oportunidad.`);eAttack(e,{tg:'p',b:o.b,ac:o.ac})}
-/* Los que provocarías al hacer algo que baja la guardia sin moverte. Devuelve false si caes. */
-function provoke(){for(const e of threats())if(S.g.hp>0)aoo(e);return S.g.hp>0||secondWind()}
-const pCanAoo=c=>{const cm=S.g.cmb;return cm.pr&&!S.g.lost&&cm.ao<1&&S.g.hp>0&&mAdj(pPos(),c)&&!sight(cm.map,pPos(),c,[],true).cov};
+/* Los que provocarías al hacer algo que baja la guardia sin moverte. Devuelve false si caes o te paralizan. */
+function provoke(){for(const e of threats())if(S.g.hp>0&&!parNow())aoo(e);return(S.g.hp>0||secondWind())&&!parNow()}
+const pCanAoo=c=>{const cm=S.g.cmb;return cm.pr&&!S.g.lost&&!parNow()&&cm.ao<1&&S.g.hp>0&&mAdj(pPos(),c)&&!sight(cm.map,pPos(),c,[],true).cov};
 function pAoo(e){const cm=S.g.cmb;cm.ao++;attack(e,'m',{lab:'Ataque de oportunidad',aoo:1})}
 /* Quién te atacaría si recorres path. skip: no cuenta la salida (retirada). */
 function provokers(path,skip){const l=[];path.slice(0,-1).forEach((c,i)=>{if(i||!skip)for(const e of threats(c))if(!l.includes(e))l.push(e)});return l}
 
 /* ---------- tu movimiento ---------- */
 function walkP(path,o={}){const g=S.g,cm=g.cmb;for(let i=1;i<path.length;i++){if(!o.safe&&(i>1||!o.skip))for(const e of threats(path[i-1])){aoo(e);if(g.hp<=0&&!secondWind())return false;
+   if(parNow()){if(mine().some(k=>k!=='p'&&samePos(cm.pos[k],cm.pos.p)))cm.pos.p=freeNear(cm.pos.p,e.p).slice();return false}
    /* si te derriban, te quedas ahí (salvo que compartas casilla con un aliado) */
    if(g.cb.prone&&!mine().some(k=>k!=='p'&&samePos(cm.pos[k],cm.pos.p))){clog('Derribado: tu movimiento termina aquí.');return true}}
   cm.pos.p=path[i].slice()}
@@ -111,6 +112,7 @@ function movOpts(x,y,R){const cm=S.g.cmb,t=cm.t,sp=pSpd(),l=[];if(t.mv||!sp)retu
 function doMove(k){const g=S.g,cm=g.cmb,t=cm.t,o=cm.sel&&movOpts(...cm.sel).find(x=>x.k===k);if(!o){render();return}cm.sel=null;let safe=k==='paso';
  if(k==='pirueta'){const C=calc(S.c,g),r=d(20),b=C.sk.pir.tot,ok=r+b>=15,line=`Piruetas: d20 (${r}) ${sg(b)} = ${r+b} contra CD 15 → ${ok?'éxito':'fallo'}`;setDie(r,line);clog(line);safe=ok}
  const up=walkP(o.path,{safe,skip:k==='retirada'});t.mv=k==='paso'?1:2;if(k==='doble'||k==='retirada')t.ac=1;
+ if(g.hp>0&&parNow()){t.ac=1;afterP();return}
  if(!up||g.hp<=0||checkEnd()){checkEnd();render();return}
  clog(k==='paso'?'Das un paso de 1,5 m.':k==='retirada'?'Te retiras sin dar la espalda.':`Te mueves ${mts(reach(cm.map,o.path[0],99,()=>0).cost(...o.path[o.path.length-1]))}.`);
  if(t.ac||cm.sur&&k!=='paso')afterP();else render()}
@@ -150,6 +152,7 @@ function preAct(a,v){const g=S.g,cm=g.cmb,t=cm.t,e=tgtE();if(t.ac)return'no';cm.
  const go=touch=>{const p=melPlan(e);if(p.k==='aqui')return'';if(p.k==='no'||touch&&p.k!=='ir')return'no';
   if(p.k==='carga')return doCharge(p,e)?'':'fin';const st=isStep(p.path);const up=walkP(p.path,{safe:st});t.mv=st?1:2;if(!up||g.hp<=0)return'fin';if(p.k==='avanza'){clog(`Avanzas hacia ${e.nm}.`);return'fin'}return mAdj(pPos(),e.p)?'':'fin'};
  if(MELEE.includes(a))return go();
+ if(a==='quemar'){const q=cm.en[+v],p=quemaPlan(q);if(!p)return'no';if(!p.ya){const st=isStep(p.path);t.mv=st?1:2;if(!walkP(p.path,{safe:st})||g.hp<=0)return'fin'}return provoke()?'':'fin'}
  if(a==='carga'){const c=!t.mv&&chargeOf(pPos(),e.p,pSpd()*(cm.sur?1:2),'p');if(!c)return'no';return doCharge(c,e)?'':'fin'}
  if(a==='flu')return t.mv<2&&!cm.sur&&mAdj(pPos(),e.p)?'':'no';
  if(a==='feint')return mAdj(pPos(),e.p)?'':'no';
@@ -162,7 +165,7 @@ function preAct(a,v){const g=S.g,cm=g.cmb,t=cm.t,e=tgtE();if(t.ac)return'no';cm.
 const isFull=a=>['flu','rap','carga'].includes(a)||S.g.cb.carga||S.g.cb.prisa>0&&['mel','ran'].includes(a)&&S.g.cmb.t.mv<2;
 /* Después de tu acción: si aún puedes moverte, el turno sigue. */
 function afterAct(full){const g=S.g,cm=g.cmb,t=cm.t;t.ac=1;cm.aim=null;if(checkEnd()){render();return}
- if(t.mv||full||cm.sur||S.c.auto||!pSpd()||!reach(cm.map,pPos(),pSpd(),occFor('p')).cells().length)afterP();else render()}
+ if(parNow()||t.mv||full||cm.sur||S.c.auto||!pSpd()||!reach(cm.map,pPos(),pSpd(),occFor('p')).cells().length)afterP();else render()}
 
 /* ---------- áreas ---------- */
 /* Casillas que alcanza un conjuro de área apuntado a c. */
@@ -206,27 +209,30 @@ function placeInv(){const cm=cmT();if(!cm)return;const m=cm.map,e=tgtE(),mx=cell
 /* ---------- turno de un enemigo ---------- */
 function walkE(e,path){for(let i=1;i<path.length;i++){if(pCanAoo(path[i-1])&&!(path.length===2&&!T(S.g.cmb.map,...path[1]).slow)&&!(e.st.sleep)){clog(`${e.nm} se mueve por delante de ti y baja la guardia.`);pAoo(e);if(!(e.hp>0)||S.g.hp<=0)return false}
   e.p=path[i].slice()}return true}
-function eHit(e,k,o={}){const x=eMod(e,k,o.r);if(o.ch)x.b+=2;let a=e;if(o.r){const r=tac(e).r;a={...e,atk:r.atk,dmg:r.dmg,cr:r.cr,x:r.x,trip:0};e.am--}
+function eHit(e,k,o={}){const x=eMod(e,k,o.r);if(o.ch)x.b+=2;let a=e;if(o.ch&&!o.at)o.at=tac(e).emb;if(o.at){const [,aj,dmg]=o.at;a={...e,atk:e.atk+aj,...(dmg?{dmg,cr:20,x:2}:{})}}if(o.r){const r=tac(e).r;a={...e,atk:r.atk,dmg:r.dmg,cr:r.cr,x:r.x,trip:0};e.am--}
  const how=[o.r&&`te apunta con ${r0(e)}`,x.flk&&'te flanquea (+2)',x.ac&&'tienes cobertura (+4 CA)'].filter(Boolean);if(k==='p'&&how.length&&!S.g.cb.invis)clog(`${e.nm}: ${how.join('; ')}.`);
- eAttack(a,{tg:k,b:x.b,ac:x.ac})}
+ return eAttack(a,{tg:k,b:x.b,ac:x.ac,con:o.at&&o.at[0],src:e})}
 const r0=e=>tac(e).r.n;
 /* Va hacia t sin gastar más de max; prefiere no pasar por delante de ti si piensa. */
 function eToward(e,t,max){const m=S.g.cmb.map,f=reach(m,t,Infinity),R=reach(m,e.p,max,occFor('e')),c=R.cells().sort((a,b)=>f.cost(...a)-f.cost(...b))[0];if(c&&f.cost(...c)<f.cost(...e.p)){const ok=walkE(e,R.path(...c));if(ok)clog(`${e.nm} avanza.`)}else clog(`${e.nm} busca un hueco para llegar hasta ti.`)}
 function eTurn(e){const g=S.g,cm=g.cmb,m=cm.map,K=tac(e),hid=!!g.cb.invis,v=e.st.enm?(e.st.enm===2?Math.floor(K.v/2):0):e.st.lento?Math.floor(K.v/2):K.v;
  let ks=mine();if(hid)ks=ks.filter(k=>k!=='p');if(!ks.length){if(d(4)>1||!mAdj(e.p,pPos())){clog(`${e.nm} te busca, pero no te encuentra.`);return}eHit(e,'p');return}
  if(e.k==='morvan'&&cm.ms<2&&!hid&&morvanT(e,v))return;
- const P=k=>cm.pos[k],near=ks.filter(k=>mAdj(e.p,P(k)));
+ const P=k=>cm.pos[k],near=ks.filter(k=>eRch(e,P(k)));
+ for(const k of ks)if(aliento(e,k))return;
  /* ya está junto a alguien: ataca, con un paso para flanquear si le conviene */
  if(near.length){const k=near.includes('p')&&(near.length===1||d(3)>1)?'p':near[near.length-1];
   if(!K.torpe&&v>1&&!(k==='p'&&noFlank())&&!flankE(e.p,P(k),e)){const R=reach(m,e.p,1,occFor('e')),c=R.cells().find(c=>!T(m,...c).slow&&mAdj(c,P(k))&&flankE(c,P(k),e));if(c){e.p=c;clog(`${e.nm} da un paso para flanquear a ${KN[k]}.`)}}
-  eHit(e,k);return}
+  eFull(e,k);return}
  const order=ks.slice().sort((a,b)=>mdist(e.p,P(a))-mdist(e.p,P(b))),shoot=order.find(k=>K.r&&e.am>0&&los(e.p,P(k)));
  if(K.lejos&&shoot){eHit(e,shoot,{r:1});return}
+ const charge=()=>{if(v)for(const k of order){const c=chargeOf(e.p,P(k),v*(e.st.enm||e.st.lento?1:2),'e');if(c){clog(`${e.nm} carga contra ${KN[k]}.`);e.st.carga=1;if(walkE(e,c.path))eHit(e,k,{ch:1});return true}}return false};
+ if(K.emb&&charge())return;/* el minotauro prefiere cargar */
  if(v&&!K.una)for(const k of order){/* moverse y atacar */
   const all=reach(m,e.p,v,occFor('e')),safe=K.torpe?all:reach(m,e.p,v,occFor('e'),(x,y)=>pCanAoo([x,y]));let b=null;
-  for(const c of around(m,P(k))){if(!all.can(...c)||!mAdj(c,P(k)))continue;const s=(safe.can(...c)?0:8)+(sight(m,c,P(k),[],true).cov?5:0)-(!K.torpe&&!(k==='p'&&noFlank())&&flankE(c,P(k),e)?6:0)+all.cost(...c)*.2;if(!b||s<b.s)b={s,c}}
-  if(b){if(walkE(e,(safe.can(...b.c)?safe:all).path(...b.c)))eHit(e,k);return}}
- if(v)for(const k of order){const c=chargeOf(e.p,P(k),v*(e.st.enm||e.st.lento?1:2),'e');if(c){clog(`${e.nm} carga contra ${KN[k]}.`);e.st.carga=1;if(walkE(e,c.path))eHit(e,k,{ch:1});return}}
+  for(const c of K.alc>1?all.cells():around(m,P(k))){if(!all.can(...c)||!canRch(e,c,P(k)))continue;const s=(safe.can(...c)?0:8)+(sight(m,c,P(k),[],true).cov?5:0)-(!K.torpe&&!(k==='p'&&noFlank())&&flankE(c,P(k),e)?6:0)+all.cost(...c)*.2;if(!b||s<b.s)b={s,c}}
+  if(b){if(walkE(e,(safe.can(...b.c)?safe:all).path(...b.c))&&!aliento(e,k))(all.cost(...b.c)<=1?eFull:eHit)(e,k);return}}
+ if(charge())return;
  if(shoot){eHit(e,shoot,{r:1});return}
  if(!v){const r=d(20),b=Math.max(0,+(/[+-]\d+$/.exec(e.dmg)||[0])[0]);if(r+b>=20){e.st.enm=2;clog(`${e.nm} se suelta de las plantas.`)}else clog(`${e.nm} forcejea con las plantas y no avanza.`);return}
  eToward(e,P(order[0]),v*(K.una?1:2))}
@@ -246,7 +252,7 @@ function rMap(){const g=S.g,cm=g.cmb,m=cm.map,t=cm.t,p=pPos(),e=tgtE(),aim=cm.ai
  let over='';if(opts[0]&&opts[0].path)over+=`<polyline points="${opts[0].path.map(c=>`${c[0]*CU+20},${c[1]*CU+20}`).join(' ')}" fill="none" stroke="#f6d365" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 9"/>`;
  if(sel)over+=`<rect x="${sel[0]*CU+2}" y="${sel[1]*CU+2}" width="36" height="36" rx="6" fill="none" stroke="#f6d365" stroke-width="3"/>`;
  if(aim&&AREA[aim.id].k==='radio')over+=`<circle cx="${aim.c[0]*CU+20}" cy="${aim.c[1]*CU+20}" r="6" fill="none" stroke="#fff" stroke-width="3"/>`;
- let tk=cm.en.filter(x=>x.hp>0&&!x.st.fled).map(x=>{const n=/ (\d)$/.exec(x.nm);return tokSvg(x.p,{id:'e'+x.id,bg:'#efe2cd',ring:e&&e.id===x.id?'#ff5d6e':'#6b1a26',w:e&&e.id===x.id?4:2.5,in:`<svg x="5" y="4" width="30" height="30" viewBox="0 0 64 64">${FOE_SVG[x.k]}</svg>`,hp:x.hp/x.max,tag:n&&n[1],dim:x.st.sleep})}).join('');
+ let tk=cm.en.filter(x=>x.hp>0&&!x.st.fled||caido(x)).sort((a,b)=>caido(b)-caido(a)).map(x=>{const n=/ (\d)$/.exec(x.nm);return tokSvg(x.p,{id:'e'+x.id,bg:'#efe2cd',ring:e&&e.id===x.id?'#ff5d6e':'#6b1a26',w:e&&e.id===x.id?4:2.5,in:`<svg x="5" y="4" width="30" height="30" viewBox="0 0 64 64">${FOE_SVG[x.k]}</svg>`,hp:x.hp/x.max,tag:n&&n[1],dim:x.st.sleep||caido(x),big:tac(x).alc>1})}).join('');
  for(const k of mine())if(k!=='p')tk+=tokSvg(cm.pos[k],{id:k,bg:'#20443f',ring:'#5ad1c0',in:k==='comp'?`<svg x="5" y="4" width="30" height="30" viewBox="0 0 64 64">${ALLY_IN.comp}</svg>`:PAW,hp:k==='comp'?g.comp/compMax():g.cb.inv.hp/SUM[g.cb.inv.k].hp,hpc:'#5ad1c0'});
  tk+=tokSvg(p,{id:'p',bg:'#173a38',ring:'#5ad1c0',w:4,in:ME_IN,hp:g.hp/maxHp(),hpc:'#5ad1c0'});
  const s=drawMap(m,{act:'cell',tokens:tk,over,cells:(x,y)=>{const w=who(x,y),o={lab:w?w[0].toUpperCase()+w.slice(1):''};

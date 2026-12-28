@@ -37,6 +37,7 @@ la animación, desde el panel de dados.
 | `js/dados3d.js` | El modo de dados (3D, simple o apagado) y el módulo `D3` de dados 3D con física |
 | `js/dm.js` | El DM con IA: cuadro de texto libre en cada escena; Claude narra y da voz a los PNJ, y el juego tira los dados y limita lo que puede cambiar (salidas, PX y daño). Solo aparece dentro de Claude |
 | `js/libre.js` | La aventura libre: el DM con IA inventa una aventura escena a escena (opciones, PNJ, encuentros con monstruos del SRD, tesoro, descanso y final), con los límites que pone el juego |
+| `js/monstruos.js` | Monstruos del SRD de VD 1 a 5 (necrófago, huargo, ogro, can del infierno, tumulario, necrario, minotauro y trol), sus aptitudes especiales y el tablón de cacerías de la posada, con sus mapas |
 | `js/main.js` | El estado global, la pantalla de juego, `render`, los eventos y el arranque |
 | `pruebas/` | Pruebas (ver abajo) |
 
@@ -63,6 +64,10 @@ mismas variables globales. Por eso **el orden de carga en `index.html` importa**
 
 - **`pruebas/mapas.js`** (opcional, igual que los anteriores): comprueba con dados fijados las
   reglas de posición, los mapas del DM y la memoria, y juega combates al azar en todos los mapas.
+
+- **`pruebas/monstruos.js`** (opcional, igual que los anteriores): comprueba con dados fijados las
+  aptitudes de los monstruos y juega cacerías al azar. Con `--balance` calcula cuántas gana un
+  jugador simple con cada clase y nivel.
 
 Si cambias una regla a propósito, los resultados esperados dejarán de coincidir:
 revisa las diferencias y regenera `pruebas/esperado.js` con
@@ -100,3 +105,16 @@ Simplificaciones: todas las criaturas ocupan una casilla; tus aliados se mueven 
 flanquear, y no hacen ni provocan ataques de oportunidad; las áreas de radio se centran en una
 casilla y no en una intersección; el arma espiritual, la esfera flamígera y quien huye no se
 mueven por el mapa. Los combates guardados antes de los mapas se terminan sin mapa.
+
+## Monstruos de nivel 3 a 5
+
+Los datos salen del SRD 3.5. Simplificaciones propias del juego:
+
+- **Modo heroico:** los monstruos de VD 3 o más tienen dos tercios de los PG, el trol regenera 3 PG
+  y desgarra una vez por combate (la mitad de daño); la parálisis dura un turno y solo ocurre una
+  vez por combate; los niveles negativos no matan por sí solos y se pasan al ganar.
+- **Modo estricto:** valores del SRD, salvo que los niveles negativos se van al descansar.
+- Los de tamaño Grande ocupan una casilla, pero su alcance es de 3 m.
+- El trol que cae sin fuego ni ácido se levanta. Se le puede quemar con una antorcha; si no queda
+  nadie más en pie, ocurre solo al terminar el combate.
+- No están la enfermedad de los necrófagos ni que los muertos por un tumulario se levanten.

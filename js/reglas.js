@@ -40,6 +40,8 @@ function calc(c,g){
  if(cb.rage){ab.fue+=4;ab.con+=4}
  if(cb.toro)ab.fue+=4;if(cb.gracia)ab.des+=4;if(cb.oso)ab.con+=4;
  if(g&&g.fat){ab.fue-=2;ab.des-=2}
+ if(cb.par>0)ab.des=0;/* paralizado */
+ const neg=g&&g.neg||0,bad=neg+(cb.nau?2:0);/* niveles negativos e indispuesto (monstruos.js) */
  const m={};AB.forEach(([k])=>m[k]=md(ab[k]));
  const has=f=>c.feats.includes(f)||(K.auto||[]).includes(f);
  const sm=R.size==='P'?1:0;
@@ -49,17 +51,17 @@ function calc(c,g){
  const dexA=Math.min(m.des,arm?arm.md:99);
  const L=LV(c);
  const haste=cb.prisa>0?1:0,dodge=(has('esquiva')?1:0)+haste,nat=cb.robliza||0,monk=c.cls==='monk'?Math.max(0,m.sab)+(L>=5?1:0):0,defl=cb.escFe?2:0;
- const misc=(cb.rage?-2:0)+(cb.def?4:0)+(cb.prone?-4:0)+(cb.carga?-2:0);
+ const misc=(cb.rage?-2:0)+(cb.def?4:0)+(cb.prone?-4:0)+(cb.carga?-2:0)+(cb.par>0?-4:0);
  const ac=10+armB+shB+dexA+sm+dodge+monk+defl+nat+misc;
  const touch=10+dexA+sm+dodge+monk+defl+misc;
  /* Esquiva asombrosa: el bárbaro (nivel 2) y el pícaro (nivel 4) conservan la Destreza desprevenidos. */
  const ff=c.cls==='barb'&&L>=2||c.cls==='pica'&&L>=4?ac:ac-Math.max(0,dexA)-dodge;
- const hpMax=Math.max(1,K.dg+md(base.con))*(c.hero!==false?2:1)+(c.hpL||[]).reduce((s,r)=>s+Math.max(1,r+md(base.con)),0)+(has('dureza')?3:0)+(c.fam==='sapo'?3:0);
- const bab=babOf(c),shk=g&&g.shk>0?2:0;
+ const hpMax=Math.max(1,Math.max(1,K.dg+md(base.con))*(c.hero!==false?2:1)+(c.hpL||[]).reduce((s,r)=>s+Math.max(1,r+md(base.con)),0)+(has('dureza')?3:0)+(c.fam==='sapo'?3:0)-5*neg);
+ const bab=babOf(c),shk=(g&&g.shk>0?2:0)+bad;
  /* Moral: Heroísmo (+2) y Auxilio (+1) no se apilan con otros bonos de moral; suerte: Plegaria y Favor divino tampoco entre sí. */
  const luck=cb.pleg>0?1:0,moral=Math.max((cb.valor?1:0)+(cb.bend?1:0),cb.heroe?2:0,cb.aux?1:0),castB=moral+Math.max(cb.favor?1:0,luck)+haste;
  const atkB=castB+(cb.armaMag?1:0)-shk;
- const dmgB=(cb.valor?1:0)+Math.max(cb.favor?1:0,luck)+(cb.armaMag?1:0);
+ const dmgB=(cb.valor?1:0)+Math.max(cb.favor?1:0,luck)+(cb.armaMag?1:0)-(cb.nau?2:0);
  const w=ARMS[K.kit.m],rw=K.kit.r?ARMS[K.kit.r]:null;
  const foc=(has('soltura')||c.domain==='guerra')?1:0;
  /* El impacto sin armas del monje pasa a 1d8 (1d6 si es Pequeño) a nivel 4. */
@@ -81,7 +83,7 @@ function calc(c,g){
   if(ACPS.includes(id))t+=acp*(id==='nad'?2:1);
   sk[id]={p,rk,cs,tot:t,ok:!tr||rk>0,n,a,tr};}
  let sp=Math.max(1,K.sp+md(intAt(c,1)))*4+(c.race==='humano'?4:0);for(let n=2;n<=L;n++)sp+=skPerAt(c,n);
- return{castB,lv:L,cls:c.cls,ab,base,m,ac,touch,ff,hpMax,bab,ma,mw,ra,rw:rwo,fo,re,vo,init,sk,spent,sp,acp,sm,has,slots:slotsOf(c,base),paOk:has('poder')&&bab>=1,arm,sh}
+ return{castB,bad,lv:L,cls:c.cls,ab,base,m,ac,touch,ff,hpMax,bab,ma,mw,ra,rw:rwo,fo,re,vo,init,sk,spent,sp,acp,sm,has,slots:slotsOf(c,base),paOk:has('poder')&&bab>=1,arm,sh}
 }
 const LV=c=>c.lvl||1;
 /* Velocidad en metros: la armadura intermedia (escamas) la reduce, menos a los enanos; el

@@ -8,7 +8,7 @@ let S={screen:'create',step:0,c:newChar(),g:null};
 
 function rScene(){const g=S.g,n=N[g.node],c=S.c;
  if(S.lu)return rLevel();
- if(g.over){return`<section class="scene"><h2>${g.over.dead?'Fin del camino':'Caes inconsciente'}</h2><p>${g.node==='libre'?(g.over.dead?'La oscuridad se cierra sobre ti para siempre. Tu historia termina aquí.':`Caes al suelo con ${g.hp} PG y todo se vuelve negro.`):g.over.dead?'La oscuridad de la colina se cierra sobre ti para siempre. Tu historia termina aquí.':`Caes sobre la piedra fría con ${g.hp} PG. Lo último que oyes es una risa aguda y el chisporroteo de una vela verde.`}</p>
+ if(g.over){return`<section class="scene"><h2>${g.over.dead?'Fin del camino':'Caes inconsciente'}</h2><p>${/^(libre|caza)/.test(g.node)?(g.over.dead?'La oscuridad se cierra sobre ti para siempre. Tu historia termina aquí.':`Caes al suelo con ${g.hp} PG y todo se vuelve negro.`):g.over.dead?'La oscuridad de la colina se cierra sobre ti para siempre. Tu historia termina aquí.':`Caes sobre la piedra fría con ${g.hp} PG. Lo último que oyes es una risa aguda y el chisporroteo de una vela verde.`}</p>
  ${g.cmb?`<ol class="clog">${g.cmb.lg.slice(-6).map(t=>`<li>${esc(t)}</li>`).join('')}</ol>`:''}
  <div class="choices"><button class="choice" data-a="retry"><span>Volver a intentarlo desde el comienzo de esta escena</span></button><button class="choice" data-a="newc"><span>Crear otro personaje</span></button></div></section>`}
  if(g.cmb)return rCombat();
