@@ -37,6 +37,9 @@ la animación, desde el panel de dados.
 | `js/dados3d.js` | El modo de dados (3D, simple o apagado) y el módulo `D3` de dados 3D con física |
 | `js/dm.js` | El DM con IA: cuadro de texto libre en cada escena; Claude narra y da voz a los PNJ, y el juego tira los dados y limita lo que puede cambiar (salidas, PX y daño). Solo aparece dentro de Claude |
 | `js/libre.js` | La aventura libre: el DM con IA inventa una aventura escena a escena (opciones, PNJ, encuentros con monstruos del SRD, tesoro, descanso y final), con los límites que pone el juego |
+| `js/ilustraciones.js` | Las ilustraciones de cada escena, dibujadas con SVG (`ILU`) |
+| `js/sonido.js` | El sonido, generado con Web Audio sin archivos (`SND`): capas de ambiente, música y efectos |
+| `js/ambiente.js` | Elige la ilustración y el sonido de cada momento y pone los mandos de la cabecera; estilos en `css/ambiente.css` |
 | `js/main.js` | El estado global, la pantalla de juego, `render`, los eventos y el arranque |
 | `pruebas/` | Pruebas (ver abajo) |
 
@@ -64,6 +67,10 @@ mismas variables globales. Por eso **el orden de carga en `index.html` importa**
 - **`pruebas/mapas.js`** (opcional, igual que los anteriores): comprueba con dados fijados las
   reglas de posición, los mapas del DM y la memoria, y juega combates al azar en todos los mapas.
 
+- **`pruebas/ambiente.js`** (opcional, igual que los anteriores): comprueba que cada escena tiene
+  ilustración y sonido, que los mandos funcionan y se guardan, y que ningún sonido satura
+  (`--niveles` los lista, `--fotos carpeta` guarda capturas en tamaño de móvil).
+
 Si cambias una regla a propósito, los resultados esperados dejarán de coincidir:
 revisa las diferencias y regenera `pruebas/esperado.js` con
 `node pruebas/ejecutar.js --generar`.
@@ -88,6 +95,14 @@ Dentro de Claude, el juego puede usar a Claude como Dungeon Master (capacidad
 En los dos casos el juego tira los dados con los bonos reales del personaje y limita lo
 que Claude puede cambiar (salidas, PX, oro, pociones, daño, descanso y dificultad de los
 encuentros). `node pruebas/dm-ia.js` lo prueba con un Claude simulado.
+
+## Sonido e ilustraciones
+
+`render()` llama a `ambiente()`, que mira la escena y el registro de tiradas y no cambia nada de la
+partida. Para una escena nueva, añade su nodo a `ESCN` (en `js/ambiente.js`) con el nombre de una
+ilustración; si no está, se elige por las palabras del título. El sonido empieza con el primer toque
+(lo exige el navegador) y se apaga con el botón de la cabecera; los ajustes se guardan aparte de la
+partida (`cripta35-ambiente`). Ni el dibujo ni el sonido usan `Math.random`.
 
 ## Combate con casillas
 
