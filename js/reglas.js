@@ -49,7 +49,7 @@ function calc(c,g){
  const dexA=Math.min(m.des,arm?arm.md:99);
  const L=LV(c);
  const haste=cb.prisa>0?1:0,dodge=(has('esquiva')?1:0)+haste,nat=cb.robliza||0,monk=c.cls==='monk'?Math.max(0,m.sab)+(L>=5?1:0):0,defl=cb.escFe?2:0;
- const misc=(cb.rage?-2:0)+(cb.def?4:0)+(cb.prone?-4:0);
+ const misc=(cb.rage?-2:0)+(cb.def?4:0)+(cb.prone?-4:0)+(cb.carga?-2:0);
  const ac=10+armB+shB+dexA+sm+dodge+monk+defl+nat+misc;
  const touch=10+dexA+sm+dodge+monk+defl+misc;
  /* Esquiva asombrosa: el bárbaro (nivel 2) y el pícaro (nivel 4) conservan la Destreza desprevenidos. */
@@ -84,6 +84,9 @@ function calc(c,g){
  return{castB,lv:L,cls:c.cls,ab,base,m,ac,touch,ff,hpMax,bab,ma,mw,ra,rw:rwo,fo,re,vo,init,sk,spent,sp,acp,sm,has,slots:slotsOf(c,base),paOk:has('poder')&&bab>=1,arm,sh}
 }
 const LV=c=>c.lvl||1;
+/* Velocidad en metros: la armadura intermedia (escamas) la reduce, menos a los enanos; el
+   movimiento rápido del bárbaro y del monje (nivel 3) suma 3 m. */
+const speedOf=c=>{const v=RACES[c.race].vel,slow=CL[c.cls].kit.arm==='escamas'&&c.race!=='enano';return(slow?(v===9?6:4.5):v)+(c.cls==='barb'||c.cls==='monk'&&LV(c)>=3?3:0)};
 
 const babOf=c=>Math.floor(LV(c)*BABT[c.cls]);
 const svOf=(v,L)=>v===2?2+Math.floor(L/2):Math.floor(L/3);

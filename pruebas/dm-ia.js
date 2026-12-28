@@ -10,6 +10,7 @@ let fails=0;const ok=(c,m)=>{console.log((c?' ✓ ':' ✗ ')+m);if(!c)fails++};
 p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
 await p.route(/fonts|cdnjs/,r=>r.abort());
 await p.addInitScript(()=>{if(window.name!=='prep'){window.name='prep';localStorage.clear();localStorage.setItem('cripta35-dados','off')}
+ window.MAPA={nombre:'La bocamina',ambiente:'cueva',filas:['####.####','#..A....#','#..o.o..#','#...m...#','#.B....C#','#..,,...#','#.......#','#...J...#','#########'],puntos:[{letra:'A',nombre:'Galería oscura',tipo:'salida'},{letra:'B',nombre:'Capataz Ruy',tipo:'pnj'},{letra:'C',nombre:'Vagoneta volcada',tipo:'objeto'}]};
  window.__calls=[];window.__res=[];
  const fake=async(input,o)=>{window.__calls.push(input);const f=window.__next;if(!f)throw{code:'x',message:'no mock'};
   const out=await f(input,o,async(name,args)=>{const t=o.tools.find(x=>x.name===name);try{const r=await t.execute(args);window.__res.push(r);return r}catch(e){window.__res.push({thrown:e.message});return{thrown:e.message}}});
@@ -31,7 +32,7 @@ await J(()=>{window.__next=async()=>{throw{code:'rate_limited',message:'x'}}});
 await p.click('[data-a=libtema][data-v="2"]');await wait();
 ok(await J(()=>S.g.lib.n===0&&S.g.lib.h.length===0&&/límite/.test(document.querySelector('.dme').textContent)),'si falla al empezar, vuelve al inicio con el error');
 // 3. start ok
-await mock(`async(inp,o,call)=>{window.__startPrompt=inp;await call('tirada',{id:'avi',cd:12,motivo:'ver el camino'});await call('resolver',{resumen:'Mina de Peñagris: kobolds. Capataz Ruy miente.',titulo:'La boca de la mina',opciones:['Hablar con el capataz','Entrar en la mina','Rodear la colina'],px:5000,oro:900,pociones:3});return 'Llegas a la mina.\\n\\n—¿Quién va? —pregunta Ruy.'}`);
+await mock(`async(inp,o,call)=>{window.__startPrompt=inp;await call('tirada',{id:'avi',cd:12,motivo:'ver el camino'});await call('resolver',{resumen:'Mina de Peñagris: kobolds. Capataz Ruy miente.',titulo:'La boca de la mina',mapa:MAPA,suceso:'Llegó a la mina.',opciones:['Hablar con el capataz','Entrar en la mina','Rodear la colina'],px:5000,oro:900,pociones:3});return 'Llegas a la mina.\\n\\n—¿Quién va? —pregunta Ruy.'}`);
 await p.click('[data-a=libtema][data-v="2"]');await wait();
 const st=await J(()=>({n:S.g.lib.n,tit:S.g.lib.tit,ops:S.g.lib.ops,px:S.g.lib.px,gold:S.g.lib.gold,pots:S.g.lib.pots,fxt:S.g.lib.h[0].fxt,lines:S.g.lib.h[0].lines.length,html:document.querySelector('.scene').innerText}));
 ok(st.n===1&&st.tit==='La boca de la mina'&&st.ops.length===3,'el DM abre la aventura con título y 3 opciones');
@@ -43,7 +44,7 @@ ok(await J(()=>__startPrompt.includes('Una mina abandonada')&&__startPrompt.incl
 await mock(`async(inp,o,call)=>{window.__p2=inp;const a=await call('resolver',{resumen:'x',opciones:['solo una']});const b2=await call('resolver',{resumen:'x',combate:{enemigos:['osgo','gnoll']}});const c=await call('resolver',{resumen:'x2',combate:{enemigos:['gnoll','kobold','nada'],sorpresa:true}});window.__errs=[a,b2,c];return 'Los kobolds atacan.'}`);
 await p.click('[data-a=libop][data-v="1"]');await wait();
 const e=await J(()=>__errs);ok(!!e[0].error&&!!e[1].error&&e[2].ok,'rechaza respuestas sin opciones y encuentros demasiado duros; acepta el válido');
-ok(await J(()=>JSON.stringify(S.g.lib.fight)==='{"en":["gnoll","kobold"],"sur":true}'),'filtra los ids desconocidos y guarda el combate con sorpresa');
+ok(await J(()=>(f=>f.en.join()==='gnoll,kobold'&&f.sur===true&&f.pos.length===2)(S.g.lib.fight)),'filtra los ids desconocidos y guarda el combate con sorpresa');
 ok(await J(()=>__p2.includes('Jugador: ')===false&&__p2.includes('ACCIÓN DEL JUGADOR\nEntrar en la mina')&&__p2.includes('Mina de Peñagris')),'el prompt lleva la acción elegida y el resumen');
 ok(await J(()=>!document.querySelector('[data-a=libop]')&&!!document.querySelector('[data-a=libfight]')),'con combate pendiente solo se ofrece «¡A luchar!»');
 // 5. fight to the end
@@ -89,7 +90,7 @@ const keep=await J(()=>({xp:S.g.xp,gold:S.g.gold,pots:S.g.pots}));
 await p.click('[data-a=libnew]');
 ok(await J(k=>S.g.lib.n===0&&S.g.xp===k.xp&&S.g.gold===k.gold&&S.g.pots>=k.pots&&S.g.lib.from==='final',keep),'otra aventura conserva PX, oro y pociones');
 // 12. enter in setup starts with typed theme
-await mock(`async(inp,o,call)=>{window.__p4=inp;await call('resolver',{resumen:'r',titulo:'T',opciones:['a','b']});return 'Empieza.'}`);
+await mock(`async(inp,o,call)=>{window.__p4=inp;await call('resolver',{resumen:'r',titulo:'T',mapa:MAPA,opciones:['a','b']});return 'Empieza.'}`);
 await p.fill('[data-dm]','Una caravana perdida');await p.press('[data-dm]','Enter');await wait();
 ok(await J(()=>S.g.lib.n===1&&__p4.includes('Preferencia del jugador: Una caravana perdida')&&__p4.includes('rescatar a dos niños')),'Intro en el inicio empieza la aventura con el tema escrito');
 // 13. libquit
@@ -97,7 +98,7 @@ await J(()=>{S.g.lib.fin=true;render()});await p.click('[data-a=libquit]');ok(aw
 ok(!errs.filter(e=>!/Failed to load resource/.test(e)).length,'sin errores en la consola'+(errs.length?'':''));
 // 14. mano mode: dmsend no se ensaya
 await J(()=>{DMODE='mano';D3.ready=()=>true;D3.prep=async()=>{};D3.throwLive=async(l)=>{window.__thrown=(window.__thrown||0)+1;return l.map(()=>17)};startLibre()});
-await mock(`async(inp,o,call)=>{const t=await call('tirada',{id:'fort',cd:12});window.__t=t;await call('resolver',{resumen:'r',titulo:'T',opciones:['a','b']});return 'ok'}`);
+await mock(`async(inp,o,call)=>{const t=await call('tirada',{id:'fort',cd:12});window.__t=t;await call('resolver',{resumen:'r',titulo:'T',mapa:MAPA,opciones:['a','b']});return 'ok'}`);
 const n0=await J(()=>__calls.length);await p.click('[data-a=libtema][data-v="1"]');await wait();
 ok(await J(n=>__calls.length===n+1&&__t.d20===17&&/Fortaleza/.test(S.g.lib.h[0].lines[0]),n0),'modo «Lanzar»: una sola llamada al DM y el d20 del DM se lanza a mano');
 await J(()=>{DMODE='off'});

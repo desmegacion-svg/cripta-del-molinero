@@ -78,7 +78,8 @@ async function partida(p,{pj,estrategia='atacar',hasta=null,max=400}){
    break}
   if(hasta&&hasta(info,est))break;
   if(est.cmb){
-   if(estrategia==='atacar'){await clic(p,'[data-a="mel"]')}
+   /* con mapa, «mel» se acerca y ataca; si no puede (ya ha actuado o no hay camino), termina el turno */
+   if(estrategia==='atacar'){await clic(p,'[data-a="mel"]')||await clic(p,'[data-a="endt"]')}
    else{await p.evaluate(i=>{const bs=[...document.querySelectorAll('.acts .act:not([disabled])')];bs[(i*7)%bs.length].click()},n)}
   }else if(est.cont)await clic(p,'[data-a="cont"]');
   else await p.evaluate(()=>{const bs=[...document.querySelectorAll('.choices [data-a="opt"]:not([disabled])')];bs[bs.length-1].click()});

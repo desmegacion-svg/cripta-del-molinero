@@ -72,6 +72,11 @@ CÓMO RESPONDER
 - Solo si la acción lleva claramente a una de las salidas permitidas, llama a la herramienta «resolver» con ese destino. También puedes dar PX (como mucho ${DM_PX - dmPxUsed(g)} más en esta escena) por superar un obstáculo de forma ingeniosa, o hacer daño (como mucho ${DM_DMG}) si la acción es temeraria y sale mal. En la escena final, «F:jefeR» solo si Morvan se rinde de verdad.
 - Si en tu narración el personaje descubre de verdad una de las pistas de la lista de abajo (por una tirada con éxito o porque se la cuentan claramente), pásala en «pistas» al llamar a «resolver», aunque no cambie de escena. No la des si solo la intuye o si la tirada falla.
 
+${MEM_RULES}
+
+MEMORIA DE LA CAMPAÑA (lo que vivió en otras aventuras; esta se puede volver a jugar)
+${memText(g)}
+
 SECRETOS DEL DM (no los reveles sin que el personaje los descubra)
 Morvan, el sepulturero de Valdehondo, fue expulsado hace un mes por abrir tumbas y juró venganza. Se ha hecho nigromante: tiene a los niños Tomé y Lía atados en una cámara bajo el molino, donde prepara un ritual junto al sarcófago del molinero Anselmo. Le sirven goblins con amuletos de hueso y ha alzado muertos (lobo, esqueletos, zombis). Los esqueletos de la cripta se calman si oyen «Anselmo». La llave del candado de la cámara está en el hatillo de los goblins, entre los sacos del molino. La trampilla del molino tiene una trampa de dardo.
 
@@ -115,7 +120,7 @@ function dmRollTool(g,node,turn){return{name:'tirada',description:'Tira 1d20 con
    turn.lines.push(line);setDie(r,line);glog(line);render();return{d20:r,bono:b,total:tot,cd:tg,exito:ok}}}}
 
 function dmTools(g,node,turn){return[
- dmRollTool(g,node,turn),
+ dmRollTool(g,node,turn),memTool(g,node,turn),
  {name:'resolver',description:'Aplica las consecuencias de la acción: llevar al personaje a una salida permitida, darle PX o hacerle daño. Llámala como mucho una vez y solo si hace falta.',
   inputSchema:{type:'object',properties:{destino:{type:'string',description:'Una de las salidas permitidas, o vacío para quedarse.'},px:{type:'integer',description:'PX que gana (0 si ninguno).'},danio:{type:'integer',description:'Daño que recibe (0 si ninguno).'},pistas:{type:'array',items:{type:'string'},description:'Ids de las pistas que el personaje descubre de verdad en esta acción.'}}},
   execute:({destino,px,danio,pistas})=>{if(S.g!==g||g.node!==node)throw new Error('La escena ha cambiado');const ex=dmExits(),cl=dmClues();
@@ -123,7 +128,7 @@ function dmTools(g,node,turn){return[
    if(destino&&!ex[destino])return{error:'Ese destino no está permitido aquí. Salidas: '+(Object.keys(ex).join(', ')||'ninguna')};
    turn.fx={destino:destino||null,px:Math.max(0,Math.min(DM_PX-dmPxUsed(g),Math.round(+px)||0)),danio:Math.max(0,Math.min(DM_DMG,Math.round(+danio)||0)),pistas:ps};return{ok:true,aplicado:turn.fx}}}]}
 
-function dmApply(g,turn){const fx=turn.fx;if(!fx)return;const ex=[];
+function dmApply(g,turn){const fx=turn.fx,dia=memApply(g,turn,'La cripta del molinero');if(!fx){turn.fxt=dia;return}const ex=dia?[dia]:[];
  if(fx.px){g.xp+=fx.px;dmPxAdd(g,fx.px);ex.push(`+${fx.px} PX`)}
  if(fx.danio){hurtP(fx.danio);ex.push(`${fx.danio} de daño`);glog(`DM: recibes ${fx.danio} de daño.`)}
  const cl=dmClues();for(const k of fx.pistas||[])if(cl[k]){DM_CLUEFX[k](g);ex.push(DM_CLUET[k]);glog('DM: '+DM_CLUET[k]+'.')}
