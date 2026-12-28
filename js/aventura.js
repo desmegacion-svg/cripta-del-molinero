@@ -1,18 +1,18 @@
 /* Estado de la partida, opciones de las escenas, la aventura (N)
    y los combates de cada escena (FIGHTS). */
 /* ---------- juego ---------- */
-function newGame(keep){const c=S.c,C=calc(c);const m=C.m,mem=S.g&&S.g.mem||memNew();/* el diario pasa de una aventura a otra */
- S.g={node:'intro',hp:C.hpMax,thp:0,xp:keep||0,gold:15,pots:c.hero!==false?2:1,sw:c.hero!==false?1:0,f:{},used:{0:0,1:0,d:0},uses:dailyUses(c,m),mage:false,fat:0,shk:0,lost:false,comp:c.cls==='drui'?compSt(c).hp:0,cmb:null,cb:{},mem,res:null,log:[],over:null,ck:null,last:null,lastTxt:''};
+function newGame(keep){const c=S.c,C=calc(c);const m=C.m,o=S.g,mem=o&&o.mem||memNew(),pots=c.hero!==false?2:1;/* el diario, el oro y las pociones pasan de una aventura a otra; el equipo va en c */
+ S.g={node:'intro',hp:C.hpMax,thp:0,xp:keep||0,gold:o?o.gold:15,pots:Math.max(pots,o?o.pots:0),sw:c.hero!==false?1:0,f:{},used:{0:0,1:0,d:0},uses:dailyUses(c,m),mage:false,fat:0,shk:0,lost:false,comp:c.cls==='drui'?compSt(c).hp:0,cmb:null,cb:{},mem,res:null,log:[],over:null,ck:null,last:null,lastTxt:''};
  S.screen='play';go('intro')}
 function glog(t){const g=S.g;g.log.push(t);if(g.log.length>120)g.log.shift()}
 function clog(t){S.g.cmb.lg.push(t);glog(t)}
 function setDie(r,txt){qDie(20,r);S.g.last=r;S.g.lastTxt=txt||'';S.g.spin=(S.g.spin||0)+1}
-function snap(){const g=S.g;const o={...g};delete o.ck;delete o.log;delete o.res;return JSON.parse(JSON.stringify(o))}
+function snap(){const g=S.g;const o={...g};delete o.ck;delete o.log;delete o.res;o.gear=gearOf(S.c);return JSON.parse(JSON.stringify(o))}
 function go(n){const g=S.g;g.node=n;g.res=null;g.dm=null;if(N[n].enter)N[n].enter();g.ck=snap();render(true)}
 function maxHp(){const C=calc(S.c,S.g);return C.hpMax+(S.g.cmb&&S.g.cb.rage?rageHp(S.c):0)+osoHp(S.c,S.g)}
 function heal(x){const g=S.g;const b=g.hp;g.hp=Math.min(maxHp(),g.hp+x);return g.hp-b}
 function hurtP(n){const g=S.g;const a=Math.min(g.thp,n);g.thp-=a;g.hp-=n-a}
-function rest(){const g=S.g,c=S.c,m=calc(c).m;g.used={0:0,1:0,d:0};g.uses=dailyUses(c,m);g.fat=0;g.mage=false;delete g.vest;g.thp=0;heal(LV(c))}
+function rest(){const g=S.g,c=S.c,m=calc(c).m;g.used={0:0,1:0,d:0};g.uses=dailyUses(c,m);g.fat=0;g.mage=false;delete g.vest;delete g.perla;g.thp=0;heal(LV(c))}
 function secondWind(){const g=S.g;if(g.hp<=0&&g.sw){g.sw=0;g.hp=Math.ceil(calc(S.c,g).hpMax/2);const t=`Segundo aliento: te niegas a caer y te levantas con ${g.hp} PG.`;if(g.cmb)clog(t);else glog(t);if(g.res)g.res.txt+=` <b>${t}</b>`;return true}return false}
 function checkOver(){const g=S.g;if(g.hp<=0&&!g.over&&!secondWind()){g.over={dead:g.hp<=-10}}}
 
@@ -42,6 +42,7 @@ const N={
 intro:{t:'La posada del Jabalí Tuerto',p:()=>[`Lleva tres días lloviendo sobre Valdehondo. En la posada del Jabalí Tuerto, la alcaldesa Irene Malvar se sienta frente a ti sin quitarse la capa empapada.`,`—Dos críos, Tomé y Lía, no volvieron anoche. Un pastor los vio subir hacia el molino viejo siguiendo una luz verde. Nadie se atreve a ir: allí enterraron al molinero Anselmo, y desde hace semanas se ven antorchas pequeñas entre las ruinas.`,`Deja una bolsa sobre la mesa: <em>cien monedas de oro si me traes a los niños con vida.</em>`],
  o:()=>[ckO('Preguntarle con calma qué más sabe','sk','dip',12,()=>{const g=S.g;g.f.morvan=1;g.pots++;return res('Irene baja la voz. Hace un mes expulsaron del pueblo a Morvan, el sepulturero, por abrir tumbas de noche, y juró que Valdehondo se lo pagaría. Antes de que te vayas te pone en la mano un frasquito: <b>una poción de curar heridas leves</b>.','cruce')},()=>res('Irene se impacienta y no te cuenta nada más: solo repite que cada hora cuenta.','cruce')),
   ckO('Fijarte en lo que calla','sk','ave',12,()=>{S.g.f.morvan=1;return res('Notas que evita un nombre cada vez que habla. Cuando insistes, confiesa: hace un mes echaron del pueblo a <b>Morvan</b>, el sepulturero, por profanar tumbas.','cruce')},()=>res('Si oculta algo, no sabes verlo.','cruce')),
+  shopO(),
   goO('Partir hacia el molino sin perder tiempo','cruce'),
   ...(DM?[opt('Dejar este encargo y vivir otra aventura',()=>startLibre(),'La inventa el DM con IA')]:[])]},
 cruce:{t:'Al pie de la colina',p:()=>['La lluvia afloja al pie de la colina. El camino se parte en dos: la senda del bosque sube recta entre robles negros; el camino de carros rodea la ladera y tardarás casi el doble.'],
@@ -89,9 +90,9 @@ jefe:{t:'La cámara del molinero',p:()=>{const f=S.g.f;return['Velas de llama ve
   l.push(ckO('Convencerle de que se rinda','sk','dip',20,()=>{sur();return res('—Esto no te devolverá nada —le dices—. Suelta la daga y aún saldrás vivo de aquí. A Morvan le tiembla la mano. La daga cae al suelo... pero los muertos que alzó ya no le obedecen y siguen avanzando. <b>+300 PX</b>','F:jefeR')},()=>res('Morvan se ríe con amargura: —Valdehondo me lo quitó todo. Esta noche me devolverá algo. —Y alza las manos para lanzar un conjuro.','F:jefe')));
   l.push(ckO(f.morvan?'Intimidarle llamándole por su nombre':'Intimidarle','sk','itm',{b:3,lab:'nivel de Morvan'},()=>{sur();return res(`—${f.morvan?'Morvan':'Sepulturero'}. Todo el pueblo sabe que estás aquí —mientes—. Suéltalos o no saldrás de esta cripta. Él retrocede hasta la pared y deja caer la daga. Sus muertos, en cambio, no entienden de amenazas. <b>+300 PX</b>`,'F:jefeR')},()=>res('Morvan no se inmuta. —Aquí abajo mando yo —susurra, y alza las manos.','F:jefe'),{x:(f.morvan?2:0)+favB(S.c,'humano')}));
   l.push(opt(f.alerta2?'Atacar':'Atacar antes de que reaccione',()=>startFight(f.alerta2?'jefe':'jefeS')));return l}},
-final:{t:'Amanecer en Valdehondo',enter:()=>{const g=S.g;if(!g.f.cobrado){g.f.cobrado=1;g.gold+=100;memMolino(g)}},
- p:()=>{const g=S.g,f=g.f;return[f.rindio?'Atas a Morvan con sus propias cuerdas. No opone resistencia: solo mira las velas apagarse una a una.':'Morvan cae junto al sarcófago y las velas verdes se apagan todas a la vez.','Desatas a Tomé y a Lía. Despiertan aturdidos, con frío, pero vivos. Bajas la colina con un niño de cada mano mientras el cielo empieza a clarear y, por primera vez en días, deja de llover.',`En la plaza, Irene Malvar te abraza antes de acordarse de pagarte. Cumple su palabra: <b>cien monedas de oro</b>.`,`Experiencia total: <b>${g.xp} PX</b>. ${LV(S.c)>=2?'Eres de <b>nivel '+LV(S.c)+'</b>. '+lvNext(g.xp,S.c):lvNext(g.xp,S.c)}`]},
- o:()=>[...(canLevel()?[opt('Subir a nivel '+(LV(S.c)+1),()=>startLevel(),'Reglas SRD 3.5')]:[]),opt(LV(S.c)>=2?'Jugar otra vez con tu personaje de nivel '+LV(S.c):'Jugar otra vez con este personaje',()=>newGame(S.g.xp),'Conservas tu experiencia'),...(DM?[opt('Vivir otra aventura con el DM',()=>startLibre(),'La inventa el DM con IA · conservas PX, oro y pociones')]:[]),opt('Crear otro personaje',()=>{S={screen:'create',step:0,c:newChar(),g:null};render(true)})]}
+final:{t:'Amanecer en Valdehondo',enter:()=>{const g=S.g;if(!g.f.cobrado){g.f.cobrado=1;g.gold+=100;g.f.hall=findItem();memMolino(g)}},
+ p:()=>{const g=S.g,f=g.f;return[f.rindio?'Atas a Morvan con sus propias cuerdas. No opone resistencia: solo mira las velas apagarse una a una.':'Morvan cae junto al sarcófago y las velas verdes se apagan todas a la vez.','Desatas a Tomé y a Lía. Despiertan aturdidos, con frío, pero vivos. Bajas la colina con un niño de cada mano mientras el cielo empieza a clarear y, por primera vez en días, deja de llover.',`En la plaza, Irene Malvar te abraza antes de acordarse de pagarte. Cumple su palabra: <b>cien monedas de oro</b>.`,...(itemOf(f.hall)?[`Entre las cosas de Morvan encontraste algo que nadie reclama: <b>${low(itemOf(f.hall).n)}</b>. ${itemOf(f.hall).t||''} Está en tu mochila.`]:[]),`Experiencia total: <b>${g.xp} PX</b>. ${LV(S.c)>=2?'Eres de <b>nivel '+LV(S.c)+'</b>. '+lvNext(g.xp,S.c):lvNext(g.xp,S.c)}`]},
+ o:()=>[...(canLevel()?[opt('Subir a nivel '+(LV(S.c)+1),()=>startLevel(),'Reglas SRD 3.5')]:[]),opt(LV(S.c)>=2?'Jugar otra vez con tu personaje de nivel '+LV(S.c):'Jugar otra vez con este personaje',()=>newGame(S.g.xp),'Conservas experiencia, oro y equipo'),shopO(),...(DM?[opt('Vivir otra aventura con el DM',()=>startLibre(),'La inventa el DM con IA · conservas PX, oro y equipo')]:[]),opt('Crear otro personaje',()=>{S={screen:'create',step:0,c:newChar(),g:null};render(true)})]}
 };
 
 const FIGHTS={lobo:{en:()=>['lobo'],win:'lobo_win',map:'bosque'},gob:{en:()=>['goblin','goblin'],win:'gob_win',map:'hoguera'},gobS:{en:()=>['goblin','goblin'],win:'gob_win',sur:1,map:'hoguera'},esq:{en:()=>['esq','esq'],win:'esq_win',map:'pasillo'},esqS:{en:()=>['esq','esq'],win:'esq_win',sur:1,map:'pasillo'},

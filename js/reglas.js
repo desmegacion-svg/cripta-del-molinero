@@ -36,19 +36,20 @@ function slotsRaw(c,ab){const k=CL[c.cls].key;if(!k)return null;const L=Math.min
 const slotLvs=sl=>[0,1,2,3].filter(l=>sl&&sl['s'+l]!=null&&(l||sl.n0>0||sl.s0>0));
 function calc(c,g){
  const R=RACES[c.race],K=CL[c.cls],cb=(g&&g.cmb&&g.cb)||{};
- const base=finalAb(c),ab={...base};
+ const E=eqOf(c),it=eqSum(c),base=finalAb(c);for(const k in it.ab)base[k]+=it.ab[k];/* objetos: mejora, no se suma a la de los conjuros */
+ const ab={...base},up=k=>Math.max(0,4-(it.ab[k]||0));
  if(cb.rage){ab.fue+=4;ab.con+=4}
- if(cb.toro)ab.fue+=4;if(cb.gracia)ab.des+=4;if(cb.oso)ab.con+=4;
+ if(cb.toro)ab.fue+=up('fue');if(cb.gracia)ab.des+=up('des');if(cb.oso)ab.con+=up('con');
  if(g&&g.fat){ab.fue-=2;ab.des-=2}
  const m={};AB.forEach(([k])=>m[k]=md(ab[k]));
  const has=f=>c.feats.includes(f)||(K.auto||[]).includes(f);
  const sm=R.size==='P'?1:0;
- const arm=ARMOR[K.kit.arm]||null,sh=SHIELD[K.kit.sh]||null;
- const armB=Math.max(arm?arm.ca:0,g&&g.mage?4:0)+(g&&g.vest?1:0);/* Vestidura mágica: +1 */
- const shB=Math.max(sh?sh.ca:0,cb.escudo?4:0);
+ const {arm,sh}=wornArm(c);
+ const armB=Math.max(arm?arm.ca+arm.e:0,it.braz,g&&g.mage?4:0)+(g&&g.vest&&!(arm&&arm.e)?1:0);/* Vestidura mágica: +1, si la armadura no es ya mágica */
+ const shB=Math.max(sh?sh.ca+sh.e:0,cb.escudo?4:0);
  const dexA=Math.min(m.des,arm?arm.md:99);
  const L=LV(c);
- const haste=cb.prisa>0?1:0,dodge=(has('esquiva')?1:0)+haste,nat=cb.robliza||0,monk=c.cls==='monk'?Math.max(0,m.sab)+(L>=5?1:0):0,defl=cb.escFe?2:0;
+ const haste=cb.prisa>0?1:0,dodge=(has('esquiva')?1:0)+haste,nat=Math.max(cb.robliza||0,it.nat),monk=c.cls==='monk'&&!arm&&!sh?Math.max(0,m.sab)+(L>=5?1:0):0,defl=Math.max(cb.escFe?2:0,it.desv)+it.perc;
  const misc=(cb.rage?-2:0)+(cb.def?4:0)+(cb.prone?-4:0)+(cb.carga?-2:0);
  const ac=10+armB+shB+dexA+sm+dodge+monk+defl+nat+misc;
  const touch=10+dexA+sm+dodge+monk+defl+misc;
@@ -58,17 +59,18 @@ function calc(c,g){
  const bab=babOf(c),shk=g&&g.shk>0?2:0;
  /* Moral: Heroísmo (+2) y Auxilio (+1) no se apilan con otros bonos de moral; suerte: Plegaria y Favor divino tampoco entre sí. */
  const luck=cb.pleg>0?1:0,moral=Math.max((cb.valor?1:0)+(cb.bend?1:0),cb.heroe?2:0,cb.aux?1:0),castB=moral+Math.max(cb.favor?1:0,luck)+haste;
- const atkB=castB+(cb.armaMag?1:0)-shk;
- const dmgB=(cb.valor?1:0)+Math.max(cb.favor?1:0,luck)+(cb.armaMag?1:0);
- const w=ARMS[K.kit.m],rw=K.kit.r?ARMS[K.kit.r]:null;
+ /* Arma mágica (el conjuro) y el bonificador del arma no se suman; la gran calidad solo da +1 al ataque. */
+ const atkB=castB-shk,dmgB=(cb.valor?1:0)+Math.max(cb.favor?1:0,luck);
+ const mi=itemOf(E.m)||itemOf('sinArmas'),ri=itemOf(E.r),w=mi.w,rw=ri?ri.w:null;
+ const enh=i=>Math.max(i.e,cb.armaMag?1:0),hitE=i=>Math.max(enh(i),i.gc);
  const foc=(has('soltura')||c.domain==='guerra')?1:0;
  /* El impacto sin armas del monje pasa a 1d8 (1d6 si es Pequeño) a nivel 4. */
- const ki=c.cls==='monk'&&L>=4&&K.kit.m==='sinArmas';
- const mw={...w,die:ki?(sm?'1d6':'1d8'):sm?w.ds:w.d,st:(w.h===2&&m.fue>0?Math.floor(m.fue*1.5):m.fue)+dmgB+(has('especial')?2:0)};
- const ma=bab+m.fue+sm+foc+atkB;
+ const ki=c.cls==='monk'&&L>=4&&mi.b==='sinArmas';
+ const mw={...w,n:mi.n,b:mi.b,die:ki?(sm?'1d6':'1d8'):sm?w.ds:w.d,st:(w.h===2&&m.fue>0?Math.floor(m.fue*1.5):m.fue)+dmgB+enh(mi)+(has('especial')?2:0)};
+ const ma=bab+m.fue+sm+foc+atkB+hitE(mi);
  let rwo=null,ra=0;
- if(rw){const pb=has('bocajarro')?1:0;rwo={...rw,die:sm?rw.ds:rw.d,st:(rw.r==='honda'?m.fue:rw.r==='arco'?Math.min(0,m.fue):0)+pb+dmgB};ra=bab+m.des+sm+pb+atkB}
- const res=(cb.resist?1:0)+luck+(cb.heroe?2:0)+(c.cls==='pala'&&L>=2?Math.max(0,m.car):0),sa=R.saveAll||0;
+ if(rw){const pb=has('bocajarro')?1:0;rwo={...rw,n:ri.n,b:ri.b,die:sm?rw.ds:rw.d,st:(rw.r==='honda'?m.fue:rw.r==='arco'?Math.min(0,m.fue):0)+pb+dmgB+enh(ri)};ra=bab+m.des+sm+pb+atkB+hitE(ri)}
+ const res=Math.max(cb.resist?1:0,it.res)+luck+(cb.heroe?2:0)+(c.cls==='pala'&&L>=2?Math.max(0,m.car):0),sa=R.saveAll||0;
  const fo=svOf(K.fo,L)+m.con+sa+(has('fort')?2:0)+(c.fam==='rata'?2:0)+res-shk;
  const re=svOf(K.re,L)+m.des+sa+(has('refl')?2:0)+(c.fam==='comadreja'?2:0)+haste+res-shk;
  const vo=svOf(K.vo,L)+m.sab+sa+(has('vol')?2:0)+(cb.rage?2:0)+res-shk;
@@ -76,7 +78,7 @@ function calc(c,g){
  const acp=(arm?arm.acp:0)+(sh?sh.acp:0);
  const sk={};let spent=0;
  for(const [id,n,a,tr] of SK){const p=c.ranks[id]||0;spent+=p;const cs=K.sk.includes(id);const rk=cs?p:p/2;
-  let t=Math.floor(rk)+m[a]+(R.sk[id]||0)+featSk(c,id)+(FAMSK[c.fam]&&FAMSK[c.fam][0]===id?FAMSK[c.fam][1]:0)-shk+luck+(cb.heroe?2:0);
+  let t=Math.floor(rk)+m[a]+(R.sk[id]||0)+featSk(c,id)+(FAMSK[c.fam]&&FAMSK[c.fam][0]===id?FAMSK[c.fam][1]:0)-shk+luck+(cb.heroe?2:0)+(it.sk[id]||0);
   if(id==='eso'&&sm)t+=4;
   if(ACPS.includes(id))t+=acp*(id==='nad'?2:1);
   sk[id]={p,rk,cs,tot:t,ok:!tr||rk>0,n,a,tr};}
@@ -84,9 +86,10 @@ function calc(c,g){
  return{castB,lv:L,cls:c.cls,ab,base,m,ac,touch,ff,hpMax,bab,ma,mw,ra,rw:rwo,fo,re,vo,init,sk,spent,sp,acp,sm,has,slots:slotsOf(c,base),paOk:has('poder')&&bab>=1,arm,sh}
 }
 const LV=c=>c.lvl||1;
-/* Velocidad en metros: la armadura intermedia (escamas) la reduce, menos a los enanos; el
-   movimiento rápido del bárbaro y del monje (nivel 3) suma 3 m. */
-const speedOf=c=>{const v=RACES[c.race].vel,slow=CL[c.cls].kit.arm==='escamas'&&c.race!=='enano';return(slow?(v===9?6:4.5):v)+(c.cls==='barb'||c.cls==='monk'&&LV(c)>=3?3:0)};
+/* Velocidad en metros: la armadura intermedia o pesada la reduce, menos a los enanos; el
+   movimiento rápido del bárbaro y del monje sin armadura (nivel 3) suma 3 m. Las botas de zancadas
+   dan una mejora, como el monje: no se suman. */
+const speedOf=c=>{const v=RACES[c.race].vel,a=wornArm(c).arm,slow=a&&a.t!=='l'&&c.race!=='enano',bot=eqSum(c).vel;return(slow?(v===9?6:4.5):v)+(c.cls==='barb'?3+bot:Math.max(bot,c.cls==='monk'&&LV(c)>=3&&!a?3:0))};
 
 const babOf=c=>Math.floor(LV(c)*BABT[c.cls]);
 const svOf=(v,L)=>v===2?2+Math.floor(L/2):Math.floor(L/3);
@@ -94,7 +97,7 @@ const svOf=(v,L)=>v===2?2+Math.floor(L/2):Math.floor(L/3);
 const skPerAt=(c,n)=>Math.max(1,CL[c.cls].sp+md(intAt(c,n)))+(c.race==='humano'?1:0);
 const skPer=c=>skPerAt(c,LV(c));
 /* Nivel de lanzador: el paladín y el explorador lanzan como la mitad de su nivel. */
-const casterLv=c=>['pala','expl'].includes(c.cls)?Math.floor(LV(c)/2):LV(c);
+const casterLv=c=>ICAST?ICAST.cl:['pala','expl'].includes(c.cls)?Math.floor(LV(c)/2):LV(c);
 /* Dados de ataque furtivo del pícaro: 1d6 cada dos niveles (1d6, 2d6 a nivel 3, 3d6 a nivel 5). */
 const sneakD=c=>Math.ceil(LV(c)/2);
 /* Penalizador de la ráfaga de golpes del monje: −2, y −1 a nivel 5. */
@@ -147,7 +150,7 @@ function pickSlot(id){const c=S.c,u=S.g.used,sl=calc(c).slots,lv=spLv(id,c.cls),
 /* Trucos a voluntad en modo heroico. */
 const atWill=id=>SP[id].lv===0&&S.c.hero!==false;
 function canCast(id){const sl=calc(S.c).slots;if(!sl)return false;return atWill(id)?sl.s0>0:pickSlot(id).l>=0}
-function useSlot(id){if(atWill(id))return;const u=S.g.used,p=pickSlot(id),k=p.dom?(p.l===1?'d':'d'+p.l):p.l<0?spLv(id,S.c.cls):p.l;u[k]=(u[k]||0)+1}
+function useSlot(id){if(ICAST){ICAST.lost=1;return}if(atWill(id))return;const u=S.g.used,p=pickSlot(id),k=p.dom?(p.l===1?'d':'d'+p.l):p.l<0?spLv(id,S.c.cls):p.l;u[k]=(u[k]||0)+1}
 /* Nivel del espacio que gastaría ahora el conjuro (para avisar si usa uno superior). */
 const slotFor=id=>atWill(id)?0:pickSlot(id).l;
 /* Lista de espacios para los textos: «2 de nivel 1, 1 de nivel 2» (g: los que quedan hoy). */
@@ -155,5 +158,5 @@ function slotParts(c,sl,g,hl0){const u=g?g.used:{},p=[];
  for(const l of slotLvs(sl)){if(l===0){p.push(c.hero!==false?hl0:(g?Math.max(0,sl.s0-u[0]):sl.s0)+' de nivel 0');continue}
   if(l===1&&!sl.s1||l>1&&!sl['s'+l])continue;p.push(`${g?Math.max(0,sl['s'+l]-(u[l]||0)):sl['s'+l]} de nivel ${l}`)}
  return p}
-const saveDC=id=>{const C=calc(S.c);return 10+spLv(id,S.c.cls)+C.m[C.slots.k]};
-const cureCL=(mx=5)=>Math.min(mx,casterLv(S.c)+(S.c.domain==='curacion'?1:0));
+const saveDC=id=>{if(ICAST)return ICAST.dc;const C=calc(S.c);return 10+spLv(id,S.c.cls)+C.m[C.slots.k]};
+const cureCL=(mx=5)=>Math.min(mx,casterLv(S.c)+(S.c.domain==='curacion'&&!ICAST?1:0));

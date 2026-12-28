@@ -26,8 +26,10 @@ la animación, desde el panel de dados.
 | `css/estilos.css` | Todos los estilos |
 | `js/datos.js` | Las tablas: razas, clases, habilidades, armas, armaduras, dotes, conjuros, dominios, familiares, enemigos y sus dibujos, nombres, apariencia, trasfondos, rasgos de clase, conjuros por día y dotes por nivel (1 a 5) y PX por nivel |
 | `js/reglas.js` | Utilidades y reglas: dados (`d`, `dice`), modificadores, `calc` (la hoja derivada del personaje), espacios de conjuro, ataque base, salvaciones, usos diarios y lanzamiento de conjuros |
+| `js/objetos.js` | El equipo y los objetos: calidades y precios de armas y armaduras, objetos mágicos (`OBJ`), pociones, pergaminos y varitas, competencias de cada clase y lo que suman a la hoja |
 | `js/creacion.js` | La creación del personaje: los ocho pasos, la validación, la vista previa y la hoja de personaje |
 | `js/aventura.js` | El estado de la partida, las opciones y pruebas de cada escena, las escenas de la aventura (`N`) y los combates de cada escena (`FIGHTS`) |
+| `js/tienda.js` | La tienda de Zenobia en Valdehondo, la pantalla de mochila y equipo, el botín de los combates y los hallazgos |
 | `js/combate.js` | El combate por turnos: iniciativa, ataques, conjuros, acciones especiales, turno de los enemigos, Morvan y la pantalla de combate |
 | `js/conjuros.js` | Los conjuros de nivel 2 y 3: efectos en combate, criaturas convocadas (`SUM`, en `datos.js`), conjuros que se conocen por clase o dominio y la elección de conjuros pendientes |
 | `js/mapa.js` | Los mapas con casillas: terreno (`TER`), distancias, línea de efecto y cobertura, los mapas de la aventura (`MAPS`), la lectura y corrección de los que dibuja el DM y el dibujo en SVG |
@@ -64,9 +66,25 @@ mismas variables globales. Por eso **el orden de carga en `index.html` importa**
 - **`pruebas/mapas.js`** (opcional, igual que los anteriores): comprueba con dados fijados las
   reglas de posición, los mapas del DM y la memoria, y juega combates al azar en todos los mapas.
 
+- **`pruebas/tienda.js`** (opcional, igual que los anteriores): comprueba precios, bonificadores que no se
+  apilan, competencias, uso de objetos y lo que se conserva entre aventuras, y juega combates al azar con objetos.
+
 Si cambias una regla a propósito, los resultados esperados dejarán de coincidir:
 revisa las diferencias y regenera `pruebas/esperado.js` con
 `node pruebas/ejecutar.js --generar`.
+
+## Tienda, equipo y objetos mágicos
+
+Se entra en la tienda desde la posada, al terminar una aventura y antes o después de una aventura
+libre. Los precios son los del SRD 3.5 y se vende a la mitad. El equipo (`c.eq`), la mochila (`c.bag`),
+el oro y las pociones pasan de una aventura a otra.
+
+El oro sale del botín de los humanoides vencidos (2d6 × PX/10) y de las recompensas, y al terminar la
+aventura del molino hay un hallazgo al azar que sirve a tu clase. El DM con IA puede dar un objeto por aventura.
+
+Simplificaciones: no se cuentan el peso ni la munición; no se puede equipar lo que tu clase no sabe usar;
+el equipo se cambia fuera del combate; las varitas se venden con pocas cargas, al precio proporcional; y la
+tienda tiene de todo, aunque en una aldea el SRD pondría un tope de precio.
 
 ## DM con IA
 

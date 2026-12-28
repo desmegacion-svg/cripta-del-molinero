@@ -65,7 +65,7 @@ const noFlank=()=>S.c.cls==='barb'&&LV(S.c)>=5;/* Esquiva asombrosa mejorada */
 function posMod(e,mode){const cm=S.g.cmb,p=pPos(),o={b:0,ac:0,flk:false,t:[],d:mdist(p,e.p)};
  if(mode==='m'){if(flankP(p,e)){o.flk=true;o.b+=2;o.t.push('flanqueo +2')}if(sight(cm.map,p,e.p,[],true).cov)o.ac=4}
  else{const s=sight(cm.map,p,e.p,allPos());if(s.cov)o.ac=4;
-  if(mode==='r'){const C=calc(S.c,S.g),inc=C.rw?RINC[C.rw.n]||12:12,far=Math.floor((o.d-1)/inc);if(far>0){o.b-=2*far;o.t.push(`distancia −${2*far}`)}if(o.d>6&&C.has('bocajarro')){o.b--;o.noPB=1}}
+  if(mode==='r'){const C=calc(S.c,S.g),inc=C.rw?RINC[ARMS[C.rw.b].n]||12:12,far=Math.floor((o.d-1)/inc);if(far>0){o.b-=2*far;o.t.push(`distancia −${2*far}`)}if(o.d>6&&C.has('bocajarro')){o.b--;o.noPB=1}}
   if(mine().some(k=>k!=='p'&&mAdj(cm.pos[k],e.p))){o.b-=4;o.t.push('tu aliado está pegado a él: −4')}}
  if(o.ac)o.t.push('cobertura: +4 a su CA');return o}
 /* Ataque de un enemigo desde su casilla contra k. */
@@ -141,7 +141,7 @@ function spWhy(id,e){const cm=cmT();if(!cm)return'';if(TOUCH.includes(id)){if(!e
  const r=SPR[id];if(r){if(!los(pPos(),e.p))return'No ves al objetivo';if(mdist(pPos(),e.p)>cells(r))return`Fuera de alcance (${mts(cells(r))})`}return''}
 /* Lanzar bajo amenaza (SRD): a la defensiva, Concentración CD 15 + nivel; si no, provoca y, si te
    hieren, Concentración CD 10 + daño + nivel. Si falla, el conjuro se pierde. */
-function castOk(id){const g=S.g,cm=g.cmb;if(!threats().length)return true;const lv=spLv(id,S.c.cls),b=calc(S.c,g).sk.cnc.tot;let dc=15+lv;
+function castOk(id){const g=S.g,cm=g.cmb;if(ICAST&&ICAST.k==='var'||!threats().length)return true;/* una varita no provoca */const lv=spLv(id,S.c.cls),b=calc(S.c,g).sk.cnc.tot;let dc=15+lv;
  if(!cm.def){const h=g.hp+g.thp;if(!provoke())return false;const x=h-g.hp-g.thp;if(x<=0)return true;dc=10+x+lv}
  const r=d(20),ok=r+b>=dc,line=`Concentración: d20 (${r}) ${sg(b)} = ${r+b} contra CD ${dc} → ${ok?'mantienes el conjuro':'pierdes el conjuro'}`;setDie(r,line);clog(line);if(!ok)useSlot(id);return ok}
 /* Prepara la acción a. Devuelve '' si se puede hacer, 'fin' si ya se ha gastado sin efecto

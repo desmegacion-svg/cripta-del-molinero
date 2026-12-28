@@ -25,10 +25,10 @@ function libCr(L,t){L.cr=L.cr||[];t=mtx(t,200);if(t){L.cr.push(t);if(L.cr.length
 const libStory=L=>L.cie||(L.cr||[]).slice(-4).join(' ')||L.tit||'';
 function libPush(L,t){L.h.push(t);while(L.h.length>LIB.keep){L.h.shift();L.sc=Math.max(0,(L.sc||0)-1)}}
 
-/* Empieza una aventura libre con el mismo personaje: conserva PX, oro y pociones. */
-function startLibre(){const o=S.g,from=o.node==='final'||o.node==='libre'&&o.lib&&o.lib.fin?'final':'intro';const keep={xp:o.xp,gold:o.gold,pots:o.pots};
- newGame(keep.xp);const g=S.g;g.gold=keep.gold;g.pots=Math.max(g.pots,keep.pots);
- g.lib={n:0,tit:'',sum:'',h:[],sc:0,ops:[],fight:null,fin:false,map:null,cr:[],nom:'',px:0,gold:0,pots:0,restAt:-99,from,tema:'',err:''};go('libre')}
+/* Empieza una aventura libre con el mismo personaje: conserva PX, oro, pociones y equipo. */
+function startLibre(){const o=S.g,from=o.node==='final'||o.node==='libre'&&o.lib&&o.lib.fin?'final':'intro';const keep={xp:o.xp};
+ newGame(keep.xp);const g=S.g;
+ g.lib={n:0,tit:'',sum:'',h:[],sc:0,ops:[],fight:null,fin:false,map:null,cr:[],nom:'',px:0,gold:0,pots:0,obj:0,restAt:-99,from,tema:'',err:''};go('libre')}
 
 function libStart(i){const L=S.g.lib;if(!L||L.n||dmBusy)return;L.tema=i>=0?(i?LIB_TEMAS[i]:''):dmDraft.trim().slice(0,300);dmDraft='';libSend('',true)}
 
@@ -37,7 +37,7 @@ function libFight(){const g=S.g,L=g.lib;if(!L||!L.fight||g.cmb)return;L.sel=null
 function libPrompt(q,start){const g=S.g,L=g.lib,c=S.c;
  const foes=Object.keys(LIB_FOES).map(k=>`- ${k}: ${EN[k].n}, ${EN[k].xp} PX, ${EN[k].hp} PG, CA ${EN[k].ac}. ${LIB_FOES[k]}`).join('\n');
  const recent=L.h.slice(start?L.h.length:-(LIB.hist+1),-1).map(t=>t.ev?`[${t.ev}]`:`${t.q?'Jugador: '+t.q+'\n':''}${t.lines.length?'Tiradas: '+t.lines.join(' | ')+'\n':''}${t.fxt?'Efectos: '+t.fxt+'\n':''}DM: ${t.a||'(sin respuesta)'}`).join('\n\n');
- const left={px:LIB.advPx*libPx()-L.px,gold:LIB.advGold-L.gold,pots:LIB.advPots-L.pots};
+ const left={px:LIB.advPx*libPx()-L.px,gold:LIB.advGold*libPx()-L.gold,pots:LIB.advPots-L.pots};
  return `Eres el Dungeon Master de una partida en solitario de D&D 3.5 (reglas del SRD), en español neutro, sin vosotros ni expresiones de España. Es una AVENTURA LIBRE que inventas tú, escena a escena, para un único personaje de nivel ${LV(c)}. El código del juego lleva las reglas: tiradas, combates, PX, PG y tesoro. Tú narras, das voz a los PNJ y decides qué pasa, dentro de los límites de tus herramientas.
 
 CÓMO RESPONDER
@@ -53,7 +53,7 @@ REGLAS DE LA AVENTURA
 - Pon en «puntos» de 2 a 5 cosas con las que se pueda hacer algo (personas, puertas, objetos, sitios), también visibles en tu narración. Lo oculto (trampas, emboscadas, puertas secretas) NO va en el mapa: guárdalo en el resumen. El jugador puede acercarse a los puntos y colocarse antes de actuar; ten en cuenta dónde está.
 - Combate: no lo resuelvas narrando. Cuando empiece una pelea, narra hasta que se desenvainan las armas y pasa «combate» a «resolver» (sin opciones). Usa solo los monstruos de la lista, de 1 a 4, y la suma de sus PX no puede pasar de ${libBudget()}. En «posiciones» di dónde sale cada enemigo, en el mismo orden: la letra de un punto o «columna,fila» (desde 1,1 arriba a la izquierda). Usa el escenario: arqueros detrás de cobertura, otros cerrando la salida. El juego lleva el movimiento, la cobertura y el flanqueo. «sorpresa» solo si el personaje la ha ganado (sigilo con éxito, emboscada suya). No todo se resuelve luchando: los PNJ pueden negociar, huir o rendirse.
 - El juego da los PX de los combates. Tú puedes dar PX por superar retos sin luchar o por cumplir objetivos: como mucho ${LIB.turnPx*libPx()} por respuesta y ${left.px} más en esta aventura.
-- Tesoro: oro (como mucho ${LIB.turnGold} por respuesta; quedan ${left.gold}) y pociones de curar heridas leves (como mucho 1 por respuesta; quedan ${left.pots}). No des otros objetos mágicos ni equipo: el juego no los puede usar.
+- Tesoro: oro (como mucho ${LIB.turnGold*libPx()} por respuesta; quedan ${left.gold}) y pociones de curar heridas leves (como mucho 1 por respuesta; quedan ${left.pots}). ${L.obj?'Ya has dado el objeto especial de esta aventura: no des más objetos ni equipo.':'Además, UN solo objeto especial en toda la aventura, como recompensa de un momento importante (el enfrentamiento final, un secreto bien guardado, el pago de alguien agradecido): pásalo en «objeto» con un id de la lista de OBJETOS. No des otros objetos ni equipo. El juego ya suma solo el botín de los enemigos vencidos.'}
 - Daño fuera de combate (trampas, caídas, venenos): como mucho ${LIB.dmg}, y normalmente después de una tirada o salvación fallida.
 - «descanso» solo si el personaje descansa de verdad 8 horas en un sitio razonablemente seguro (recupera conjuros y usos diarios).
 - Cuando el objetivo se cumpla, o fracase sin remedio, narra el desenlace, da la recompensa que toque y pon «fin».
@@ -64,7 +64,7 @@ ${MEM_RULES}
 MONSTRUOS DISPONIBLES (id: nombre, PX, PG, CA, notas)
 ${foes}
 
-PERSONAJE
+${L.obj?'':`OBJETOS QUE PUEDES DAR (id: nombre)\n${lootList(c).map(id=>`- ${id}: ${itemOf(id).n}`).join('\n')}\n\n`}PERSONAJE
 ${dmChar(g)}
 
 MEMORIA DE LA CAMPAÑA (aventuras anteriores y lo guardado con «recordar»)
@@ -105,6 +105,7 @@ function libTools(g,turn){return[dmRollTool(g,'libre',turn),memTool(g,'libre',tu
    px:{type:'integer',description:'PX por un reto superado sin luchar o un objetivo cumplido (0 si ninguno).'},
    oro:{type:'integer',description:'Monedas de oro que gana (0 si ninguna).'},
    pociones:{type:'integer',description:'Pociones de curar heridas leves que gana (0 o 1).'},
+   objeto:{type:'string',description:'Id de un objeto de la lista de OBJETOS que gana. Como mucho uno en toda la aventura; vacío si ninguno.'},
    danio:{type:'integer',description:'Daño que recibe fuera de combate (0 si ninguno).'},
    descanso:{type:'boolean',description:'true si descansa 8 horas en un lugar seguro.'},
    combate:{type:'object',properties:{enemigos:{type:'array',items:{type:'string',enum:Object.keys(LIB_FOES)}},sorpresa:{type:'boolean'},posiciones:{type:'array',items:{type:'string'},description:'Dónde sale cada enemigo: letra de un punto del mapa o «columna,fila».'}},required:['enemigos'],description:'Empieza un combate contra estos monstruos (ids de la lista).'},
@@ -114,7 +115,9 @@ function libTools(g,turn){return[dmRollTool(g,'libre',turn),memTool(g,'libre',tu
   execute:(a)=>{if(S.g!==g||g.node!=='libre')throw new Error('La partida ha cambiado');const L=g.lib,fx={};
    fx.resumen=String(a.resumen||'').slice(0,LIB.sum);fx.suceso=mtx(a.suceso,200);fx.aventura=mtx(a.aventura,60);fx.cierre=mtx(a.cierre,420);fx.exito=a.exito!==false;fx.titulo=String(a.titulo||'').trim().slice(0,60);
    const n=(v,max)=>Math.max(0,Math.min(max,Math.round(+v)||0));
-   fx.px=n(a.px,Math.min(LIB.turnPx*libPx(),LIB.advPx*libPx()-L.px));fx.oro=n(a.oro,Math.min(LIB.turnGold,LIB.advGold-L.gold));fx.pociones=n(a.pociones,Math.min(1,LIB.advPots-L.pots));fx.danio=n(a.danio,LIB.dmg);
+   fx.px=n(a.px,Math.min(LIB.turnPx*libPx(),LIB.advPx*libPx()-L.px));fx.oro=n(a.oro,Math.min(LIB.turnGold*libPx(),LIB.advGold*libPx()-L.gold));fx.objeto=null;
+   if(a.objeto){const id=String(a.objeto).trim();if(L.obj)return{error:'Ya has dado el objeto especial de esta aventura. Vuelve a llamar a resolver sin objeto.'};if(!lootList(S.c).includes(id))return{error:'Ese objeto no está en la lista de OBJETOS. Usa uno de sus ids o ninguno.'};fx.objeto=id}
+   fx.pociones=n(a.pociones,Math.min(1,LIB.advPots-L.pots));fx.danio=n(a.danio,LIB.dmg);
    fx.descanso=!!a.descanso;if(fx.descanso&&L.n-L.restAt<LIB.rest)return{error:'El personaje descansó hace muy poco: no puede volver a descansar todavía. Vuelve a llamar a resolver sin descanso.'};
    fx.fin=!!a.fin;
    /* mapa: al primer fallo se le explica a Claude; al segundo vale lo que se haya podido arreglar */
@@ -141,6 +144,7 @@ function libApply(g,turn){const L=g.lib,fx=turn.fx,dia=memApply(g,turn,L.nom||L.
  if(fx.px){g.xp+=fx.px;L.px+=fx.px;ex.push(`+${fx.px} PX`)}
  if(fx.oro){g.gold+=fx.oro;L.gold+=fx.oro;ex.push(`+${fx.oro} po`)}
  if(fx.pociones){g.pots+=fx.pociones;L.pots+=fx.pociones;ex.push('+1 poción de curar heridas leves')}
+ if(fx.objeto){bagAdd(S.c,fx.objeto,LOT(fx.objeto));L.obj=1;ex.push('Consigues: '+low(itemOf(fx.objeto).n))}
  if(fx.descanso){const b=g.hp;rest();L.restAt=L.n;ex.push(`Descansas: recuperas conjuros y usos diarios (+${g.hp-b} PG)`);glog('Descansas ocho horas.')}
  if(fx.danio){hurtP(fx.danio);ex.push(`${fx.danio} de daño`);glog(`Recibes ${fx.danio} de daño.`)}
  L.ops=fx.combate||fx.fin?[]:fx.opciones;
@@ -184,7 +188,7 @@ function rLibre(){const g=S.g,L=g.lib||{h:[],ops:[]};let h=`<section class="scen
  if(!DM){return h+`<p>${DMSTATE==='wait'?'Conectando con el DM…':'El DM con IA solo funciona cuando abres el juego dentro de Claude. Desde aquí puedes volver a la aventura del molino con tu personaje.'}</p>${DMSTATE==='wait'?'':'<div class="choices"><button class="choice" data-a="libquit"><span>Volver a Valdehondo</span><span class="ck">Conservas tu experiencia</span></button></div>'}</section>`}
  if(!L.n&&!dmBusy){return h+`<p>El DM con IA inventará una aventura solo para ${esc(S.c.name||'tu personaje')}: lugares, personajes con los que hablar y enemigos del SRD. Las tiradas, los combates, los PX y el tesoro los sigue llevando el juego.</p><p>Elige un tipo de aventura o escribe la tuya.</p>
  ${L.err?`<p class="dme">${esc(L.err)}</p>`:''}
- <div class="choices">${LIB_TEMAS.map((t,i)=>`<button class="choice" data-a="libtema" data-v="${i}"><span>${esc(t)}</span><span class="ck">→</span></button>`).join('')}</div>
+ <div class="choices">${LIB_TEMAS.map((t,i)=>`<button class="choice" data-a="libtema" data-v="${i}"><span>${esc(t)}</span><span class="ck">→</span></button>`).join('')}${shopBtn()}</div>
  <div class="dm"><label class="dmin"><span class="sr">Tu aventura</span><textarea data-dm rows="2" maxlength="300" placeholder="O descríbela tú. Ej.: «Una caravana desaparecida en las montañas»">${esc(dmDraft)}</textarea></label>
  <div class="dmrow"><button class="btn" data-a="libstart">Empezar esta aventura</button><small>Cada respuesta del DM gasta uso de Claude.</small></div></div></section>`}
  const turns=L.h.slice(L.sc||0).map((t,i,A)=>{const live=dmBusy&&i===A.length-1;
@@ -194,7 +198,7 @@ function rLibre(){const g=S.g,L=g.lib||{h:[],ops:[]};let h=`<section class="scen
  if(!L.fin)h+=rLibMap();
  if(dmBusy)return h+`<div class="dmrow"><button class="btn" disabled>El DM está narrando…</button></div></section>`;
  if(L.fin){h+=`<div class="result ok"><p><b>Fin de la aventura.</b> Experiencia total: <b>${g.xp} PX</b>. ${LV(S.c)>=2?'Eres de nivel '+LV(S.c)+'. '+lvNext(g.xp,S.c):lvNext(g.xp,S.c)}</p></div>
-  <div class="choices">${canLevel()?`<button class="choice" data-a="lvup"><span>Subir a nivel ${LV(S.c)+1}</span><span class="ck">Reglas SRD 3.5</span></button>`:''}<button class="choice" data-a="libnew"><span>Otra aventura con el DM</span><span class="ck">Conservas PX, oro y pociones</span></button><button class="choice" data-a="libquit"><span>Volver a la aventura del molino</span><span class="ck">Conservas tu experiencia</span></button><button class="choice" data-a="newc"><span>Crear otro personaje</span></button></div></section>`;return h}
+  <div class="choices">${canLevel()?`<button class="choice" data-a="lvup"><span>Subir a nivel ${LV(S.c)+1}</span><span class="ck">Reglas SRD 3.5</span></button>`:''}<button class="choice" data-a="libnew"><span>Otra aventura con el DM</span><span class="ck">Conservas PX, oro y equipo</span></button>${shopBtn()}<button class="choice" data-a="libquit"><span>Volver a la aventura del molino</span><span class="ck">Conservas PX, oro y equipo</span></button><button class="choice" data-a="newc"><span>Crear otro personaje</span></button></div></section>`;return h}
  if(L.fight){const ct={};L.fight.en.forEach(k=>ct[EN[k].n]=(ct[EN[k].n]||0)+1);
   return h+`<div class="choices"><button class="choice" data-a="libfight"><span>¡A luchar! ${esc(Object.entries(ct).map(([n,k])=>k>1?`${k} × ${n}`:n).join(', '))}</span><span class="ck">${L.fight.sur?'Asalto sorpresa':'Combate'}</span></button></div>${rXrow()}</section>`}
  h+=`<div class="choices">${(L.ops||[]).map((o,i)=>`<button class="choice" data-a="libop" data-v="${i}"><span>${esc(o)}</span><span class="ck">→</span></button>`).join('')}</div>

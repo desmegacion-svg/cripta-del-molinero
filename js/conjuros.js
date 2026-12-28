@@ -25,7 +25,7 @@ const cureDice=id=>CURE[id][0]+'+'+cureCL(CURE[id][1]);
 const falseLife=()=>{const g=S.g,x=pdice('1d10+'+Math.min(10,casterLv(S.c))).t;g.thp=Math.max(g.thp,x);return x};
 
 /* PG extra mientras dura Resistencia de oso: +4 Con dan +2 PG por nivel. */
-const osoHp=(c,g)=>g&&g.cmb&&g.cb&&g.cb.oso?2*LV(c):0;
+const osoHp=(c,g)=>g&&g.cmb&&g.cb&&g.cb.oso?Math.max(0,4-(eqSum(c).ab.con||0))/2*LV(c):0;
 function endOso(){const g=S.g,x=osoHp(S.c,g);if(!x)return;g.cb.oso=0;if(g.hp>0)g.hp=Math.max(1,g.hp-x)}
 
 /* Un ataque o conjuro contra un enemigo te hace visible; el ataque que rompe la
