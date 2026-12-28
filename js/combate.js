@@ -110,7 +110,7 @@ function pAct(a,v){const g=S.g,cm=g.cmb,c=S.c,C=calc(c,g),e=tgtE();
 
 function checkEnd(){const g=S.g,cm=g.cmb;if(g.hp<=0&&!secondWind()){endRage(true);checkOver();return true}
  const act=active();if(act.length&&act.every(e=>e.st.sleep)){act.forEach(e=>{e.hp=0;clog(`Rematas a ${e.nm}, que sigue dormido.`)})}
- if(!active().length){let xp=0;cm.en.forEach(e=>xp+=e.xp);g.xp+=xp;endRage(false);endOso();if(g.cb.aux)g.thp=0;g.shk=0;g.lost=false;const win=cm.win;const log=cm.lg.slice(-4);if(cm.map&&g.lib&&g.lib.map)g.lib.map.j=cm.pos.p;g.cmb=null;g.cb={};let hr='';if(S.c.hero!==false){const x=heal(Math.ceil((calc(S.c,g).hpMax-g.hp)/2));if(x)hr=` Recuperas el aliento: +${x} PG.`}g.res={txt:`<b>¡Victoria!</b> +${xp} PX.${hr}`,next:win,line:log.join(' · '),ok:true};return true}
+ if(!active().length){ptWin(cm);let xp=0;cm.en.forEach(e=>xp+=e.xp);g.xp+=xp;endRage(false);endOso();if(g.cb.aux)g.thp=0;g.shk=0;g.lost=false;const win=cm.win;const log=cm.lg.slice(-4);if(cm.map&&g.lib&&g.lib.map)g.lib.map.j=cm.pos.p;g.cmb=null;g.cb={};let hr='';if(S.c.hero!==false){const x=heal(Math.ceil((calc(S.c,g).hpMax-g.hp)/2));if(x)hr=` Recuperas el aliento: +${x} PG.`}g.res={txt:`<b>¡Victoria!</b> +${xp} PX.${hr}`,next:win,line:log.join(' · '),ok:true};return true}
  return false}
 function endRage(silent){const g=S.g;if(g.cb.rage){g.cb.rage=0;g.fat=1;if(g.hp>0)g.hp=Math.max(1,g.hp-rageHp(S.c));if(!silent&&g.cmb)clog('La furia se apaga y quedas fatigado (−2 Fue y Des).')}}
 function afterP(){const g=S.g,cm=g.cmb;if(g.shk>0)g.shk--;

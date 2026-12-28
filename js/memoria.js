@@ -25,7 +25,7 @@ function memSave(g,a,av=''){const M=memOf(g),out=[];
  if(a.hilos!=null)M.hilos=mtx(a.hilos,MEMX.hilos);
  mtrim(M.pnj,MEMX.pnj);mtrim(M.pro,MEMX.pro,x=>x.e!=='abierta');mtrim(M.hec,MEMX.hec);return out}
 /* Cierra una aventura en el diario. */
-function memAdv(g,t,r,fin){const M=memOf(g);M.av.push({t:mtx(t,60)||'Aventura sin título',r:mtx(r,420),fin:mtx(fin,30)});mtrim(M.av,MEMX.av)}
+function memAdv(g,t,r,fin){const M=memOf(g),a={t:mtx(t,60)||'Aventura sin título',r:mtx(r,420),fin:mtx(fin,30)};M.av.push(a);ptAdv(g,a.t,a.r,a.fin);mtrim(M.av,MEMX.av)}
 /* La aventura del molino también deja huella (la apunta el juego, sin DM). */
 function memMolino(g){const f=g.f,av='La cripta del molinero';
  memSave(g,{personas:[{nombre:'Irene Malvar',actitud:'aliado',nota:'Alcaldesa de Valdehondo. Le debe la vida de Tomé y Lía y le pagó cien monedas de oro.'},{nombre:'Tomé y Lía',actitud:'amistoso',nota:'Los dos niños que rescató de la cripta del molino.'},
@@ -53,11 +53,10 @@ function memTool(g,node,turn){return{name:'recordar',description:'Guarda en la m
 /* Lo recordado se aplica al cerrar el turno, para que un error a mitad no deje nada a medias. */
 function memApply(g,turn,av){if(!turn.mem)return'';const l=[];turn.mem.forEach(a=>l.push(...memSave(g,a,av)));delete turn.mem;const u=[...new Set(l)];return u.length?'Diario: '+u.join(', '):''}
 
-/* El diario, debajo de la hoja. */
-function rDiary(){const g=S.g,M=g.mem;if(!M||!(M.av.length||M.pnj.length||M.pro.length||M.hec.length))return'';
+/* El diario, debajo de la hoja: la crónica y las notas del jugador (partidas.js) y lo que recuerda el DM. */
+function rDiary(){const g=S.g,M=g.mem||memNew();
  const sec=(t,l)=>l.length?`<h3>${t}</h3><ul>${l.join('')}</ul>`:'';
- return`<details class="card diary" style="margin-top:12px" data-det="dia"${DETS.dia?' open':''}><summary>Diario</summary><p class="note">Lo que el DM recuerda de una aventura a otra.</p>
+ return`<details class="card diary" style="margin-top:12px" data-det="dia"${DETS.dia?' open':''}><summary>Diario</summary>${rCronica()}
  ${sec('Promesas y deudas',M.pro.slice().reverse().map(p=>`<li>${esc(p.t)} <i class="${p.e}">${PROE[p.e]}</i></li>`))}
  ${sec('Gente que conoces',M.pnj.slice().reverse().map(p=>`<li><b>${esc(p.n)}</b> <i>${p.act}</i>${p.t?'<br>'+esc(p.t):''}</li>`))}
- ${sec('Lo que ha cambiado',M.hec.slice().reverse().map(h=>`<li>${esc(h.t)}</li>`))}
- ${sec('Aventuras',M.av.slice().reverse().map(a=>`<li><b>${esc(a.t)}</b>${a.fin?` <i>${esc(a.fin)}</i>`:''}<br>${esc(a.r)}</li>`))}</details>`}
+ ${sec('Lo que ha cambiado',M.hec.slice().reverse().map(h=>`<li>${esc(h.t)}</li>`))}${M.pnj.length||M.pro.length||M.hec.length?'<p class="note">Las promesas, la gente y los cambios también los recuerda el DM con IA.</p>':''}</details>`}

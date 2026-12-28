@@ -223,3 +223,42 @@ body.rolling .mpan,body.rolling .tk rect{visibility:hidden}
 .diary li{margin-bottom:6px}
 .diary i{font-style:normal;color:var(--ac);font-size:14px}
 .diary i.rota{color:#ff8a95}.diary i.cumplida{color:var(--mut)}
+
+/* partidas, logros y crónica */
+.ptbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.ptbar button{background:var(--pn2);color:var(--ink);border:1px solid var(--line);border-radius:999px;min-height:44px;padding:6px 18px;font-weight:700}
+.ptbar button[aria-pressed=true]{background:var(--ac);color:#0f1a19;border-color:var(--ac)}
+.ptbar small{font-weight:400;font-size:14px;margin-left:4px}
+.pth{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.ptl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px;margin-bottom:32px}
+.ptl .card{display:flex;flex-direction:column}
+.ptl .on{border:2px solid var(--ac)}
+.ptl h3{font-size:22px;overflow-wrap:anywhere}
+.ptl p{margin:0 0 4px}.ptl .sub{color:var(--ac)}.ptl .note{margin-bottom:12px}
+.ptl .ptb{margin-top:auto}
+.ptb{display:flex;flex-wrap:wrap;gap:8px}
+.btn.del{border-color:#ff8a95;color:#ff8a95}
+.ptn{background:none;border:2px dashed var(--line);border-radius:14px;color:var(--ink);min-height:120px;padding:16px;text-align:left}
+.ptn:hover{border-color:var(--ac)}
+.ptn b{display:block;font-family:Cinzel,Georgia,serif;font-size:20px}.ptn span{color:var(--mut)}
+.pti{font-size:20px;margin:26px 0 8px}
+.ptw{background:#4a1620;border-radius:10px;padding:12px 14px}
+.ptm{background:#1b2a2b;border:1px solid var(--ac);border-radius:10px;padding:12px 14px}
+#f-copia{font-family:ui-monospace,monospace;overflow-wrap:anywhere}
+.lgl{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:4px 20px}
+.lgl li{display:flex;gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);color:var(--mut)}
+.lgl svg{width:44px;height:44px;flex:none}
+.lgl b,.lgl span,.lgl small{display:block}
+.lgl b{font-family:Cinzel,Georgia,serif;font-size:18px}
+.lgl .on b{color:var(--ink)}
+.lgl small{color:var(--ac);font-size:14px}
+.toast.lgt{background:var(--red);color:#fff;bottom:76px;border:2px solid #f3e7d4;max-width:92vw;text-align:center}
+.cap{margin-bottom:12px}
+.cap p{margin:0 0 4px;font-size:15px}
+.cap small{display:block;color:var(--mut);font-size:14px}
+.cap summary{font-family:inherit;font-size:15px}
+.cap summary::before{content:'▸';margin-right:8px}.cap[open] summary::before{content:'▾'}
+.cap ol{margin:0 0 6px;padding-left:20px;font-size:15px}
+.diary textarea{display:block;width:100%;background:#120f16;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px}
+.diary{scroll-margin-top:12px}
+.diary{overflow-wrap:anywhere}
