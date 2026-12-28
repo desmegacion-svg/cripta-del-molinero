@@ -37,6 +37,8 @@ la animación, desde el panel de dados.
 | `js/dados3d.js` | El modo de dados (3D, simple o apagado) y el módulo `D3` de dados 3D con física |
 | `js/dm.js` | El DM con IA: cuadro de texto libre en cada escena; Claude narra y da voz a los PNJ, y el juego tira los dados y limita lo que puede cambiar (salidas, PX y daño). Solo aparece dentro de Claude |
 | `js/libre.js` | La aventura libre: el DM con IA inventa una aventura escena a escena (opciones, PNJ, encuentros con monstruos del SRD, tesoro, descanso y final), con los límites que pone el juego |
+| `js/valdehondo.js` | La base de la campaña: el mapa del pueblo, los vecinos, los encargos y las decisiones que se recuerdan (`g.vh`, `VHF`). La actitud de cada vecino se lee del Diario |
+| `js/campana.js` | Las tres aventuras enlazadas para niveles 2 a 5 (`c1_*`, `c2_*`, `c3_*`), sus mapas y combates, Rufo, Sabela y Anselmo, y lo que sabe el DM de cada parte (`AVS`) |
 | `js/main.js` | El estado global, la pantalla de juego, `render`, los eventos y el arranque |
 | `pruebas/` | Pruebas (ver abajo) |
 
@@ -64,6 +66,10 @@ mismas variables globales. Por eso **el orden de carga en `index.html` importa**
 - **`pruebas/mapas.js`** (opcional, igual que los anteriores): comprueba con dados fijados las
   reglas de posición, los mapas del DM y la memoria, y juega combates al azar en todos los mapas.
 
+- **`pruebas/campana.js`** (opcional, igual que los anteriores): pinta todas las escenas de la campaña con
+  decisiones al azar, comprueba lo que recuerdan los vecinos y el DM, y juega campañas enteras con todas las clases.
+- **`pruebas/piloto.js`**: atajos para empezar en cualquier capítulo. Solo se añade a la copia de prueba.
+
 Si cambias una regla a propósito, los resultados esperados dejarán de coincidir:
 revisa las diferencias y regenera `pruebas/esperado.js` con
 `node pruebas/ejecutar.js --generar`.
@@ -88,6 +94,16 @@ Dentro de Claude, el juego puede usar a Claude como Dungeon Master (capacidad
 En los dos casos el juego tira los dados con los bonos reales del personaje y limita lo
 que Claude puede cambiar (salidas, PX, oro, pociones, daño, descanso y dificultad de los
 encuentros). `node pruebas/dm-ia.js` lo prueba con un Claude simulado.
+
+## Campaña de Valdehondo
+
+Al terminar el molino puedes quedarte en Valdehondo. El pueblo es la base: un mapa con siete lugares, encargos
+de los vecinos y tres aventuras enlazadas (niveles 2 a 5) que responden a una pregunta: quién enseñó a Morvan a
+alzar muertos. Lo que prometes, cumples o rompes va al Diario, y la actitud de los vecinos decide quién te ayuda
+al final. Entre salidas se descansa del todo; en modo heroico, «Volver a intentarlo» también devuelve las fuerzas.
+
+Rufo, Sabela y Anselmo son personajes propios hechos con las reglas del SRD. Simplificación: el Estallido de sonido
+de Sabela sacude en lugar de aturdir, y los muertos que alza en combate vuelven con la mitad de sus PG.
 
 ## Combate con casillas
 

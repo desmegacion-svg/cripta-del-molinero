@@ -14,6 +14,13 @@ const DM_PX=300,DM_DMG=6,DM_ROLLS=3;
    toda la partida, también al volver a la misma escena (g.dm se vacía al cambiar). */
 const dmPxUsed=(g,n)=>(g.f.dmpx&&g.f.dmpx[n||g.node])||0;
 const dmPxAdd=(g,x)=>{g.f.dmpx=g.f.dmpx||{};g.f.dmpx[g.node]=dmPxUsed(g)+x};
+/* PX que el DM puede dar en una escena (las del pueblo, ninguno). */
+const dmPxMax=()=>N[S.g.node].pxm??DM_PX;
+/* Lo que el DM sabe de cada aventura: n (nombre), no (qué no puede adelantar) y sec (secretos).
+   La escena dice a cuál pertenece con «av»; sin él, es la del molino. */
+const AVS={molino:{n:'La cripta del molinero',no:'los niños están en la cámara final y solo se llega a ella por las escenas. En la escena final, «F:jefeR» solo si Morvan se rinde de verdad.',
+ sec:'Morvan, el sepulturero de Valdehondo, fue expulsado hace un mes por abrir tumbas y juró venganza. Se ha hecho nigromante: tiene a los niños Tomé y Lía atados en una cámara bajo el molino, donde prepara un ritual junto al sarcófago del molinero Anselmo. Le sirven goblins con amuletos de hueso y ha alzado muertos (lobo, esqueletos, zombis). Los esqueletos de la cripta se calman si oyen «Anselmo». La llave del candado de la cámara está en el hatillo de los goblins, entre los sacos del molino. La trampilla del molino tiene una trampa de dardo.'}};
+const dmAv=()=>AVS[N[S.g.node].av||'molino'];
 const strip=s=>String(s??'').replace(/<[^>]+>/g,'');
 
 /* Salidas que el DM puede abrir desde cada escena (las mismas que ya tienen los botones). */
@@ -32,17 +39,20 @@ function dmExits(){const g=S.g,f=g.f;const X={
  esq_win:{puerta:'Ir hacia la puerta de roble'},
  puerta:{jefe:'La puerta queda abierta (abierta, forzada o derribada) y entras en la cámara'},
  jefe:{'F:jefe':'Combate contra Morvan y sus muertos','F:jefeS':'Combate contra Morvan, que no ha reaccionado (asalto sorpresa)','F:jefeR':'Morvan se rinde; solo luchas contra sus muertos, que ya no le obedecen'},
- final:{}};return X[g.node]||{}}
+ final:{}};return X[g.node]||N[g.node].ex&&N[g.node].ex()||{}}
 
 const DM_FLAGS={morvan:'Sabe que Morvan, el sepulturero expulsado del pueblo, puede estar detrás.',atajo:'Un lobo le guio por un atajo hasta la parte trasera del molino.',alerta:'Los goblins del molino le vieron llegar.',busc:'Ya registró el molino.',llave:'Lleva una llave de hierro grande y nueva.',tarde:'Descansó ocho horas en el molino (Morvan ha tenido tiempo de alzar otro muerto).',leido:'Ya examinó la inscripción de la cripta.',pass:'Sabe que «Anselmo» es la palabra de paso para los muertos.',alerta2:'Morvan sabe que llega.',rindio:'Morvan se rindió.'};
 
 /* Pistas que el DM puede dar por descubiertas en cada escena: desbloquean las mismas
    opciones que si se hubieran conseguido con los botones. */
 function dmClues(){const g=S.g,f=g.f,n=g.node,P={};
+ if(N[n].av){(N[n].pi?N[n].pi():[]).forEach(k=>P[k]=DM_CLUED[k]);return P}
  if(!f.morvan&&n!=='final')P.morvan='Descubre que Morvan, el sepulturero expulsado del pueblo, está detrás (habilita hacerse pasar por su enviado e intimidarle por su nombre)';
  if(!f.pass&&['cripta','pasillo'].includes(n))P.pass='Descubre que «Anselmo» es la palabra de paso que calma a los muertos';
  if(!f.busc&&n==='molino_int')P.llave='Encuentra el hatillo de los goblins entre los sacos: una poción de curar heridas leves, 14 po y la llave de hierro del candado';
  return P}
+/* Textos para el DM de las pistas de la campaña (js/campana.js). */
+const DM_CLUED={};
 const DM_CLUEFX={morvan:g=>{g.f.morvan=1},pass:g=>{g.f.pass=1;g.f.leido=1},llave:g=>{g.f.busc=1;g.f.llave=1;g.pots++;g.gold+=14}};
 const DM_CLUET={morvan:'Pista: Morvan',pass:'Pista: «Anselmo»',llave:'Encuentras poción, 14 po y llave'};
 
@@ -55,12 +65,12 @@ Características (id: modificador): ${ab}
 Salvaciones (id: bono): fort ${sg(C.fo)}; ref ${sg(C.re)}; vol ${sg(C.vo)}
 Habilidades que puede usar (id: bono): ${sk}${sp?'\nConjuros que conoce: '+sp:''}`}
 
-function dmPrompt(q){const g=S.g,n=N[g.node];
- const fl=Object.keys(g.f).filter(k=>DM_FLAGS[k]).map(k=>'- '+DM_FLAGS[k]).join('\n')||'- Nada destacable todavía.';
+function dmPrompt(q){const g=S.g,n=N[g.node],A=dmAv();
+ const fl=n.av?vhSabe()||'- Nada destacable todavía.':Object.keys(g.f).filter(k=>DM_FLAGS[k]).map(k=>'- '+DM_FLAGS[k]).join('\n')||'- Nada destacable todavía.';
  const ex=Object.entries(dmExits()),cl=Object.entries(dmClues());
  const ops=n.o().map(o=>'- '+strip(o.l)).join('\n');
  const hist=g.dm.h.slice(0,-1).map(t=>`Jugador: ${t.q}\n${t.lines.length?'Tiradas: '+t.lines.join(' | ')+'\n':''}DM: ${t.a||'(sin respuesta)'}`).join('\n\n');
- return `Eres el Dungeon Master de una partida en solitario de D&D 3.5 (reglas del SRD), en español neutro, sin vosotros ni expresiones de España. La aventura es «La cripta del molinero», de fantasía oscura. El juego (código) lleva las reglas, los dados, el combate y la historia principal; tú narras lo que pasa cuando el jugador escribe una acción libre en la escena actual y das voz a los PNJ.
+ return `Eres el Dungeon Master de una partida en solitario de D&D 3.5 (reglas del SRD), en español neutro, sin vosotros ni expresiones de España. La aventura es «${A.n}», de fantasía oscura. El juego (código) lleva las reglas, los dados, el combate y la historia principal; tú narras lo que pasa cuando el jugador escribe una acción libre en la escena actual y das voz a los PNJ.
 
 CÓMO RESPONDER
 - Narra en segunda persona, en 1 a 3 párrafos cortos separados por una línea en blanco. Texto plano, sin Markdown ni encabezados.
@@ -68,17 +78,17 @@ CÓMO RESPONDER
 - No decidas por el jugador ni le hagas actuar más allá de lo que ha escrito. Puedes terminar con lo que el personaje ve u oye, sin preguntar «¿qué haces?».
 - Si el resultado es incierto, llama a la herramienta «tirada» antes de narrar (CD orientativas: fácil 10, media 15, difícil 20, casi imposible 25). No inventes tiradas ni resultados: usa los que te devuelva. Si algo es trivial o imposible, no tires. Como mucho ${DM_ROLLS} tiradas.
 - Sé justo con las reglas 3.5 y con lo que el personaje sabe y lleva. No le des objetos, oro, conjuros ni pistas que no se haya ganado.
-- No adelantes la aventura: los niños están en la cámara final y solo se llega a ella por las escenas. La mayoría de las acciones dejan al personaje en la misma escena.
-- Solo si la acción lleva claramente a una de las salidas permitidas, llama a la herramienta «resolver» con ese destino. También puedes dar PX (como mucho ${DM_PX - dmPxUsed(g)} más en esta escena) por superar un obstáculo de forma ingeniosa, o hacer daño (como mucho ${DM_DMG}) si la acción es temeraria y sale mal. En la escena final, «F:jefeR» solo si Morvan se rinde de verdad.
+- No adelantes la aventura: ${A.no} La mayoría de las acciones dejan al personaje en la misma escena.
+- Solo si la acción lleva claramente a una de las salidas permitidas, llama a la herramienta «resolver» con ese destino. También puedes dar PX (como mucho ${Math.max(0,dmPxMax()-dmPxUsed(g))} más en esta escena) por superar un obstáculo de forma ingeniosa, o hacer daño (como mucho ${DM_DMG}) si la acción es temeraria y sale mal.
 - Si en tu narración el personaje descubre de verdad una de las pistas de la lista de abajo (por una tirada con éxito o porque se la cuentan claramente), pásala en «pistas» al llamar a «resolver», aunque no cambie de escena. No la des si solo la intuye o si la tirada falla.
 
 ${MEM_RULES}
 
-MEMORIA DE LA CAMPAÑA (lo que vivió en otras aventuras; esta se puede volver a jugar)
+MEMORIA DE LA CAMPAÑA (lo que vivió en otras aventuras${n.av?'':'; esta se puede volver a jugar'})
 ${memText(g)}
 
 SECRETOS DEL DM (no los reveles sin que el personaje los descubra)
-Morvan, el sepulturero de Valdehondo, fue expulsado hace un mes por abrir tumbas y juró venganza. Se ha hecho nigromante: tiene a los niños Tomé y Lía atados en una cámara bajo el molino, donde prepara un ritual junto al sarcófago del molinero Anselmo. Le sirven goblins con amuletos de hueso y ha alzado muertos (lobo, esqueletos, zombis). Los esqueletos de la cripta se calman si oyen «Anselmo». La llave del candado de la cámara está en el hatillo de los goblins, entre los sacos del molino. La trampilla del molino tiene una trampa de dardo.
+${A.sec}
 
 PERSONAJE
 ${dmChar(g)}
@@ -126,13 +136,13 @@ function dmTools(g,node,turn){return[
   execute:({destino,px,danio,pistas})=>{if(S.g!==g||g.node!==node)throw new Error('La escena ha cambiado');const ex=dmExits(),cl=dmClues();
    const ps=[...new Set(Array.isArray(pistas)?pistas:[])].filter(k=>cl[k]);
    if(destino&&!ex[destino])return{error:'Ese destino no está permitido aquí. Salidas: '+(Object.keys(ex).join(', ')||'ninguna')};
-   turn.fx={destino:destino||null,px:Math.max(0,Math.min(DM_PX-dmPxUsed(g),Math.round(+px)||0)),danio:Math.max(0,Math.min(DM_DMG,Math.round(+danio)||0)),pistas:ps};return{ok:true,aplicado:turn.fx}}}]}
+   turn.fx={destino:destino||null,px:Math.max(0,Math.min(dmPxMax()-dmPxUsed(g),Math.round(+px)||0)),danio:Math.max(0,Math.min(DM_DMG,Math.round(+danio)||0)),pistas:ps};return{ok:true,aplicado:turn.fx}}}]}
 
-function dmApply(g,turn){const fx=turn.fx,dia=memApply(g,turn,'La cripta del molinero');if(!fx){turn.fxt=dia;return}const ex=dia?[dia]:[];
+function dmApply(g,turn){const fx=turn.fx,dia=memApply(g,turn,dmAv().n);if(!fx){turn.fxt=dia;return}const ex=dia?[dia]:[];
  if(fx.px){g.xp+=fx.px;dmPxAdd(g,fx.px);ex.push(`+${fx.px} PX`)}
  if(fx.danio){hurtP(fx.danio);ex.push(`${fx.danio} de daño`);glog(`DM: recibes ${fx.danio} de daño.`)}
  const cl=dmClues();for(const k of fx.pistas||[])if(cl[k]){DM_CLUEFX[k](g);ex.push(DM_CLUET[k]);glog('DM: '+DM_CLUET[k]+'.')}
- if(fx.destino){if(fx.destino==='F:jefeR')g.f.rindio=1;g.dm.next=fx.destino}
+ if(fx.destino){if(fx.destino==='F:jefeR')g.f.rindio=1;if(N[g.node].exfx)N[g.node].exfx(fx.destino);g.dm.next=fx.destino}
  turn.fxt=ex.join(' · ')}
 
 function dmErr(e){const c=e&&e.code;return c==='not_granted'?'No has dado permiso para que la página use Claude. Puedes seguir jugando con los botones.':c==='rate_limited'?'Has llegado al límite de uso de Claude por ahora. Prueba más tarde; los botones siguen funcionando.':'No se pudo hablar con el DM. Vuelve a intentarlo.'}

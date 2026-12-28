@@ -8,14 +8,14 @@ let S={screen:'create',step:0,c:newChar(),g:null};
 
 function rScene(){const g=S.g,n=N[g.node],c=S.c;
  if(S.lu)return rLevel();
- if(g.over){return`<section class="scene"><h2>${g.over.dead?'Fin del camino':'Caes inconsciente'}</h2><p>${g.node==='libre'?(g.over.dead?'La oscuridad se cierra sobre ti para siempre. Tu historia termina aquí.':`Caes al suelo con ${g.hp} PG y todo se vuelve negro.`):g.over.dead?'La oscuridad de la colina se cierra sobre ti para siempre. Tu historia termina aquí.':`Caes sobre la piedra fría con ${g.hp} PG. Lo último que oyes es una risa aguda y el chisporroteo de una vela verde.`}</p>
+ if(g.over){return`<section class="scene"><h2>${g.over.dead?'Fin del camino':'Caes inconsciente'}</h2><p>${g.node==='libre'||n.av?(g.over.dead?'La oscuridad se cierra sobre ti para siempre. Tu historia termina aquí.':`Caes al suelo con ${g.hp} PG y todo se vuelve negro.`):g.over.dead?'La oscuridad de la colina se cierra sobre ti para siempre. Tu historia termina aquí.':`Caes sobre la piedra fría con ${g.hp} PG. Lo último que oyes es una risa aguda y el chisporroteo de una vela verde.`}</p>
  ${g.cmb?`<ol class="clog">${g.cmb.lg.slice(-6).map(t=>`<li>${esc(t)}</li>`).join('')}</ol>`:''}
  <div class="choices"><button class="choice" data-a="retry"><span>Volver a intentarlo desde el comienzo de esta escena</span></button><button class="choice" data-a="newc"><span>Crear otro personaje</span></button></div></section>`}
  if(g.cmb)return rCombat();
  if(g.node==='libre')return rLibre();
  const ps=n.p();let h=`<section class="scene"><h2>${n.t}</h2>${ps.map(p=>`<p>${p}</p>`).join('')}`;
  if(g.res){h+=`<div class="result ${g.res.ok?'ok':''}">${g.res.line?`<small>${esc(g.res.line)}</small>`:''}<p>${g.res.txt}</p></div><div class="choices"><button class="choice" data-a="cont"><span>Continuar</span><span class="ck">→</span></button></div>`}
- else{const dn=g.dm&&g.dm.node===g.node&&g.dm.next;if(!dn){const os=n.o();h+=`<div class="choices">${os.map((o,i)=>`<button class="choice" data-a="opt" data-v="${i}" ${o.dis?'disabled':''}><span>${o.l}</span>${o.sub||o.dis?`<span class="ck">${esc(o.dis||o.sub)}</span>`:''}</button>`).join('')}</div>`;
+ else{const dn=g.dm&&g.dm.node===g.node&&g.dm.next;if(!dn){const os=n.o();if(n.x)h+=n.x(os);h+=`<div class="choices">${os.map((o,i)=>o.pin?'':`<button class="choice" data-a="opt" data-v="${i}" ${o.dis?'disabled':''}><span>${o.l}</span>${o.sub||o.dis?`<span class="ck">${esc(o.dis||o.sub)}</span>`:''}</button>`).join('')}</div>`;
   h+=rXrow()}h+=rDM()}
  return h+'</section>'}
 /* Pociones y conjuros de curación fuera de combate. */
@@ -126,7 +126,9 @@ function act(a,v){const c=S.c;
   case 'lcancel':S.lu=null;render(true);return;
   case 'lok':if(!lvErr())finishLevel();render(true);return;
   case 'xloh':{const x=heal(Math.min(g.uses.loh,maxHp()-g.hp));g.uses.loh-=x;glog(`Imposición de manos: +${x} PG.`);toast(`+${x} PG`)}break;
-  case 'retry':{const ck=g.ck,log=g.log;S.g=JSON.parse(JSON.stringify(ck));S.g.ck=ck;S.g.log=log;S.g.res=null;glog('— Vuelves a intentarlo —');render(true);return}
+  case 'retry':{const ck=g.ck,log=g.log;S.g=JSON.parse(JSON.stringify(ck));S.g.ck=ck;S.g.log=log;S.g.res=null;glog('— Vuelves a intentarlo —');
+   /* en la campaña no hay descanso a mano: en modo heroico se vuelve con fuerzas para no quedar atascado */
+   if(N[S.g.node].av&&c.hero!==false)vhDescansa();render(true);return}
   case 'newc':case 'reset':if(a==='reset'&&!S.confirm){S.confirm=true;break}S={screen:'create',step:0,c:newChar(),g:null};render(true);return;
   case 'xpot':g.pots--;{const x=heal(pdice('1d8+1').t);glog(`Bebes una poción: +${x} PG.`);toast(`+${x} PG`)}break;
   case 'xcast':{useSlot(v);let t='';if(v==='armMago'){g.mage=true;t='Una armadura invisible te envuelve (+4 CA).'}else if(v==='vest'){g.vest=true;t='Tu armadura brilla un instante (+1 CA).'}else if(v==='vidaFalsa')t=`Ganas ${falseLife()} PG temporales.`;else{const x=heal(v==='curarMen'?1:pdice(cureDice(v)).t);t=`Recuperas ${x} PG.`}glog(`Lanzas ${SP[v].n}. ${t}`);toast(t)}break;
@@ -141,7 +143,7 @@ function act(a,v){const c=S.c;
   case 'xcell':libCell(v);return;
   case 'xdo':libDo(+v);return;
   case 'libnew':startLibre();return;
-  case 'libquit':if(g.lib&&g.lib.n&&!g.lib.fin)memAdv(g,g.lib.nom||g.lib.tit,libStory(g.lib),'sin terminar');newGame(g.xp);return;
+  case 'libquit':if(g.lib&&g.lib.n&&!g.lib.fin)memAdv(g,g.lib.nom||g.lib.tit,libStory(g.lib),'sin terminar');if(g.vh){g.lib=null;vhStart()}else newGame(g.xp);return;
   default:if(g.cmb){pAct(a,v);return}}
  render()}
 app.addEventListener('input',ev=>{const t=ev.target;if(t.dataset.f){S.c[t.dataset.f]=t.value;try{localStorage.setItem(K_STORE,JSON.stringify(S))}catch(e){}

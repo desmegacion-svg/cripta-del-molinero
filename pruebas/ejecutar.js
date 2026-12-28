@@ -74,7 +74,7 @@ async function partida(p,{pj,estrategia='atacar',hasta=null,max=400}){
      if(!hecho)break;await foto()}
     break}
    /* Si no, vuelve a jugar con el mismo personaje (conserva los PX), como mucho tres vueltas. */
-   if(++info.vueltas<3&&await clic(p,'.choices [data-a="opt"][data-v="0"]')){info.fin=null;await foto();continue}
+   if(++info.vueltas<3&&await p.evaluate(()=>{const b=[...document.querySelectorAll('.choices [data-a="opt"]')].find(x=>/^Jugar otra vez/.test(x.textContent));if(b)b.click();return!!b})){info.fin=null;await foto();continue}
    break}
   if(hasta&&hasta(info,est))break;
   if(est.cmb){

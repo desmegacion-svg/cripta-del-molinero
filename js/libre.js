@@ -26,7 +26,7 @@ const libStory=L=>L.cie||(L.cr||[]).slice(-4).join(' ')||L.tit||'';
 function libPush(L,t){L.h.push(t);while(L.h.length>LIB.keep){L.h.shift();L.sc=Math.max(0,(L.sc||0)-1)}}
 
 /* Empieza una aventura libre con el mismo personaje: conserva PX, oro y pociones. */
-function startLibre(){const o=S.g,from=o.node==='final'||o.node==='libre'&&o.lib&&o.lib.fin?'final':'intro';const keep={xp:o.xp,gold:o.gold,pots:o.pots};
+function startLibre(){const o=S.g,from=o.vh?'valde':o.node==='final'||o.node==='libre'&&o.lib&&o.lib.fin?'final':'intro';const keep={xp:o.xp,gold:o.gold,pots:o.pots};
  newGame(keep.xp);const g=S.g;g.gold=keep.gold;g.pots=Math.max(g.pots,keep.pots);
  g.lib={n:0,tit:'',sum:'',h:[],sc:0,ops:[],fight:null,fin:false,map:null,cr:[],nom:'',px:0,gold:0,pots:0,restAt:-99,from,tema:'',err:''};go('libre')}
 
@@ -71,7 +71,7 @@ MEMORIA DE LA CAMPAÑA (aventuras anteriores y lo guardado con «recordar»)
 ${memText(g)}
 
 ${start?`EMPIEZA LA AVENTURA
-${L.from==='final'?'El personaje acaba de rescatar a dos niños de un nigromante en el molino de Valdehondo; puede empezar allí o en otro lugar cercano.':'El personaje está en la posada del Jabalí Tuerto, en la aldea de Valdehondo, pero esta aventura es otra: puede empezar allí o en otro lugar.'}
+${L.from==='valde'?'El personaje vive ahora en Valdehondo, entre los capítulos de su campaña. Esta aventura es otra y puede empezar en la posada o en un lugar cercano. No resuelvas ni contradigas la trama de Sabela, el molino y la abadía hundida: usa a los vecinos y lo que recuerdan.':L.from==='final'?'El personaje acaba de rescatar a dos niños de un nigromante en el molino de Valdehondo; puede empezar allí o en otro lugar cercano.':'El personaje está en la posada del Jabalí Tuerto, en la aldea de Valdehondo, pero esta aventura es otra: puede empezar allí o en otro lugar.'}
 ${memOf(g).av.length?'Si encaja con la preferencia del jugador, enlaza esta aventura con su memoria: alguien que conoce, una promesa pendiente o una consecuencia.\n':''}Preferencia del jugador: ${L.tema||'ninguna, sorpréndele'}.
 Presenta el lugar, un PNJ o una situación y el gancho de la aventura. Da un nombre a la aventura («aventura») y un título a la escena, dibuja el mapa del lugar y llama a «resolver» con un resumen inicial (objetivo, lugares, PNJ y lo que se esconde detrás, que el jugador aún no sabe) y las opciones.`:`RESUMEN DE LA AVENTURA (tus notas: el jugador no las ve)
 ${L.sum||'(vacío)'}
@@ -181,7 +181,7 @@ function rLibMap(){const g=S.g,L=g.lib,m=L.map;if(!m)return'';const live=libLive
 /* Pantalla de la aventura libre. */
 function rLibre(){const g=S.g,L=g.lib||{h:[],ops:[]};let h=`<section class="scene"><h2>${esc(L.tit||'Una aventura nueva')}</h2>`;
  if(g.res)return h+`<div class="result ${g.res.ok?'ok':''}">${g.res.line?`<small>${esc(g.res.line)}</small>`:''}<p>${g.res.txt}</p></div><div class="choices"><button class="choice" data-a="cont"><span>Continuar</span><span class="ck">→</span></button></div></section>`;
- if(!DM){return h+`<p>${DMSTATE==='wait'?'Conectando con el DM…':'El DM con IA solo funciona cuando abres el juego dentro de Claude. Desde aquí puedes volver a la aventura del molino con tu personaje.'}</p>${DMSTATE==='wait'?'':'<div class="choices"><button class="choice" data-a="libquit"><span>Volver a Valdehondo</span><span class="ck">Conservas tu experiencia</span></button></div>'}</section>`}
+ if(!DM){return h+`<p>${DMSTATE==='wait'?'Conectando con el DM…':'El DM con IA solo funciona cuando abres el juego dentro de Claude. Desde aquí puedes volver a Valdehondo con tu personaje.'}</p>${DMSTATE==='wait'?'':'<div class="choices"><button class="choice" data-a="libquit"><span>Volver a Valdehondo</span><span class="ck">Conservas tu experiencia</span></button></div>'}</section>`}
  if(!L.n&&!dmBusy){return h+`<p>El DM con IA inventará una aventura solo para ${esc(S.c.name||'tu personaje')}: lugares, personajes con los que hablar y enemigos del SRD. Las tiradas, los combates, los PX y el tesoro los sigue llevando el juego.</p><p>Elige un tipo de aventura o escribe la tuya.</p>
  ${L.err?`<p class="dme">${esc(L.err)}</p>`:''}
  <div class="choices">${LIB_TEMAS.map((t,i)=>`<button class="choice" data-a="libtema" data-v="${i}"><span>${esc(t)}</span><span class="ck">→</span></button>`).join('')}</div>
@@ -194,7 +194,7 @@ function rLibre(){const g=S.g,L=g.lib||{h:[],ops:[]};let h=`<section class="scen
  if(!L.fin)h+=rLibMap();
  if(dmBusy)return h+`<div class="dmrow"><button class="btn" disabled>El DM está narrando…</button></div></section>`;
  if(L.fin){h+=`<div class="result ok"><p><b>Fin de la aventura.</b> Experiencia total: <b>${g.xp} PX</b>. ${LV(S.c)>=2?'Eres de nivel '+LV(S.c)+'. '+lvNext(g.xp,S.c):lvNext(g.xp,S.c)}</p></div>
-  <div class="choices">${canLevel()?`<button class="choice" data-a="lvup"><span>Subir a nivel ${LV(S.c)+1}</span><span class="ck">Reglas SRD 3.5</span></button>`:''}<button class="choice" data-a="libnew"><span>Otra aventura con el DM</span><span class="ck">Conservas PX, oro y pociones</span></button><button class="choice" data-a="libquit"><span>Volver a la aventura del molino</span><span class="ck">Conservas tu experiencia</span></button><button class="choice" data-a="newc"><span>Crear otro personaje</span></button></div></section>`;return h}
+  <div class="choices">${canLevel()?`<button class="choice" data-a="lvup"><span>Subir a nivel ${LV(S.c)+1}</span><span class="ck">Reglas SRD 3.5</span></button>`:''}<button class="choice" data-a="libnew"><span>Otra aventura con el DM</span><span class="ck">Conservas PX, oro y pociones</span></button><button class="choice" data-a="libquit"><span>${g.vh?'Volver a Valdehondo':'Volver a la aventura del molino'}</span><span class="ck">Conservas tu experiencia</span></button><button class="choice" data-a="newc"><span>Crear otro personaje</span></button></div></section>`;return h}
  if(L.fight){const ct={};L.fight.en.forEach(k=>ct[EN[k].n]=(ct[EN[k].n]||0)+1);
   return h+`<div class="choices"><button class="choice" data-a="libfight"><span>¡A luchar! ${esc(Object.entries(ct).map(([n,k])=>k>1?`${k} × ${n}`:n).join(', '))}</span><span class="ck">${L.fight.sur?'Asalto sorpresa':'Combate'}</span></button></div>${rXrow()}</section>`}
  h+=`<div class="choices">${(L.ops||[]).map((o,i)=>`<button class="choice" data-a="libop" data-v="${i}"><span>${esc(o)}</span><span class="ck">→</span></button>`).join('')}</div>
