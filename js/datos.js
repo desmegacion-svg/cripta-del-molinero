@@ -41,7 +41,7 @@ const CL={
 barb:{n:'Bárbaro',dg:12,bab:1,fo:2,re:0,vo:0,sp:4,sk:['tre','itm','sal','esc','sup','nad','tra'],kit:{m:'hachaGrande',r:'arcoCorto',arm:'tachonado'},ord:['fue','con','des','sab','car','int'],al:['NB','CB','N','CN','NM','CM'],d:'Guerrero salvaje que entra en furia.',rs:['Furia 1/día: +4 Fue, +4 Con, +2 Voluntad, −2 CA','Movimiento rápido (+3 m)']},
 bard:{n:'Bardo',dg:6,bab:0,fo:0,re:2,vo:2,sp:6,key:'car',sk:['eng','tre','cnc','dsc','dip','eso','sal','arc','rel','nat','esc','mov','ave','cdc','nad','pir','equ','itp'],kit:{m:'estoque',r:'ballesta',arm:'cuero'},ord:['car','des','con','int','sab','fue'],al:['NB','CB','N','CN','NM','CM'],d:'Artista errante con magia y música.',rs:['Música de bardo: Inspirar valor (+1 al ataque y daño) 1/día; requiere 3 rangos en Interpretar','Conocimiento de bardo','Conjuros arcanos espontáneos (Carisma)']},
 cler:{n:'Clérigo',dg:8,bab:0,fo:2,re:0,vo:2,sp:2,key:'sab',sk:['cnc','dip','san','arc','rel','cdc'],kit:{m:'mazaPesada',r:'ballesta',arm:'escamas',sh:'escP'},ord:['sab','con','fue','car','des','int'],al:ALL_AL,d:'Sacerdote armado con fe y conjuros divinos.',rs:['Expulsar muertos vivientes (3 + Carisma veces al día)','Lanzamiento espontáneo de Curar heridas leves','Conjuros divinos preparados (Sabiduría) y un dominio']},
-drui:{n:'Druida',dg:8,bab:0,fo:2,re:0,vo:2,sp:4,key:'sab',sk:['cnc','dip','tra','san','nat','esc','avi','sup','nad','cdc'],kit:{m:'cimitarra',r:'honda',arm:'cuero',sh:'escP'},ord:['sab','con','des','int','fue','car'],al:['NB','LN','N','CN','NM'],d:'Guardián de la naturaleza con un compañero animal.',rs:['Compañero animal: un lobo que lucha a tu lado','Empatía salvaje','Conjuros divinos preparados (Sabiduría)']},
+drui:{n:'Druida',dg:8,bab:0,fo:2,re:0,vo:2,sp:4,key:'sab',sk:['cnc','dip','tra','san','nat','esc','avi','sup','nad','cdc'],kit:{m:'cimitarra',r:'honda',arm:'cuero',sh:'escP'},ord:['sab','con','des','int','fue','car'],al:['NB','LN','N','CN','NM'],d:'Guardián de la naturaleza con un compañero animal.',rs:['Compañero animal que lucha a tu lado','Empatía salvaje','Conjuros divinos preparados (Sabiduría)']},
 guer:{n:'Guerrero',dg:10,bab:1,fo:2,re:0,vo:0,sp:2,sk:['tre','tra','itm','sal','nad'],kit:{m:'espadaLarga',r:'arcoCorto',arm:'escamas',sh:'escP'},ord:['fue','con','des','sab','int','car'],al:ALL_AL,d:'Maestro de las armas y las armaduras.',rs:['Dote adicional de combate']},
 monk:{n:'Monje',dg:8,bab:0,fo:2,re:2,vo:2,sp:4,sk:['equ','tre','cnc','dip','eso','sal','arc','rel','esc','mov','ave','avi','pir','nad','itp'],kit:{m:'sinArmas',r:'honda'},auto:['sinArmasMej','aturdidor'],ord:['sab','des','fue','con','int','car'],al:['LB','LN','LM'],d:'Artista marcial disciplinado.',rs:['Ráfaga de golpes: dos ataques con −2','Golpe aturdidor 1/día (Fortaleza CD 10 + Sab)','Bonificador de Sabiduría a la CA sin armadura','Impacto sin armas 1d6']},
 pala:{n:'Paladín',dg:10,bab:1,fo:2,re:0,vo:0,sp:2,key:'sab',sk:['cnc','dip','tra','san','rel','ave'],kit:{m:'espadaLarga',r:'ballesta',arm:'escamas',sh:'escP'},ord:['fue','car','con','sab','des','int'],al:['LB'],d:'Campeón sagrado de la ley y el bien.',rs:['Aura de bien','Detectar el mal','Castigar el mal 1/día: +Car al ataque, +1 al daño']},
@@ -245,9 +245,9 @@ const SPK={hech:[[4,2],[5,2],[5,3],[6,3,1],[6,4,2]],bard:[[4],[5,2],[6,3],[6,3,2
 const RS2={barb:['Esquiva asombrosa: conservas tu Destreza a la CA aunque te pillen desprevenido'],
  bard:['Música de bardo 2/día','Aprendes conjuros de nivel 1 (para lanzarlos a nivel 2 necesitas Carisma 12 o más)'],
  cler:['Más conjuros: 4 de nivel 0 y 2 de nivel 1, más el de dominio','Expulsas como clérigo de nivel 2','Nivel de lanzador 2: curas 1d8+2'],
- drui:['Paso forestal','Más conjuros: 4 de nivel 0 y 2 de nivel 1','Nivel de lanzador 2: Producir llama hace 1d6+2'],
+ drui:['Paso forestal: la maleza no te frena al aire libre','Más conjuros: 4 de nivel 0 y 2 de nivel 1','Nivel de lanzador 2: Producir llama hace 1d6+2'],
  guer:['Dote adicional de combate'],
- monk:['Evasión: si salvas por Reflejos contra un efecto de mitad de daño, no recibes nada','Dote adicional: Desviar flechas','Golpe aturdidor 2/día, CD 11 + Sabiduría'],
+ monk:['Evasión: si salvas por Reflejos contra un efecto de mitad de daño, no recibes nada','Dote adicional: Desviar flechas (una vez por asalto, un proyectil que te daría falla)','Golpe aturdidor 2/día, CD 11 + Sabiduría'],
  pala:['Gracia divina: sumas tu Carisma a las salvaciones','Imposición de manos: curas Carisma × 2 PG al día','Castigar el mal: +2 al daño'],
  expl:['Estilo de combate (tiro con arco): Disparo rápido, dos disparos a −2'],
  pica:['Evasión: si salvas por Reflejos contra un efecto de mitad de daño, no recibes nada'],
@@ -256,8 +256,9 @@ const RS2={barb:['Esquiva asombrosa: conservas tu Destreza a la CA aunque te pil
 
 /* Rasgos de clase de los niveles 3 a 5. Una entrada {r,t} sustituye a los rasgos anteriores
    que empiezan por r (por ejemplo, «Furia 1/día» pasa a «Furia 2/día»). Los rasgos que el juego
-   no puede usar (no hay aliados humanos ni viajes) se muestran con SE. */
-const SE=' (sin efecto en este juego)';
+   no puede usar (no hay aliados humanos) se muestran con SE; los que solo cuentan en las escenas
+   con el DM con IA, con SD. Los efectos están en rasgos.js. */
+const SE=' (sin efecto en este juego)',SD=' (en las escenas con el DM con IA)';
 const RSL={
  barb:{3:['Sentido de las trampas +1: +1 a la CA y a los Reflejos contra trampas'],
   4:[{r:'Furia 1/día',t:'Furia 2/día: +4 Fue, +4 Con, +2 Voluntad, −2 CA'}],
@@ -268,21 +269,21 @@ const RSL={
  cler:{3:[{r:'Expulsas como',t:'Expulsas como clérigo de nivel 3'},{r:'Nivel de lanzador',t:'Nivel de lanzador 3: curas 1d8+3'}],
   4:[{r:'Expulsas como',t:'Expulsas como clérigo de nivel 4'},{r:'Nivel de lanzador',t:'Nivel de lanzador 4: curas 1d8+4'}],
   5:[{r:'Expulsas como',t:'Expulsas como clérigo de nivel 5'},{r:'Nivel de lanzador',t:'Nivel de lanzador 5: curas 1d8+5'}]},
- drui:{3:['Rastro invisible: no dejas huellas en la naturaleza'+SE,'Compañero animal mejorado: tu lobo tiene 26 PG, +6 al ataque, 1d6+3 de daño y CA 17',{r:'Nivel de lanzador',t:'Nivel de lanzador 3: Producir llama hace 1d6+3'}],
-  4:['Resistir la tentación de la naturaleza: +4 contra las aptitudes de los feéricos'+SE,{r:'Nivel de lanzador',t:'Nivel de lanzador 4: Producir llama hace 1d6+4'}],
-  5:['Forma salvaje 1/día'+SE,{r:'Nivel de lanzador',t:'Nivel de lanzador 5: Producir llama hace 1d6+5'}]},
+ drui:{3:['Rastro invisible: no dejas huellas en la naturaleza'+SD,'Compañero animal mejorado: +2 DG, +2 a la armadura natural, +1 a Fuerza y Destreza, y evasión',{r:'Nivel de lanzador',t:'Nivel de lanzador 3: Producir llama hace 1d6+3'}],
+  4:['Resistir la tentación de la naturaleza: +4 contra las aptitudes de los feéricos'+SD,{r:'Nivel de lanzador',t:'Nivel de lanzador 4: Producir llama hace 1d6+4'}],
+  5:['Forma salvaje 1/día: te conviertes en lobo, oso negro, leopardo o jabalí hasta que descanses; como animal no hablas ni lanzas conjuros',{r:'Nivel de lanzador',t:'Nivel de lanzador 5: Producir llama hace 1d6+5'}]},
  guer:{4:[{r:'Dote adicional de combate',t:'Dotes adicionales de combate a nivel 1, 2 y 4'}]},
- monk:{3:['Movimiento rápido (+3 m)','Mente en calma: +2 a las salvaciones contra encantamientos'+SE,{r:'Golpe aturdidor',t:'Golpe aturdidor 3/día, CD 11 + Sabiduría'}],
-  4:[{r:'Impacto sin armas',t:'Impacto sin armas 1d8 (1d6 si eres Pequeño)'},{r:'Golpe aturdidor',t:'Golpe aturdidor 4/día, CD 12 + Sabiduría'},'Golpe ki: tus impactos sin armas cuentan como mágicos'+SE,'Caída lenta (6 m)'+SE],
-  5:[{r:'Ráfaga de golpes',t:'Ráfaga de golpes: dos ataques con −1'},{r:'Bonificador de Sabiduría a la CA',t:'Bonificador de Sabiduría a la CA sin armadura, y +1 más'},{r:'Golpe aturdidor',t:'Golpe aturdidor 5/día, CD 12 + Sabiduría'},'Pureza corporal: inmune a las enfermedades'+SE]},
- pala:{3:['Aura de valor: inmune al miedo','Salud divina: inmune a las enfermedades'+SE,{r:'Imposición de manos',t:'Imposición de manos: curas Carisma × 3 PG al día'},{r:'Castigar el mal',t:'Castigar el mal 1/día: +Car al ataque, +3 al daño'}],
+ monk:{3:['Movimiento rápido (+3 m)','Mente en calma: +2 a las salvaciones contra encantamientos'+SD,{r:'Golpe aturdidor',t:'Golpe aturdidor 3/día, CD 11 + Sabiduría'}],
+  4:[{r:'Impacto sin armas',t:'Impacto sin armas 1d8 (1d6 si eres Pequeño)'},{r:'Golpe aturdidor',t:'Golpe aturdidor 4/día, CD 12 + Sabiduría'},'Golpe ki: tus impactos sin armas cuentan como mágicos contra la reducción de daño','Caída lenta: si caes, 2d6 menos de daño'+SD],
+  5:[{r:'Ráfaga de golpes',t:'Ráfaga de golpes: dos ataques con −1'},{r:'Bonificador de Sabiduría a la CA',t:'Bonificador de Sabiduría a la CA sin armadura, y +1 más'},{r:'Golpe aturdidor',t:'Golpe aturdidor 5/día, CD 12 + Sabiduría'},'Pureza corporal: inmune a las enfermedades'+SD]},
+ pala:{3:['Aura de valor: inmune al miedo','Salud divina: inmune a las enfermedades'+SD,{r:'Imposición de manos',t:'Imposición de manos: curas Carisma × 3 PG al día'},{r:'Castigar el mal',t:'Castigar el mal 1/día: +Car al ataque, +3 al daño'}],
   4:[{r:'Imposición de manos',t:'Imposición de manos: curas Carisma × 4 PG al día'},{r:'Castigar el mal',t:'Castigar el mal 1/día: +Car al ataque, +4 al daño'},'Expulsar muertos vivientes como un clérigo de nivel 1 (3 + Carisma veces al día)','Conjuros divinos preparados (Sabiduría): a nivel 4 y 5 solo los espacios extra por Sabiduría alta (12 o más)'],
-  5:[{r:'Imposición de manos',t:'Imposición de manos: curas Carisma × 5 PG al día'},{r:'Castigar el mal',t:'Castigar el mal 2/día: +Car al ataque, +5 al daño'},{r:'Expulsar muertos vivientes',t:'Expulsar muertos vivientes como un clérigo de nivel 2 (3 + Carisma veces al día)'},'Montura especial'+SE]},
- expl:{3:['Aguante: +4 para resistir el cansancio y la marcha forzada'+SE],
-  4:['Compañero animal'+SE,'Conjuros divinos preparados (Sabiduría): a nivel 4 y 5 solo los espacios extra por Sabiduría alta (12 o más)'],
+  5:[{r:'Imposición de manos',t:'Imposición de manos: curas Carisma × 5 PG al día'},{r:'Castigar el mal',t:'Castigar el mal 2/día: +Car al ataque, +5 al daño'},{r:'Expulsar muertos vivientes',t:'Expulsar muertos vivientes como un clérigo de nivel 2 (3 + Carisma veces al día)'},'Montura especial 1/día: llamas a un caballo de guerra celestial (un poni si eres Pequeño) para montarlo o que luche a tu lado, hasta que descanses']},
+ expl:{3:['Aguante: +4 para resistir el cansancio y la marcha forzada'+SD],
+  4:['Compañero animal que lucha a tu lado (como el de un druida de la mitad de tu nivel)','Conjuros divinos preparados (Sabiduría): a nivel 4 y 5 solo los espacios extra por Sabiduría alta (12 o más)'],
   5:[{r:'Enemigo predilecto',t:'Enemigos predilectos: dos tipos de criatura, +4 al daño contra uno y +2 contra el otro'}]},
  pica:{3:[{r:'Ataque furtivo',t:'Ataque furtivo +2d6 contra enemigos desprevenidos o tras una finta'},'Sentido de las trampas +1: +1 a la CA y a los Reflejos contra trampas'],
   4:['Esquiva asombrosa: conservas tu Destreza a la CA aunque te pillen desprevenido'],
   5:[{r:'Ataque furtivo',t:'Ataque furtivo +3d6 contra enemigos desprevenidos o tras una finta'}]},
  hech:{},
- mago:{5:['Dote adicional de mago (metamágica o de creación de objetos)'+SE]}};
+ mago:{5:['Dote adicional de mago (metamágica)']}};

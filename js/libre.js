@@ -105,7 +105,7 @@ function libTools(g,turn){return[dmRollTool(g,'libre',turn),memTool(g,'libre',tu
    px:{type:'integer',description:'PX por un reto superado sin luchar o un objetivo cumplido (0 si ninguno).'},
    oro:{type:'integer',description:'Monedas de oro que gana (0 si ninguna).'},
    pociones:{type:'integer',description:'Pociones de curar heridas leves que gana (0 o 1).'},
-   danio:{type:'integer',description:'Daño que recibe fuera de combate (0 si ninguno).'},
+   danio:{type:'integer',description:'Daño que recibe fuera de combate (0 si ninguno).'},caida:CAIDA_SCH,
    descanso:{type:'boolean',description:'true si descansa 8 horas en un lugar seguro.'},
    combate:{type:'object',properties:{enemigos:{type:'array',items:{type:'string',enum:Object.keys(LIB_FOES)}},sorpresa:{type:'boolean'},posiciones:{type:'array',items:{type:'string'},description:'Dónde sale cada enemigo: letra de un punto del mapa o «columna,fila».'}},required:['enemigos'],description:'Empieza un combate contra estos monstruos (ids de la lista).'},
    fin:{type:'boolean',description:'true si la aventura termina en esta respuesta.'},
@@ -114,7 +114,7 @@ function libTools(g,turn){return[dmRollTool(g,'libre',turn),memTool(g,'libre',tu
   execute:(a)=>{if(S.g!==g||g.node!=='libre')throw new Error('La partida ha cambiado');const L=g.lib,fx={};
    fx.resumen=String(a.resumen||'').slice(0,LIB.sum);fx.suceso=mtx(a.suceso,200);fx.aventura=mtx(a.aventura,60);fx.cierre=mtx(a.cierre,420);fx.exito=a.exito!==false;fx.titulo=String(a.titulo||'').trim().slice(0,60);
    const n=(v,max)=>Math.max(0,Math.min(max,Math.round(+v)||0));
-   fx.px=n(a.px,Math.min(LIB.turnPx*libPx(),LIB.advPx*libPx()-L.px));fx.oro=n(a.oro,Math.min(LIB.turnGold,LIB.advGold-L.gold));fx.pociones=n(a.pociones,Math.min(1,LIB.advPots-L.pots));fx.danio=n(a.danio,LIB.dmg);
+   fx.px=n(a.px,Math.min(LIB.turnPx*libPx(),LIB.advPx*libPx()-L.px));fx.oro=n(a.oro,Math.min(LIB.turnGold,LIB.advGold-L.gold));fx.pociones=n(a.pociones,Math.min(1,LIB.advPots-L.pots));fx.danio=fallDm(n(a.danio,LIB.dmg),a.caida);
    fx.descanso=!!a.descanso;if(fx.descanso&&L.n-L.restAt<LIB.rest)return{error:'El personaje descansó hace muy poco: no puede volver a descansar todavía. Vuelve a llamar a resolver sin descanso.'};
    fx.fin=!!a.fin;
    /* mapa: al primer fallo se le explica a Claude; al segundo vale lo que se haya podido arreglar */

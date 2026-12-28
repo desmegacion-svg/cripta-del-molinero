@@ -85,7 +85,7 @@ function bolt(){const cb=S.g.cb,e=tgtE();cb.rayos--;const x=pdice('3d6').t;clog(
 const invOn=()=>{const i=S.g.cb.inv;return i&&!i.wait&&i.hp>0?i:null};
 /* Ataque de un aliado o efecto contra un enemigo. */
 function allyHit(who,e,b,dmg,t,extra,o){const ac=eAC(e)+(o?o.ac:0),r=d(20),hit=r===20||(r!==1&&r+b>=ac);clog(`${who} ataca a ${e.nm}${o&&o.flk?' (flanqueo +2)':''}: d20 (${r}) ${sg(b)} = ${r+b} contra CA ${ac} → ${hit?'impacto':'fallo'}.`);
- if(hit)hurtE(e,Math.max(1,dice(dmg).t)+(extra?dice(extra).t:0),t)}
+ if(hit)hurtE(e,Math.max(1,dice(dmg).t)+(extra?dice(extra).t:0),t);return hit}
 /* Lo que actúa solo después de tu turno: arma espiritual, esfera flamígera y criatura convocada. */
 function auxAct(){const g=S.g,cb=g.cb,c=S.c;if(!g.cmb)return;const pl=cb.pleg>0?1:0;
  if(cb.armaEsp>0){const e=tgtE();if(e){const C=calc(c,g);allyHit('El arma espiritual',e,C.bab+C.m.sab,'1d8+'+Math.min(5,Math.floor(casterLv(c)/3)),'e')}if(!--cb.armaEsp)clog('El arma espiritual se desvanece.')}
