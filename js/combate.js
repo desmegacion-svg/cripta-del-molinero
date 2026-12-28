@@ -70,6 +70,7 @@ function pAct(a,v){const g=S.g,cm=g.cmb,c=S.c,C=calc(c,g),e=tgtE();
  if(a==='rage'){g.cb.rage=1;const C2=calc(c,g);g.cb.rageR=3+C2.m.con;g.uses.rage--;g.hp+=rageHp(c);clog(`¡Entras en furia! (${g.cb.rageR} rondas)`);render();return}
  if(a==='pa'){cm.pa=!cm.pa;render();return}
  if(a==='menu'){cm.menu=v;render();return}
+ if(a==='item'){useFight(v);return}
  if(cm.map){
   if(a==='cell'){cellTap(v);return}
   if(a==='mvgo'){doMove(v);return}
@@ -79,7 +80,7 @@ function pAct(a,v){const g=S.g,cm=g.cmb,c=S.c,C=calc(c,g),e=tgtE();
   if(a==='endt'){cm.sel=cm.aim=null;afterP();return}
   /* los conjuros de área se apuntan en el mapa antes de lanzarlos */
   if(a==='cast'&&AREA[v.split(':')[0]]){if(cm.t.ac)return;cm.sel=null;cm.menu='';cm.aim={id:v.split(':')[0],c:autoAim(v.split(':')[0])};render(true);return}
-  if(a==='aimgo'){const m=cm.aim;if(!m||cm.t.ac||!aimOk(m.id,m.c))return;cm.aim=null;if(castOk(m.id)){cm.ar=m;cast(m.id);cm.ar=null}afterAct(isFull(a));return}
+  if(a==='aimgo'){const m=cm.aim;if(!m||cm.t.ac||!aimOk(m.id,m.c))return;if(m.it){useFight(m.it,m);return}cm.aim=null;if(castOk(m.id)){cm.ar=m;cast(m.id);cm.ar=null}afterAct(isFull(a));return}
   const p=preAct(a,v);if(p==='no'){render();return}cm.menu='';if(p==='fin'){afterAct(isFull(a));return}
   if(a==='carga')a='mel'}
  cm.menu='';const ch=g.cb.carga?{ch:1}:{},full=cm.map&&isFull(a);
@@ -110,7 +111,7 @@ function pAct(a,v){const g=S.g,cm=g.cmb,c=S.c,C=calc(c,g),e=tgtE();
 
 function checkEnd(){const g=S.g,cm=g.cmb;if(g.hp<=0&&!secondWind()){endRage(true);checkOver();return true}
  const act=active();if(act.length&&act.every(e=>e.st.sleep)){act.forEach(e=>{e.hp=0;clog(`Rematas a ${e.nm}, que sigue dormido.`)})}
- if(!active().length){let xp=0;cm.en.forEach(e=>xp+=e.xp);g.xp+=xp;endRage(false);endOso();if(g.cb.aux)g.thp=0;g.shk=0;g.lost=false;const win=cm.win;const log=cm.lg.slice(-4);if(cm.map&&g.lib&&g.lib.map)g.lib.map.j=cm.pos.p;g.cmb=null;g.cb={};let hr='';if(S.c.hero!==false){const x=heal(Math.ceil((calc(S.c,g).hpMax-g.hp)/2));if(x)hr=` Recuperas el aliento: +${x} PG.`}g.res={txt:`<b>¡Victoria!</b> +${xp} PX.${hr}`,next:win,line:log.join(' · '),ok:true};return true}
+ if(!active().length){let xp=0;cm.en.forEach(e=>xp+=e.xp);g.xp+=xp;endRage(false);endOso();if(g.cb.aux)g.thp=0;g.shk=0;g.lost=false;const win=cm.win;const log=cm.lg.slice(-4),bot=loot(cm.en);if(cm.map&&g.lib&&g.lib.map)g.lib.map.j=cm.pos.p;g.cmb=null;g.cb={};let hr='';if(S.c.hero!==false){const x=heal(Math.ceil((calc(S.c,g).hpMax-g.hp)/2));if(x)hr=` Recuperas el aliento: +${x} PG.`}g.res={txt:`<b>¡Victoria!</b> +${xp} PX.${bot}${hr}`,next:win,line:log.join(' · '),ok:true};return true}
  return false}
 function endRage(silent){const g=S.g;if(g.cb.rage){g.cb.rage=0;g.fat=1;if(g.hp>0)g.hp=Math.max(1,g.hp-rageHp(S.c));if(!silent&&g.cmb)clog('La furia se apaga y quedas fatigado (−2 Fue y Des).')}}
 function afterP(){const g=S.g,cm=g.cmb;if(g.shk>0)g.shk--;
@@ -164,13 +165,14 @@ function rCombat(){const g=S.g,cm=g.cmb,c=S.c,C=calc(c,g),e=tgtE(),K=CL[c.cls],m
  if(cm.menu==='sp'){acts=knownSpells(c).filter(id=>!['luz','detMag'].includes(id)).sort((x,y)=>LV(c)>2?spLv(x,c.cls)-spLv(y,c.cls):0).map(id=>{const s=SP[id],lv=spLv(id,c.cls),ok=canCast(id)&&!(['infligir','infligirGrav'].includes(id)&&e&&e.und)&&!(mp&&spWhy(id,e)),sl2=ok?slotFor(id):lv,up=sl2>lv?` (usa un espacio de nivel ${sl2})`:'';if(id.startsWith('conv'))return sumBtns(id,!ok,`Nivel ${lv}${up}`);return`<button class="act t" data-a="cast" data-v="${id}" ${ok?'':'disabled'}>${s.n}<small>Nivel ${lv}${up} · ${mp&&spWhy(id,e)||s.t+(mp&&AREA[id]?' Se apunta en el mapa.':'')}</small></button>`}).join('');
   if(c.cls==='cler'&&e&&e.und)acts+=`<button class="act t" data-a="castU" ${canCast('curarLev')&&!far?'':'disabled'}>Curar heridas leves contra ${esc(e.nm)}<small>Toque: 1d8+${cureCL()} de energía positiva</small></button>`+['curarMod','curarGrav'].filter(id=>knownSpells(c).includes(id)).map(id=>`<button class="act t" data-a="castU" data-v="${id}" ${canCast(id)&&!far?'':'disabled'}>${SP[id].n} contra ${esc(e.nm)}<small>Toque: ${cureDice(id)} de energía positiva</small></button>`).join('');
   acts+=`<button class="act s" data-a="menu" data-v="">Volver</button>`;}
+ else if(cm.menu==='obj'&&!(cm.map&&(cm.t.ac||cm.aim)))acts=useBtns(e)+`<button class="act s" data-a="menu" data-v="">Volver</button>`;
  else if(cm.map&&(cm.t.ac||cm.aim))acts=cm.aim?'':'<button class="act t" data-a="endt">Terminar el turno</button>';
  else{const L=[];
   L.push(`<button class="act" data-a="mel" ${mt.dis?'disabled':''}>${mt.adv?esc(mt.pre):`${mt.pre} con ${esc(C.mw.n)}`}<small>${mt.adv?'Está lejos: gasta todo el turno en moverte':mt.dis||`${sg(C.ma-(cm.pa&&C.paOk?1:0))} · ${C.mw.die}${C.mw.st?sg(C.mw.st):''}${mt.w||''}`}</small></button>`);
   if(mp&&mt.p.k==='ir'&&!cm.t.mv&&chargeOf(pPos(),e.p,pSpd()*2,'p'))L.push(`<button class="act" data-a="carga">Cargar contra ${esc(e.nm)}<small>En línea recta: +2 al ataque, −2 a la CA. Gasta todo el turno</small></button>`);
   if(C.rw)L.push(`<button class="act" data-a="ran" ${seen?'':'disabled'}>Disparar ${esc(C.rw.n)}<small>${seen?`${sg(C.ra)} · ${C.rw.die}${C.rw.st?sg(C.rw.st):''}${th?' · te amenazan: provoca un ataque':''}`:'No ves al objetivo'}</small></button>`);
   if((c.cls==='expl'&&LV(c)>=2||C.has('rapido'))&&C.rw)L.push(`<button class="act" data-a="rap" ${mp&&(!seen||cm.t.mv>1||cm.sur)?'disabled':''}>Disparo rápido<small>Dos disparos a ${sg(C.ra-2)}</small></button>`);
-  if(c.cls==='monk')L.push(`<button class="act" data-a="flu" ${mp&&(!nx||cm.t.mv>1||cm.sur)?'disabled':''}>Ráfaga de golpes<small>Dos ataques a ${sg(C.ma+flurryPen(c))}${mp?' · junto al enemigo y sin moverte':''}</small></button>`,`<button class="act" data-a="stun" ${g.uses.stun>0&&!far?'':'disabled'}>Golpe aturdidor<small>${g.uses.stun}/día · Fortaleza CD ${10+Math.floor(LV(c)/2)+Math.max(0,C.m.sab)}</small></button>`);
+  if(c.cls==='monk')L.push(`<button class="act" data-a="flu" ${!['sinArmas','baston'].includes(C.mw.b)||mp&&(!nx||cm.t.mv>1||cm.sur)?'disabled':''}>Ráfaga de golpes<small>Dos ataques a ${sg(C.ma+flurryPen(c))}${mp?' · junto al enemigo y sin moverte':''}</small></button>`,`<button class="act" data-a="stun" ${g.uses.stun>0&&!far&&C.mw.b==='sinArmas'?'':'disabled'}>Golpe aturdidor<small>${g.uses.stun}/día · Fortaleza CD ${10+Math.floor(LV(c)/2)+Math.max(0,C.m.sab)}</small></button>`);
   if(c.cls==='pala')L.push(`<button class="act" data-a="smite" ${g.uses.smite>0&&!far?'':'disabled'}>Castigar el mal<small>${g.uses.smite}/día · +${Math.max(0,C.m.car)} ataque, +${LV(c)} daño</small></button>`);
   if(c.cls==='pala'&&LV(c)>=2)L.push(`<button class="act t" data-a="loh" ${g.uses.loh>0&&g.hp<maxHp()?'':'disabled'}>Imposición de manos<small>${g.uses.loh} PG disponibles hoy</small></button>`);
   if(c.domain==='destruccion')L.push(`<button class="act" data-a="ds" ${g.uses.dsmite>0&&!far?'':'disabled'}>Golpe destructor<small>${g.uses.dsmite}/día · +4 ataque, +${LV(c)} daño</small></button>`);
@@ -183,6 +185,7 @@ function rCombat(){const g=S.g,cm=g.cmb,c=S.c,C=calc(c,g),e=tgtE(),K=CL[c.cls],m
   if(c.cls==='barb'&&!g.cb.rage)L.push(`<button class="act" data-a="rage" ${g.uses.rage>0&&!g.fat?'':'disabled'}>Entrar en furia<small>Acción gratuita · ${g.uses.rage}/día</small></button>`);
   L.push(`<button class="act s" data-a="feint" ${mp&&!nx?'disabled':''}>Fintar<small>Engañar ${sg(C.sk.eng.tot)}${c.cls==='pica'?' · abre un ataque furtivo':''}</small></button>`);
   L.push(`<button class="act s" data-a="pot" ${g.pots>0?'':'disabled'}>Beber poción<small>${g.pots} · cura 1d8+1</small></button>`);
+  {const u=usables(c);if(u.length)L.push(`<button class="act s" data-a="menu" data-v="obj">Usar un objeto<small>${u.length===1?itemOf(u[0]).n:u.length+' objetos distintos en la mochila'}</small></button>`)}
   L.push(`<button class="act s" data-a="def">Defensa total<small>+4 a la CA hasta tu turno</small></button>`);
   if(cm.map)L.push(`<button class="act s" data-a="endt">Terminar el turno<small>${cm.t.mv?'Sin hacer nada más':'Sin actuar ni moverte'}</small></button>`);
   acts=L.join('')}

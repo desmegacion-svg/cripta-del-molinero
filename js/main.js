@@ -12,6 +12,8 @@ function rScene(){const g=S.g,n=N[g.node],c=S.c;
  ${g.cmb?`<ol class="clog">${g.cmb.lg.slice(-6).map(t=>`<li>${esc(t)}</li>`).join('')}</ol>`:''}
  <div class="choices"><button class="choice" data-a="retry"><span>Volver a intentarlo desde el comienzo de esta escena</span></button><button class="choice" data-a="newc"><span>Crear otro personaje</span></button></div></section>`}
  if(g.cmb)return rCombat();
+ if(S.inv)return rBag();
+ if(g.node==='tienda')return rShop();
  if(g.node==='libre')return rLibre();
  const ps=n.p();let h=`<section class="scene"><h2>${n.t}</h2>${ps.map(p=>`<p>${p}</p>`).join('')}`;
  if(g.res){h+=`<div class="result ${g.res.ok?'ok':''}">${g.res.line?`<small>${esc(g.res.line)}</small>`:''}<p>${g.res.txt}</p></div><div class="choices"><button class="choice" data-a="cont"><span>Continuar</span><span class="ck">→</span></button></div>`}
@@ -23,12 +25,13 @@ function rXrow(){const g=S.g,c=S.c,C=calc(c,g),xs=[];if(g.pots>0&&g.hp<C.hpMax)x
  if(!S.lu&&needSpells(c))xs.push(`<button data-a="lspells">Elegir conjuros nuevos (${needSpells(c)})</button>`);
  for(const id of ['curarMen','curarLev','curarMod','curarGrav','armMago','vest','vidaFalsa'])if(knownSpells(c).includes(id)&&canCast(id)&&(id==='armMago'?!g.mage:id==='vest'?!g.vest:id==='vidaFalsa'?!(g.thp>0):g.hp<C.hpMax))xs.push(`<button data-a="xcast" data-v="${id}">Lanzar ${SP[id].n}</button>`);
  if(g.uses.loh>0&&g.hp<C.hpMax)xs.push(`<button data-a="xloh">Imposición de manos (${g.uses.loh} PG)</button>`);
+ xs.push(...outBtns(),'<button data-a="bag">Mochila y equipo</button>');
  return xs.length?`<div class="xrow">${xs.join('')}</div>`:''}
 
 function dieSvg(n){const col=n===20?'#127a6f':n===1?'#3a1016':'#9e1e2c';return`<svg viewBox="0 0 100 100" class="d20${spinNow?' spin':''}" data-k="${S.g.spin||0}" role="img" aria-label="Último d20: ${n??'sin tirar'}"><polygon points="50,4 92,28 92,72 50,96 8,72 8,28" fill="${col}"/><g stroke="#ffffff40" stroke-width="2" fill="none"><polygon points="50,22 76,66 24,66"/><path d="M50 4V22M92 28L76 66M8 28L24 66M50 96L24 66M50 96L76 66M8 72L24 66M92 72L76 66M8 28L50 22M92 28L50 22"/></g><text x="50" y="58" text-anchor="middle" font-size="24" font-weight="700" fill="#fff" font-family="Cinzel,serif">${n??'d20'}</text></svg>`}
 function rPlay(){const g=S.g,c=S.c;return`<div class="play"><div>${rScene()}</div><aside>
  <div class="card"><div class="tray">${dieSvg(g.last)}<p>${esc(g.lastTxt||'Tus tiradas de d20 aparecerán aquí.')}</p></div><div class="dmode" role="group" aria-label="Animación de los dados"><span>Dados</span>${[['mano','Lanzar'],['3d','3D'],['simple','Simple'],['off','Apagado']].map(([k,l])=>`<button data-a="dice" data-v="${k}" aria-pressed="${DMODE===k}">${l}</button>`).join('')}<button data-a="dtest" aria-label="Tirada de prueba">Probar</button></div></div>
- <div class="card sheet" style="margin-top:12px">${S.lu&&!S.lu.solo?'<p class="note" style="color:var(--ac)">Vista previa de nivel '+LV(S.lu.c)+'</p>':''}${sheetHTML(S.lu?S.lu.c:c,g)}<div class="row" style="margin-top:12px">${canLevel()?`<button class="btn" data-a="lvup">Subir a nivel ${LV(c)+1}</button>`:''}${!g.cmb&&!g.over&&!S.lu&&needSpells(c)?'<button class="btn" data-a="lspells">Elegir conjuros nuevos</button>':''}<button class="btn sec" data-a="copy">Copiar hoja</button></div></div>
+ <div class="card sheet" style="margin-top:12px">${S.lu&&!S.lu.solo?'<p class="note" style="color:var(--ac)">Vista previa de nivel '+LV(S.lu.c)+'</p>':''}${sheetHTML(S.lu?S.lu.c:c,g)}<div class="row" style="margin-top:12px">${canLevel()?`<button class="btn" data-a="lvup">Subir a nivel ${LV(c)+1}</button>`:''}${!g.cmb&&!g.over&&!S.lu&&needSpells(c)?'<button class="btn" data-a="lspells">Elegir conjuros nuevos</button>':''}${!g.cmb&&!g.over&&!S.lu&&!S.inv?'<button class="btn sec" data-a="bag">Mochila y equipo</button>':''}<button class="btn sec" data-a="copy">Copiar hoja</button></div></div>
  ${rDiary()}
  <details class="card" style="margin-top:12px"><summary>Registro de tiradas</summary><ol class="glog">${g.log.slice(-60).map(t=>`<li>${esc(t)}</li>`).join('')}</ol></details>
  <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec" data-a="reset">${S.confirm?'¿Seguro? Toca otra vez':'Abandonar y crear otro personaje'}</button></div>
@@ -38,7 +41,7 @@ function toast(t){if(PROBING)return;const el=document.createElement('div');el.cl
 
 /* ---------- render y eventos ---------- */
 let lastView='',PROBING=false,THROWING=false;
-function render(top){if(PROBING)return;const key=S.screen+'|'+S.step+'|'+(S.g?S.g.node+(S.g.cmb?'c':'')+(S.g.over?'o':'')+(S.lu?'L':''):'');
+function render(top){if(PROBING)return;const key=S.screen+'|'+S.step+'|'+(S.g?S.g.node+(S.g.cmb?'c':'')+(S.g.over?'o':'')+(S.lu?'L':'')+(S.inv?'M':''):'');
  const fa=document.activeElement,fk=fa&&fa.dataset&&fa.dataset.a?fa.dataset.a+'|'+(fa.dataset.v||''):null;
  document.body.classList.toggle('playing',S.screen==='play');
  const pr=pendingDice;pendingDice=[];const use3d=pr.length&&S.screen==='play'&&DMODE==='3d'&&D3.ready();spinNow=!use3d&&(DMODE==='simple'||DMODE==='mano'&&!D3.ready())&&pr.some(x=>x.n===20);
@@ -59,7 +62,7 @@ app.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(!b||b
    fija esos valores y repite hasta que no falte ninguno; luego hace la acción
    de verdad con los mismos números. Los dados de los enemigos no se lanzan. */
 /* Acciones que no se ensayan: no tiran dados del jugador o llaman al DM con IA. */
-const NOTHROW=['dice','copy','dmsend','libop','libstart','libtema','libnew','libquit','xcell','xpoi','xdo'];
+const NOTHROW=['dice','copy','dmsend','libop','libstart','libtema','libnew','libquit','xcell','xpoi','xdo','bag','bagx','beq','bun','shop','shopx','stab','sall','buy','sell','xperla'];
 async function throwAct(a,v,what){
  const snap=JSON.stringify(S),thrown=new Set(),got=[];let fix=[];
  const dv=(k,r)=>k==='dp'?r%10*10:k==='du'?r%10:r;
@@ -126,10 +129,20 @@ function act(a,v){const c=S.c;
   case 'lcancel':S.lu=null;render(true);return;
   case 'lok':if(!lvErr())finishLevel();render(true);return;
   case 'xloh':{const x=heal(Math.min(g.uses.loh,maxHp()-g.hp));g.uses.loh-=x;glog(`Imposición de manos: +${x} PG.`);toast(`+${x} PG`)}break;
-  case 'retry':{const ck=g.ck,log=g.log;S.g=JSON.parse(JSON.stringify(ck));S.g.ck=ck;S.g.log=log;S.g.res=null;glog('— Vuelves a intentarlo —');render(true);return}
+  case 'retry':{const ck=g.ck,log=g.log;S.g=JSON.parse(JSON.stringify(ck));S.g.ck=ck;S.g.log=log;S.g.res=null;gearSet(S.c,ck.gear);delete S.g.gear;S.inv=0;glog('— Vuelves a intentarlo —');render(true);return}
   case 'newc':case 'reset':if(a==='reset'&&!S.confirm){S.confirm=true;break}S={screen:'create',step:0,c:newChar(),g:null};render(true);return;
   case 'xpot':g.pots--;{const x=heal(pdice('1d8+1').t);glog(`Bebes una poción: +${x} PG.`);toast(`+${x} PG`)}break;
   case 'xcast':{useSlot(v);let t='';if(v==='armMago'){g.mage=true;t='Una armadura invisible te envuelve (+4 CA).'}else if(v==='vest'){g.vest=true;t='Tu armadura brilla un instante (+1 CA).'}else if(v==='vidaFalsa')t=`Ganas ${falseLife()} PG temporales.`;else{const x=heal(v==='curarMen'?1:pdice(cureDice(v)).t);t=`Recuperas ${x} PG.`}glog(`Lanzas ${SP[v].n}. ${t}`);toast(t)}break;
+  case 'xuse':useOut(v);break;
+  case 'xperla':usePearl(+v);break;
+  case 'bag':if(!g.cmb&&!g.over){S.inv=1;render(true)}return;
+  case 'bagx':S.inv=0;render(true);return;
+  case 'beq':case 'bun':gearMove(a,v);break;
+  case 'shop':goShop();return;
+  case 'shopx':go(g.back||'intro');return;
+  case 'stab':SHOP.tab=v;render();return;
+  case 'sall':SHOP.all=!SHOP.all;render();return;
+  case 'buy':buy(v);break;case 'sell':sell(v);break;
   case 'copy':navigator.clipboard.writeText(sheetText()).then(()=>toast('Hoja copiada'),()=>toast('No se pudo copiar'));return;
   case 'pa':pAct('pa');return;
   case 'dmsend':dmSend();return;

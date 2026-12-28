@@ -50,7 +50,7 @@ function dmChar(g){const c=S.c,C=calc(c,g);
  const sk=SK.filter(([k])=>C.sk[k].ok).map(([k,nm])=>`${k}: ${nm} ${sg(C.sk[k].tot)}`).join('; ');
  const ab=AB.map(([k,nm])=>`${k}: ${nm} ${sg(C.m[k])}`).join('; ');
  const sp=knownSpells(c).map(id=>SP[id].n).join(', ');
- return `${c.name||'Sin nombre'}: ${RACES[c.race].n} ${CL[c.cls].n} de nivel ${LV(c)}, ${c.al||''}. PG ${g.hp}/${C.hpMax}, CA ${C.ac}. ${g.pots} pociones de curar heridas leves, ${g.gold} po. PX ${g.xp}.${c.pers?' Personalidad: '+strip(c.pers)+'.':''}${c.bg?' Trasfondo: '+strip(c.bg):''}
+ return `${c.name||'Sin nombre'}: ${RACES[c.race].n} ${CL[c.cls].n} de nivel ${LV(c)}, ${c.al||''}. PG ${g.hp}/${C.hpMax}, CA ${C.ac}. ${g.pots} pociones de curar heridas leves, ${g.gold} po. PX ${g.xp}. Lleva puesto: ${eqList(c).join(', ')}.${bagList(c).length?' En la mochila: '+bagList(c).join(', ')+'.':''}${c.pers?' Personalidad: '+strip(c.pers)+'.':''}${c.bg?' Trasfondo: '+strip(c.bg):''}
 Características (id: modificador): ${ab}
 Salvaciones (id: bono): fort ${sg(C.fo)}; ref ${sg(C.re)}; vol ${sg(C.vo)}
 Habilidades que puede usar (id: bono): ${sk}${sp?'\nConjuros que conoce: '+sp:''}`}

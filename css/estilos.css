@@ -223,3 +223,23 @@ body.rolling .mpan,body.rolling .tk rect{visibility:hidden}
 .diary li{margin-bottom:6px}
 .diary i{font-style:normal;color:var(--ac);font-size:14px}
 .diary i.rota{color:#ff8a95}.diary i.cumplida{color:var(--mut)}
+
+/* tienda y mochila */
+.shbar{position:sticky;top:0;z-index:4;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#2a1d22;color:#f6ece4;border-radius:10px;padding:8px 12px;margin:0 0 12px}
+.shbar b{font-family:Cinzel,serif;font-size:19px;color:#f6d365;margin-right:auto}
+.shbar span{font-size:15px}
+.shbar button,.shr button{background:#127a6f;color:#fff;border:0;border-radius:999px;padding:6px 14px;min-height:44px;font-weight:700}
+.shtabs{display:flex;flex-wrap:wrap;gap:6px}
+.shtabs button{flex:1 1 auto;min-height:44px;border-radius:999px;border:2px solid #cdbba3;background:#fffaf1;color:var(--bink);padding:6px 12px;font-size:15px;font-weight:700}
+.shtabs button[aria-pressed=true]{background:#7a1322;border-color:#7a1322;color:#fff}
+.shop .mnote{margin-top:12px}
+.shi{background:#fffaf1;border:1px solid #cdbba3;border-radius:12px;padding:12px;margin-bottom:10px}
+.shi>b{display:block;font-family:Cinzel,serif;font-size:18px;line-height:1.2}
+.shi>small{display:block;color:#5a4a40;font-size:15px;line-height:1.4;margin:3px 0 10px}
+.shi i{font-style:normal;color:#127a6f;font-weight:700}
+.shi .acts{grid-template-columns:repeat(auto-fill,minmax(min(100%,135px),1fr))}
+.shi .act:only-child{grid-column:1/-1}
+.shr{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px dashed #cdbba3}
+.shr small{display:block;color:#6a5a50;font-size:13px}
+.shr span{display:block;color:#5a4a40;font-size:15px;line-height:1.35}
+.shr button{flex:none}

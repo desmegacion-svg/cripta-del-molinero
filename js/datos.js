@@ -26,13 +26,24 @@ cimitarra:{n:'Cimitarra',d:'1d6',ds:'1d4',cr:18,x:2,h:1,t:'c'},
 baston:{n:'Bastón',d:'1d6',ds:'1d4',cr:20,x:2,h:2,t:'b'},
 sinArmas:{n:'Impacto sin armas',d:'1d6',ds:'1d4',cr:20,x:2,h:1,t:'b'},
 daga:{n:'Daga',d:'1d4',ds:'1d3',cr:19,x:2,h:1,t:'p'},
+/* solo en la tienda y en los tesoros */
+mazaLigera:{n:'Maza ligera',d:'1d6',ds:'1d4',cr:20,x:2,h:1,t:'b'},
+garrote:{n:'Garrote',d:'1d6',ds:'1d4',cr:20,x:2,h:1,t:'b'},
+lucero:{n:'Lucero del alba',d:'1d8',ds:'1d6',cr:20,x:2,h:1,t:'b'},
+lanza:{n:'Lanza',d:'1d8',ds:'1d6',cr:20,x:3,h:2,t:'p'},
+hachaBatalla:{n:'Hacha de batalla',d:'1d8',ds:'1d6',cr:20,x:3,h:1,t:'c'},
+martilloGuerra:{n:'Martillo de guerra',d:'1d8',ds:'1d6',cr:20,x:3,h:1,t:'b'},
+espadon:{n:'Espadón',d:'2d6',ds:'1d10',cr:19,x:2,h:2,t:'c'},
 arcoCorto:{n:'Arco corto',d:'1d6',ds:'1d4',cr:20,x:3,r:'arco',t:'p'},
 arcoLargo:{n:'Arco largo',d:'1d8',ds:'1d6',cr:20,x:3,r:'arco',t:'p'},
 ballesta:{n:'Ballesta ligera',d:'1d8',ds:'1d6',cr:19,x:2,r:'ballesta',t:'p'},
 honda:{n:'Honda',d:'1d4',ds:'1d3',cr:20,x:2,r:'honda',t:'b'}
 };
-const ARMOR={cuero:{n:'Armadura de cuero',ca:2,md:6,acp:0},tachonado:{n:'Cuero tachonado',ca:3,md:5,acp:-1},escamas:{n:'Cota de escamas',ca:4,md:3,acp:-4}};
-const SHIELD={escP:{n:'Escudo pesado de madera',ca:2,acp:-2}};
+/* t: ligera, intermedia o pesada (las dos últimas reducen la velocidad); met: de metal; po: precio. */
+const ARMOR={cuero:{n:'Armadura de cuero',ca:2,md:6,acp:0,t:'l',po:10},tachonado:{n:'Cuero tachonado',ca:3,md:5,acp:-1,t:'l',po:25,met:1},camisa:{n:'Camisa de mallas',ca:4,md:4,acp:-2,t:'l',po:100,met:1},
+ pieles:{n:'Armadura de pieles',ca:3,md:4,acp:-3,t:'i',po:15},escamas:{n:'Cota de escamas',ca:4,md:3,acp:-4,t:'i',po:50,met:1},mallas:{n:'Cota de mallas',ca:5,md:2,acp:-5,t:'i',po:150,met:1},coraza:{n:'Coraza',ca:5,md:3,acp:-4,t:'i',po:200,met:1},
+ bandas:{n:'Armadura de bandas',ca:6,md:1,acp:-6,t:'p',po:250,met:1},semiplacas:{n:'Media armadura',ca:7,md:0,acp:-7,t:'p',po:600,met:1},placas:{n:'Armadura completa',ca:8,md:1,acp:-6,t:'p',po:1500,met:1}};
+const SHIELD={escL:{n:'Escudo ligero de madera',ca:1,acp:-1,po:3},escP:{n:'Escudo pesado de madera',ca:2,acp:-2,po:7},escA:{n:'Escudo pesado de acero',ca:2,acp:-2,po:20,met:1}};
 
 const ALS=[['LB','Legal bueno'],['NB','Neutral bueno'],['CB','Caótico bueno'],['LN','Legal neutral'],['N','Neutral auténtico'],['CN','Caótico neutral'],['LM','Legal maligno'],['NM','Neutral maligno'],['CM','Caótico maligno']];
 const ALL_AL=ALS.map(a=>a[0]);
