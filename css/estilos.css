@@ -223,3 +223,17 @@ body.rolling .mpan,body.rolling .tk rect{visibility:hidden}
 .diary li{margin-bottom:6px}
 .diary i{font-style:normal;color:var(--ac);font-size:14px}
 .diary i.rota{color:#ff8a95}.diary i.cumplida{color:var(--mut)}
+
+/* Valdehondo: el mapa del pueblo y los encargos */
+.valde{position:relative;margin:4px auto 8px;max-width:560px;aspect-ratio:360/340;border-radius:10px;overflow:hidden;border:3px solid #2a1d22;box-shadow:0 0 0 1px #7a1322}
+.valde>svg{display:block;width:100%;height:100%}
+.vpin{position:absolute;transform:translate(-50%,-50%);min-height:44px;min-width:44px;padding:0;background:none;border:0;display:grid;place-items:center}
+.vpin span{display:block;background:#16121ae0;color:#f6ece4;border:1px solid #cdbba3;border-radius:8px;padding:4px 8px;font-size:14px;line-height:1.15;font-weight:700;max-width:118px}
+.vpin.on span{border:2px solid #f6c667}
+.vpin b,.vk{background:#f6c667;color:#2a1d22;border-radius:50%;font-size:14px;line-height:22px;width:22px;height:22px;text-align:center}
+.vpin b{position:absolute;top:-6px;right:-10px}
+.vk{display:inline-block}
+.vpin:hover span,.vpin:focus-visible span{background:#7a1322}
+.venc{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px;font-size:16px}
+.venc li{background:#f5eadb;border-left:4px solid #127a6f;border-radius:4px;padding:8px 12px}
+.venc b{display:block;color:#7a1322}

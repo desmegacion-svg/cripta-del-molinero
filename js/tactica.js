@@ -15,6 +15,8 @@ const JAB='una jabalina',TAC={
  orco:{v:6,r:{n:JAB,atk:1,dmg:'1d6+3',cr:20,x:2,inc:6,am:2}},hobgoblin:{v:6,r:{n:JAB,atk:2,dmg:'1d6+1',cr:20,x:2,inc:6,am:2}},
  bandido:{v:6,r:{n:'un virote',atk:1,dmg:'1d8',cr:19,x:2,inc:16,am:10}},gnoll:{v:6,lejos:1,r:{n:'una flecha',atk:1,dmg:'1d6',cr:20,x:3,inc:12,am:20}},
  arana:{v:6,torpe:1},osgo:{v:6,r:{n:JAB,atk:3,dmg:'1d6+2',cr:20,x:2,inc:6,am:2}}};
+/* Enemigos que lanzan conjuros: función(e, velocidad) que devuelve true si gasta el turno (js/campana.js). */
+const CASTT={};
 const SUMV={perroCel:8,loboInf:10,aranaInf:6,osoCel:8,hipoCel:10,tierra:4,can:8,jabaliInf:8,osoNegro:8,cocodrilo:4,loboTer:10,leon:8,simio:6};
 /* Incremento de alcance de tus armas, en casillas. */
 const RINC={'Arco corto':12,'Arco largo':20,'Ballesta ligera':16,Honda:10};
@@ -215,6 +217,7 @@ function eToward(e,t,max){const m=S.g.cmb.map,f=reach(m,t,Infinity),R=reach(m,e.
 function eTurn(e){const g=S.g,cm=g.cmb,m=cm.map,K=tac(e),hid=!!g.cb.invis,v=e.st.enm?(e.st.enm===2?Math.floor(K.v/2):0):e.st.lento?Math.floor(K.v/2):K.v;
  let ks=mine();if(hid)ks=ks.filter(k=>k!=='p');if(!ks.length){if(d(4)>1||!mAdj(e.p,pPos())){clog(`${e.nm} te busca, pero no te encuentra.`);return}eHit(e,'p');return}
  if(e.k==='morvan'&&cm.ms<2&&!hid&&morvanT(e,v))return;
+ if(CASTT[e.k]&&CASTT[e.k](e,v))return;
  const P=k=>cm.pos[k],near=ks.filter(k=>mAdj(e.p,P(k)));
  /* ya está junto a alguien: ataca, con un paso para flanquear si le conviene */
  if(near.length){const k=near.includes('p')&&(near.length===1||d(3)>1)?'p':near[near.length-1];
