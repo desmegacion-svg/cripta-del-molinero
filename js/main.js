@@ -19,16 +19,17 @@ function rScene(){const g=S.g,n=N[g.node],c=S.c;
   h+=rXrow()}h+=rDM()}
  return h+'</section>'}
 /* Pociones y conjuros de curación fuera de combate. */
-function rXrow(){const g=S.g,c=S.c,C=calc(c,g),xs=[];if(g.pots>0&&g.hp<C.hpMax)xs.push(`<button data-a="xpot">Beber poción (${g.pots})</button>`);
+function rXrow(){const g=S.g,c=S.c,C=calc(c,g),xs=[];if(g.pots>0&&g.hp<C.hpMax&&!g.wild)xs.push(`<button data-a="xpot">Beber poción (${g.pots})</button>`);
  if(!S.lu&&needSpells(c))xs.push(`<button data-a="lspells">Elegir conjuros nuevos (${needSpells(c)})</button>`);
- for(const id of ['curarMen','curarLev','curarMod','curarGrav','armMago','vest','vidaFalsa'])if(knownSpells(c).includes(id)&&canCast(id)&&(id==='armMago'?!g.mage:id==='vest'?!g.vest:id==='vidaFalsa'?!(g.thp>0):g.hp<C.hpMax))xs.push(`<button data-a="xcast" data-v="${id}">Lanzar ${SP[id].n}</button>`);
+ for(const id of ['curarMen','curarLev','curarMod','curarGrav','armMago','vest','vidaFalsa'])if(!g.wild&&knownSpells(c).includes(id)&&canCast(id)&&(id==='armMago'?!g.mage:id==='vest'?!g.vest:id==='vidaFalsa'?!(g.thp>0):g.hp<C.hpMax))xs.push(`<button data-a="xcast" data-v="${id}">Lanzar ${SP[id].n}</button>`);
  if(g.uses.loh>0&&g.hp<C.hpMax)xs.push(`<button data-a="xloh">Imposición de manos (${g.uses.loh} PG)</button>`);
+ if(!S.lu)xs.push(...petRow());
  return xs.length?`<div class="xrow">${xs.join('')}</div>`:''}
 
 function dieSvg(n){const col=n===20?'#127a6f':n===1?'#3a1016':'#9e1e2c';return`<svg viewBox="0 0 100 100" class="d20${spinNow?' spin':''}" data-k="${S.g.spin||0}" role="img" aria-label="Último d20: ${n??'sin tirar'}"><polygon points="50,4 92,28 92,72 50,96 8,72 8,28" fill="${col}"/><g stroke="#ffffff40" stroke-width="2" fill="none"><polygon points="50,22 76,66 24,66"/><path d="M50 4V22M92 28L76 66M8 28L24 66M50 96L24 66M50 96L76 66M8 72L24 66M92 72L76 66M8 28L50 22M92 28L50 22"/></g><text x="50" y="58" text-anchor="middle" font-size="24" font-weight="700" fill="#fff" font-family="Cinzel,serif">${n??'d20'}</text></svg>`}
 function rPlay(){const g=S.g,c=S.c;return`<div class="play"><div>${rScene()}</div><aside>
  <div class="card"><div class="tray">${dieSvg(g.last)}<p>${esc(g.lastTxt||'Tus tiradas de d20 aparecerán aquí.')}</p></div><div class="dmode" role="group" aria-label="Animación de los dados"><span>Dados</span>${[['mano','Lanzar'],['3d','3D'],['simple','Simple'],['off','Apagado']].map(([k,l])=>`<button data-a="dice" data-v="${k}" aria-pressed="${DMODE===k}">${l}</button>`).join('')}<button data-a="dtest" aria-label="Tirada de prueba">Probar</button></div></div>
- <div class="card sheet" style="margin-top:12px">${S.lu&&!S.lu.solo?'<p class="note" style="color:var(--ac)">Vista previa de nivel '+LV(S.lu.c)+'</p>':''}${sheetHTML(S.lu?S.lu.c:c,g)}<div class="row" style="margin-top:12px">${canLevel()?`<button class="btn" data-a="lvup">Subir a nivel ${LV(c)+1}</button>`:''}${!g.cmb&&!g.over&&!S.lu&&needSpells(c)?'<button class="btn" data-a="lspells">Elegir conjuros nuevos</button>':''}<button class="btn sec" data-a="copy">Copiar hoja</button></div></div>
+ <div class="card sheet" style="margin-top:12px">${S.lu&&!S.lu.solo?'<p class="note" style="color:var(--ac)">Vista previa de nivel '+LV(S.lu.c)+'</p>':''}${sheetHTML(S.lu?S.lu.c:c,g)}<div class="row" style="margin-top:12px">${canLevel()?`<button class="btn" data-a="lvup">Subir a nivel ${LV(c)+1}</button>`:''}${!g.cmb&&!g.over&&!S.lu&&needSpells(c)?'<button class="btn" data-a="lspells">Elegir conjuros nuevos</button>':''}${!g.cmb&&!g.over&&!S.lu&&morePicks(c).length?`<button class="btn sec" data-a="lpicks">${morePicks(c).includes('anim')?'Cambiar de compañero animal':'Elegir dote de mago'}</button>`:''}<button class="btn sec" data-a="copy">Copiar hoja</button></div></div>
  ${rDiary()}
  <details class="card" style="margin-top:12px"><summary>Registro de tiradas</summary><ol class="glog">${g.log.slice(-60).map(t=>`<li>${esc(t)}</li>`).join('')}</ol></details>
  <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec" data-a="reset">${S.confirm?'¿Seguro? Toca otra vez':'Abandonar y crear otro personaje'}</button></div>
@@ -102,6 +103,7 @@ function act(a,v){const c=S.c;
   case 'feat':c.feats=c.feats.includes(v)?c.feats.filter(f=>f!==v):[...c.feats,v];break;
   case 'spell':c.spells=c.spells.includes(v)?c.spells.filter(s=>s!==v):[...c.spells,v];break;
   case 'hero':c.hero=v==='1';break;
+  case 'lpick':{const[k,x]=v.split(':');if(k==='anim'&&ANIM[x])c.anim=x;break}
   case 'dom':c.domain=v;break;case 'fav':c.fav=v;break;
   case 'rlook':{const L=LOOK[c.race],r=(a,b)=>a+Math.floor(Math.random()*(b-a+1));c.age=String(r(...L.a));c.alt=(r(...L.h)/100).toFixed(2).replace('.',',')+' m';c.peso=r(...L.w)+' kg';c.ojos=pick(OJOS);c.pelo=pick(PELO);c.piel=c.race==='semiorco'?'gris verdosa':pick(PIEL);c.marca=pick(MARCA);c.pers=pick(PERS);break}
   case 'rbg':c.bg=`${pick(ORIG)} ${pick(SUCE)} ${pick(MOTI)}`;if(!c.pers)c.pers=pick(PERS);break;
@@ -124,6 +126,9 @@ function act(a,v){const c=S.c;
   case 'lfavx':{const cc=S.lu.c;if(v===cc.fav||v===cc.fav2)cc.favX=v;break}
   case 'lspell':{const L=S.lu,cc=L.c;if(lvHas(L,v))break;cc.spells=cc.spells.includes(v)?cc.spells.filter(s=>s!==v):[...cc.spells,v];break}
   case 'lcancel':S.lu=null;render(true);return;
+  case 'lpicks':if(!g.cmb&&!S.lu&&morePicks(c).length)startPicks();return;
+  case 'lpick':if(S.lu)doPick(v);break;
+  case 'xwm':case 'xwild':case 'xunwild':case 'xmont':case 'xride':petX(a,v);break;
   case 'lok':if(!lvErr())finishLevel();render(true);return;
   case 'xloh':{const x=heal(Math.min(g.uses.loh,maxHp()-g.hp));g.uses.loh-=x;glog(`Imposición de manos: +${x} PG.`);toast(`+${x} PG`)}break;
   case 'retry':{const ck=g.ck,log=g.log;S.g=JSON.parse(JSON.stringify(ck));S.g.ck=ck;S.g.log=log;S.g.res=null;glog('— Vuelves a intentarlo —');render(true);return}
@@ -153,5 +158,6 @@ app.addEventListener('change',ev=>{const t=ev.target;if(!t.dataset.s)return;cons
 const boot=data=>{try{if(data&&data.S)S=data.S;else{const x=localStorage.getItem(K_STORE);if(x)S=JSON.parse(x)}}catch(e){}
  if(!S||!S.c||(S.screen==='play'&&!S.g))S={screen:'create',step:0,c:newChar(),g:null};
  delete S.confirm;/* la confirmación de «Abandonar» no sobrevive a una recarga */
+ if(S.g)oldPets();
  render();try{window.claude?.hot?.snapshot(()=>({S}))}catch(e){}};
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});

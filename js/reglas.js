@@ -11,7 +11,7 @@ const d=n=>{const k=RNG.i,r=1+Math.floor(rnd()*n);if(RNG.on)RNG.calls.push({k,n,
 const pick=a=>a[Math.floor(rnd()*a.length)];
 const dice=(e,sh)=>{const m=/^(\d+)d(\d+)([+-]\d+)?$/.exec(e);let t=0;const rs=[];for(let i=0;i<+m[1];i++){const r=d(+m[2]);rs.push(r);t+=r;if(sh)qDie(+m[2],r)}return{t:t+(m[3]?+m[3]:0),rs}};
 const md=v=>Math.floor((v-10)/2);
-const pdice=e=>dice(e,1);
+const pdice=e=>{const r=dice(e,1);if(EMP)r.t=Math.floor(r.t*1.5);return r};/* EMP: conjuro potenciado (rasgos.js) */
 const sg=n=>(n>=0?'+':'')+n;
 
 function baseAb(c){if(c.method==='pb')return{...c.base};const o={};AB.forEach(([k])=>{const i=c.assign[k];o[k]=(i==null||!c.rolls)?10:c.rolls[i].t});return o}
@@ -35,20 +35,22 @@ function slotsRaw(c,ab){const k=CL[c.cls].key;if(!k)return null;const L=Math.min
 /* Niveles de conjuro que tiene la clase ahora (0 solo si tiene trucos). */
 const slotLvs=sl=>[0,1,2,3].filter(l=>sl&&sl['s'+l]!=null&&(l||sl.n0>0||sl.s0>0));
 function calc(c,g){
- const R=RACES[c.race],K=CL[c.cls],cb=(g&&g.cmb&&g.cb)||{};
+ const R=RACES[c.race],K=CL[c.cls],cb=(g&&g.cmb&&g.cb)||{},W=wildOf(g);
  const base=finalAb(c),ab={...base};
+ /* Forma salvaje: Fuerza, Destreza y Constitución del animal; los PG no cambian. */
+ if(W){ab.fue=W.fue;ab.des=W.des;ab.con=W.con}
  if(cb.rage){ab.fue+=4;ab.con+=4}
  if(cb.toro)ab.fue+=4;if(cb.gracia)ab.des+=4;if(cb.oso)ab.con+=4;
  if(g&&g.fat){ab.fue-=2;ab.des-=2}
  const m={};AB.forEach(([k])=>m[k]=md(ab[k]));
  const has=f=>c.feats.includes(f)||(K.auto||[]).includes(f);
- const sm=R.size==='P'?1:0;
- const arm=ARMOR[K.kit.arm]||null,sh=SHIELD[K.kit.sh]||null;
+ const sm=!W&&R.size==='P'?1:0;
+ const arm=!W&&ARMOR[K.kit.arm]||null,sh=!W&&SHIELD[K.kit.sh]||null;
  const armB=Math.max(arm?arm.ca:0,g&&g.mage?4:0)+(g&&g.vest?1:0);/* Vestidura mágica: +1 */
  const shB=Math.max(sh?sh.ca:0,cb.escudo?4:0);
  const dexA=Math.min(m.des,arm?arm.md:99);
  const L=LV(c);
- const haste=cb.prisa>0?1:0,dodge=(has('esquiva')?1:0)+haste,nat=cb.robliza||0,monk=c.cls==='monk'?Math.max(0,m.sab)+(L>=5?1:0):0,defl=cb.escFe?2:0;
+ const haste=cb.prisa>0?1:0,dodge=(has('esquiva')?1:0)+haste,nat=(cb.robliza||0)+(W?W.nat:0),monk=c.cls==='monk'?Math.max(0,m.sab)+(L>=5?1:0):0,defl=cb.escFe?2:0;
  const misc=(cb.rage?-2:0)+(cb.def?4:0)+(cb.prone?-4:0)+(cb.carga?-2:0);
  const ac=10+armB+shB+dexA+sm+dodge+monk+defl+nat+misc;
  const touch=10+dexA+sm+dodge+monk+defl+misc;
@@ -58,13 +60,14 @@ function calc(c,g){
  const bab=babOf(c),shk=g&&g.shk>0?2:0;
  /* Moral: Heroísmo (+2) y Auxilio (+1) no se apilan con otros bonos de moral; suerte: Plegaria y Favor divino tampoco entre sí. */
  const luck=cb.pleg>0?1:0,moral=Math.max((cb.valor?1:0)+(cb.bend?1:0),cb.heroe?2:0,cb.aux?1:0),castB=moral+Math.max(cb.favor?1:0,luck)+haste;
- const atkB=castB+(cb.armaMag?1:0)-shk;
- const dmgB=(cb.valor?1:0)+Math.max(cb.favor?1:0,luck)+(cb.armaMag?1:0);
- const w=ARMS[K.kit.m],rw=K.kit.r?ARMS[K.kit.r]:null;
- const foc=(has('soltura')||c.domain==='guerra')?1:0;
+ const atkB=castB+(cb.armaMag?1:0)-shk-(g&&g.luto?1:0);
+ const dmgB=(cb.valor?1:0)+Math.max(cb.favor?1:0,luck)+(cb.armaMag?1:0)-(g&&g.luto?1:0);
+ const w=ARMS[K.kit.m],rw=K.kit.r&&!W?ARMS[K.kit.r]:null;
+ const foc=!W&&(has('soltura')||c.domain==='guerra')?1:0;
  /* El impacto sin armas del monje pasa a 1d8 (1d6 si es Pequeño) a nivel 4. */
  const ki=c.cls==='monk'&&L>=4&&K.kit.m==='sinArmas';
- const mw={...w,die:ki?(sm?'1d6':'1d8'):sm?w.ds:w.d,st:(w.h===2&&m.fue>0?Math.floor(m.fue*1.5):m.fue)+dmgB+(has('especial')?2:0)};
+ const mw=W?{...natAtk({m,ma:0},W.at[0]).w}:{...w,die:ki?(sm?'1d6':'1d8'):sm?w.ds:w.d,st:(w.h===2&&m.fue>0?Math.floor(m.fue*1.5):m.fue)+dmgB+(has('especial')?2:0)};
+ if(W)mw.st+=dmgB;
  const ma=bab+m.fue+sm+foc+atkB;
  let rwo=null,ra=0;
  if(rw){const pb=has('bocajarro')?1:0;rwo={...rw,die:sm?rw.ds:rw.d,st:(rw.r==='honda'?m.fue:rw.r==='arco'?Math.min(0,m.fue):0)+pb+dmgB};ra=bab+m.des+sm+pb+atkB}
@@ -81,7 +84,7 @@ function calc(c,g){
   if(ACPS.includes(id))t+=acp*(id==='nad'?2:1);
   sk[id]={p,rk,cs,tot:t,ok:!tr||rk>0,n,a,tr};}
  let sp=Math.max(1,K.sp+md(intAt(c,1)))*4+(c.race==='humano'?4:0);for(let n=2;n<=L;n++)sp+=skPerAt(c,n);
- return{castB,lv:L,cls:c.cls,ab,base,m,ac,touch,ff,hpMax,bab,ma,mw,ra,rw:rwo,fo,re,vo,init,sk,spent,sp,acp,sm,has,slots:slotsOf(c,base),paOk:has('poder')&&bab>=1,arm,sh}
+ return{castB,dmgB,lv:L,cls:c.cls,ab,base,m,ac,touch,ff,hpMax,bab,ma,mw,ra,rw:rwo,fo,re,vo,init,sk,spent,sp,acp,sm,has,slots:slotsOf(c,base),paOk:has('poder')&&bab>=1,arm,sh}
 }
 const LV=c=>c.lvl||1;
 /* Velocidad en metros: la armadura intermedia (escamas) la reduce, menos a los enanos; el
@@ -105,8 +108,6 @@ const trapSense=c=>['barb','pica'].includes(c.cls)&&LV(c)>=3?1:0;
 const turnLv=c=>c.cls==='cler'?LV(c):c.cls==='pala'&&LV(c)>=4?LV(c)-3:0;
 /* Enemigos predilectos del explorador: +2 al daño; a nivel 5, un segundo tipo y +4 contra uno de ellos (favX). */
 const favB=(c,t)=>t&&(t===c.fav||t===c.fav2)?(c.fav2&&t===c.favX?4:2):0;
-/* Compañero animal del druida (lobo). A nivel 3 gana 2 DG, +2 armadura natural y +1 Fue y Des (SRD). */
-const compSt=c=>c.cls!=='drui'?null:LV(c)>=3?{hp:26,atk:6,dmg:'1d6+3',ac:17}:{hp:13,atk:3,dmg:'1d6+1',ac:14};
 
 /* Texto de los conjuros por día de un nivel, para la lista de rasgos (niveles 3 a 5). */
 function spTxt(cls,n){const row=SPD[cls]&&SPD[cls][n-1];if(!row||['pala','expl'].includes(cls))return'';
@@ -127,7 +128,7 @@ function rsNew(c,n){if(n===2)return RS2[c.cls];const l=(RSL[c.cls][n]||[]).map(x
  const row=SPD[c.cls]&&SPD[c.cls][n-1],prev=SPD[c.cls]&&SPD[c.cls][n-2];if(row&&row.length>2&&!(prev&&prev.length>2))l.push(HIGHSP);return l}
 /* PG extra de la furia: +4 Con dan +2 PG por dado de golpe. */
 const rageHp=c=>2*LV(c);
-function dailyUses(c,m){const L=LV(c);return{rage:c.cls==='barb'?(L>=4?2:1):0,smite:c.cls==='pala'?(L>=5?2:1):0,turn:turnLv(c)?Math.max(0,3+m.car):0,music:c.cls==='bard'?L:0,stun:c.cls==='monk'?L:0,dsmite:c.domain==='destruccion'?1:0,gturn:c.domain==='sol'?1:0,loh:c.cls==='pala'&&L>=2?Math.max(0,m.car)*L:0}}
+function dailyUses(c,m){const L=LV(c);return{rage:c.cls==='barb'?(L>=4?2:1):0,smite:c.cls==='pala'?(L>=5?2:1):0,turn:turnLv(c)?Math.max(0,3+m.car):0,music:c.cls==='bard'?L:0,stun:c.cls==='monk'?L:0,dsmite:c.domain==='destruccion'?1:0,gturn:c.domain==='sol'?1:0,loh:c.cls==='pala'&&L>=2?Math.max(0,m.car)*L:0,...(c.cls==='drui'&&L>=5?{wild:1}:{}),...(c.cls==='pala'&&L>=5?{mont:1}:{})}}
 /* Dotes al crear el personaje (nivel 1): una, más la del humano y la adicional del guerrero. */
 const featCount=c=>genAt(1)+(c.race==='humano'?1:0)+bonAt(c.cls,1);
 /* Conjuros que se pueden elegir. De nivel 2 en adelante no salen los que ya se conocen por clase o dominio
@@ -141,11 +142,11 @@ function knownSpells(c){const l=[...c.spells];if(c.cls==='cler'){if(!l.includes(
 const domFree=(sl,used,l)=>sl.sd>=l&&!(used[l===1?'d':'d'+l]>0);
 /* Espacio que gastaría un conjuro: el de dominio (solo para los conjuros del dominio) o uno normal
    de su nivel; si no quedan, el siguiente nivel. {l:-1} si no hay ninguno. */
-function pickSlot(id){const c=S.c,u=S.g.used,sl=calc(c).slots,lv=spLv(id,c.cls),dom=isDom(c,id);
+function pickSlot(id){const c=S.c,u=S.g.used,sl=calc(c).slots,lv=spLv(id,c.cls)+metaAdd(id),dom=isDom(c,id);
  for(let l=lv;l<=3;l++){if(l&&dom&&domFree(sl,u,l))return{l,dom:1};if(sl['s'+l]>0&&(u[l]||0)<sl['s'+l])return{l}}
  return{l:-1}}
 /* Trucos a voluntad en modo heroico. */
-const atWill=id=>SP[id].lv===0&&S.c.hero!==false;
+const atWill=id=>SP[id].lv===0&&S.c.hero!==false&&!metaAdd(id);
 function canCast(id){const sl=calc(S.c).slots;if(!sl)return false;return atWill(id)?sl.s0>0:pickSlot(id).l>=0}
 function useSlot(id){if(atWill(id))return;const u=S.g.used,p=pickSlot(id),k=p.dom?(p.l===1?'d':'d'+p.l):p.l<0?spLv(id,S.c.cls):p.l;u[k]=(u[k]||0)+1}
 /* Nivel del espacio que gastaría ahora el conjuro (para avisar si usa uno superior). */

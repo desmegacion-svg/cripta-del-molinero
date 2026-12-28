@@ -28,12 +28,12 @@ const cells=k=>k==='c'?5+Math.floor(casterLv(S.c)/2):99;
 const cmT=()=>S.g&&S.g.cmb&&S.g.cmb.map?S.g.cmb:null;
 const tac=e=>TAC[e.k]||{v:6};
 /* Velocidad del personaje en casillas (Acelerar: +9 m, como mucho el doble). */
-const pSpd=()=>{const v=speedOf(S.c),h=S.g.cb.prisa>0?Math.min(9,v):0;return Math.floor((v+h)/1.5)};
+const pSpd=()=>{const v=spdNow(S.c,S.g),h=S.g.cb.prisa>0?Math.min(9,v):0;return Math.floor((v+h)/1.5)};
 const pPos=()=>S.g.cmb.pos.p;
-const alive=k=>k==='p'?true:k==='comp'?S.g.comp>0:!!invOn();
-/* Tu bando: tú, el lobo y la criatura convocada que ya ha llegado. */
-const mine=()=>['p','comp','inv'].filter(k=>alive(k)&&S.g.cmb.pos[k]);
-const KN={p:'ti',comp:'tu lobo',inv:'tu criatura convocada'};
+const alive=k=>k==='p'?true:k==='comp'?S.g.comp>0:k==='mon'?!!S.g.mon&&!S.g.mon.r:!!invOn();
+/* Tu bando: tú, tu compañero, tu montura si va suelta y la criatura convocada que ya ha llegado. */
+const mine=()=>['p','comp','mon','inv'].filter(k=>alive(k)&&S.g.cmb.pos[k]);
+const KN={p:'ti',get comp(){return'tu '+comp0().n},get mon(){return'tu '+monSt().s},inv:'tu criatura convocada'};
 const allPos=()=>[...mine().map(k=>S.g.cmb.pos[k]),...active().map(e=>e.p)];
 /* Ocupación para quien se mueve: tu bando cruza entre los suyos y los enemigos entre los suyos. */
 const occFor=side=>{const A=mine().map(k=>S.g.cmb.pos[k]),B=active().map(e=>e.p),[fr,op]=side==='p'?[A,B]:[B,A];return(x,y)=>op.some(p=>p[0]===x&&p[1]===y)?2:fr.some(p=>p[0]===x&&p[1]===y)?1:0};
@@ -50,9 +50,9 @@ function setupMap(id,F){const g=S.g,cm=g.cmb;let m=null,off=F.off||0;
  const pl=F.map&&en.length>=n?en:placeFoes(m,j,n,sur,F.map?en:(g.lib.fight&&g.lib.fight.pos)||en);
  cm.en.forEach((e,i)=>{e.p=pl[i];const r=tac(e).r;if(r)e.am=r.am});
  cm.map={n:m.n,amb:m.amb,w:m.w,h:m.h,f:m.f,lab:m.lab||{}};cm.pos={p:j.slice()};cm.t={mv:0,ac:0};cm.def=S.c.defc!==false;cm.ao=0;TKPOS={};
- if(g.comp>0)cm.pos.comp=freeNear(j,pl[0])}
+ if(g.comp>0)cm.pos.comp=freeNear(j,pl[0]);if(g.mon&&!g.mon.r)cm.pos.mon=freeNear(j,pl[0])}
 /* Casilla libre más cercana a p (a igual distancia, la más próxima a q). */
-function freeNear(p,q){const cm=S.g.cmb,m=cm.map,oc=[...(cm.pos.p?[cm.pos.p]:[]),...cm.en.filter(e=>e.hp>0&&!e.st.fled&&e.p).map(e=>e.p),...['comp','inv'].filter(k=>cm.pos[k]&&alive(k)).map(k=>cm.pos[k])];
+function freeNear(p,q){const cm=S.g.cmb,m=cm.map,oc=[...(cm.pos.p?[cm.pos.p]:[]),...cm.en.filter(e=>e.hp>0&&!e.st.fled&&e.p).map(e=>e.p),...['comp','mon','inv'].filter(k=>cm.pos[k]&&alive(k)).map(k=>cm.pos[k])];
  return reach(m,p,Infinity).cells().filter(c=>!oc.some(o=>samePos(o,c))).sort((a,b)=>mdist(a,p)-mdist(b,p)||mdist(a,q)-mdist(b,q))[0]||p}
 
 /* ---------- modificadores por posición ---------- */
@@ -63,7 +63,7 @@ const flankE=(from,t,self)=>active().some(x=>x!==self&&foeOk(x)&&opposite(from,t
 const noFlank=()=>S.c.cls==='barb'&&LV(S.c)>=5;/* Esquiva asombrosa mejorada */
 /* Tu ataque contra e: bono, CA extra por cobertura y textos para el registro. */
 function posMod(e,mode){const cm=S.g.cmb,p=pPos(),o={b:0,ac:0,flk:false,t:[],d:mdist(p,e.p)};
- if(mode==='m'){if(flankP(p,e)){o.flk=true;o.b+=2;o.t.push('flanqueo +2')}if(sight(cm.map,p,e.p,[],true).cov)o.ac=4}
+ if(mode==='m'){if(highB(e)){o.b++;o.t.push('a caballo +1')}if(flankP(p,e)){o.flk=true;o.b+=2;o.t.push('flanqueo +2')}if(sight(cm.map,p,e.p,[],true).cov)o.ac=4}
  else{const s=sight(cm.map,p,e.p,allPos());if(s.cov)o.ac=4;
   if(mode==='r'){const C=calc(S.c,S.g),inc=C.rw?RINC[C.rw.n]||12:12,far=Math.floor((o.d-1)/inc);if(far>0){o.b-=2*far;o.t.push(`distancia −${2*far}`)}if(o.d>6&&C.has('bocajarro')){o.b--;o.noPB=1}}
   if(mine().some(k=>k!=='p'&&mAdj(cm.pos[k],e.p))){o.b-=4;o.t.push('tu aliado está pegado a él: −4')}}
@@ -93,9 +93,9 @@ function walkP(path,o={}){const g=S.g,cm=g.cmb;for(let i=1;i<path.length;i++){if
   cm.pos.p=path[i].slice()}
  return true}
 /* Alcance de tu movimiento: primero sin salir de casillas amenazadas; si no se puede, por donde sea. */
-function pReach(max){const m=S.g.cmb.map,p=pPos(),oc=occFor('p'),safe=reach(m,p,max,oc,(x,y,s)=>threats([x,y]).length>0),wd=reach(m,p,max,oc,(x,y,s)=>!s&&threats([x,y]).length>0),all=reach(m,p,max,oc);
+function pReach(max){const m=pMap(),p=pPos(),oc=occFor('p'),safe=reach(m,p,max,oc,(x,y,s)=>threats([x,y]).length>0),wd=reach(m,p,max,oc,(x,y,s)=>!s&&threats([x,y]).length>0),all=reach(m,p,max,oc);
  return{all,wd,safe,best:(x,y)=>(safe.can(x,y)?safe:all).path(x,y)}}
-const isStep=(path)=>path&&path.length===2&&!T(S.g.cmb.map,...path[1]).slow;
+const isStep=(path)=>path&&path.length===2&&!T(pMap(),...path[1]).slow;
 /* Formas de ir a una casilla: paso, mover, pirueta, retirada o doble movimiento. */
 function movOpts(x,y,R){const cm=S.g.cmb,t=cm.t,sp=pSpd(),l=[];if(t.mv||!sp)return l;R=R||pReach(cm.sur||t.ac?sp:sp*2);if(!R.all.can(x,y)||samePos([x,y],pPos()))return l;
  const path=R.best(x,y),cost=R.all.cost(x,y),names=a=>a.map(e=>e.nm).join(' y ');
@@ -112,7 +112,7 @@ function doMove(k){const g=S.g,cm=g.cmb,t=cm.t,o=cm.sel&&movOpts(...cm.sel).find
  if(k==='pirueta'){const C=calc(S.c,g),r=d(20),b=C.sk.pir.tot,ok=r+b>=15,line=`Piruetas: d20 (${r}) ${sg(b)} = ${r+b} contra CD 15 → ${ok?'éxito':'fallo'}`;setDie(r,line);clog(line);safe=ok}
  const up=walkP(o.path,{safe,skip:k==='retirada'});t.mv=k==='paso'?1:2;if(k==='doble'||k==='retirada')t.ac=1;
  if(!up||g.hp<=0||checkEnd()){checkEnd();render();return}
- clog(k==='paso'?'Das un paso de 1,5 m.':k==='retirada'?'Te retiras sin dar la espalda.':`Te mueves ${mts(reach(cm.map,o.path[0],99,()=>0).cost(...o.path[o.path.length-1]))}.`);
+ clog(k==='paso'?'Das un paso de 1,5 m.':k==='retirada'?'Te retiras sin dar la espalda.':`Te mueves ${mts(reach(pMap(),o.path[0],99,()=>0).cost(...o.path[o.path.length-1]))}.`);
  if(t.ac||cm.sur&&k!=='paso')afterP();else render()}
 
 /* Casilla desde la que atacar a e moviéndote como mucho max: que provoque menos, flanquee y no tenga cobertura. */
@@ -120,7 +120,7 @@ function pApproach(e,max){const m=S.g.cmb.map,R=pReach(max);let b=null;
  for(const c of around(m,e.p)){if(!R.all.can(...c)||!mAdj(c,e.p)||samePos(c,pPos()))continue;const path=R.best(...c),pr=provokers(path).length,s=pr*20+(sight(m,c,e.p,[],true).cov?6:0)-(flankP(c,e)?4:0)+path.length;if(!b||s<b.s)b={s,path,pr,cost:R.all.cost(...c)}}
  return b}
 /* Carga en línea recta hasta la casilla más cercana desde la que se ataca al objetivo. */
-function chargeOf(from,tp,max,side){const m=S.g.cmb.map,oc=occFor(side),bad=(x,y)=>{const t=T(m,x,y);return t.solid||t.slow||oc(x,y)>0};
+function chargeOf(from,tp,max,side){const m=side==='p'?pMap():S.g.cmb.map,oc=occFor(side),bad=(x,y)=>{const t=T(m,x,y);return t.solid||t.slow||oc(x,y)>0};
  if(mdist(from,tp)<3||!los(from,tp))return null;const C=around(m,tp).filter(c=>mAdj(c,tp));if(!C.length)return null;const lo=Math.min(...C.map(c=>mdist(from,c)));if(lo<2||lo>max)return null;
  for(const c of C.filter(c=>mdist(from,c)===lo).sort((a,b)=>Math.hypot(a[0]-from[0],a[1]-from[1])-Math.hypot(b[0]-from[0],b[1]-from[1]))){if(bad(...c))continue;let ok=true;
   const A=corners(from),B=corners(c);for(let y=Math.min(from[1],c[1]);ok&&y<=Math.max(from[1],c[1]);y++)for(let x=Math.min(from[0],c[0]);x<=Math.max(from[0],c[0]);x++){if(samePos([x,y],from)||!bad(x,y))continue;if(A.some((a,i)=>segCell(a[0],a[1],B[i][0],B[i][1],x,y))){ok=false;break}}
@@ -151,7 +151,8 @@ function preAct(a,v){const g=S.g,cm=g.cmb,t=cm.t,e=tgtE();if(t.ac)return'no';cm.
   if(p.k==='carga')return doCharge(p,e)?'':'fin';const st=isStep(p.path);const up=walkP(p.path,{safe:st});t.mv=st?1:2;if(!up||g.hp<=0)return'fin';if(p.k==='avanza'){clog(`Avanzas hacia ${e.nm}.`);return'fin'}return mAdj(pPos(),e.p)?'':'fin'};
  if(MELEE.includes(a))return go();
  if(a==='carga'){const c=!t.mv&&chargeOf(pPos(),e.p,pSpd()*(cm.sur?1:2),'p');if(!c)return'no';return doCharge(c,e)?'':'fin'}
- if(a==='flu')return t.mv<2&&!cm.sur&&mAdj(pPos(),e.p)?'':'no';
+ if(a==='call')return t.mv<2&&!cm.sur&&provoke()?'':t.mv<2&&!cm.sur?'fin':'no';
+ if(a==='flu'||a==='nat')return t.mv<2&&!cm.sur&&mAdj(pPos(),e.p)?'':'no';
  if(a==='feint')return mAdj(pPos(),e.p)?'':'no';
  if(['ran','rap','flame'].includes(a)){if(a==='rap'&&(t.mv>1||cm.sur)||!los(pPos(),e.p))return'no';return provoke()?'':'fin'}
  if(a==='pot')return provoke()?'':'fin';
@@ -159,7 +160,7 @@ function preAct(a,v){const g=S.g,cm=g.cmb,t=cm.t,e=tgtE();if(t.ac)return'no';cm.
  if(a==='cast'||a==='castU'){const id=a==='castU'?v||'curarLev':v.split(':')[0],touch=a==='castU'||TOUCH.includes(id);if(touch&&!['aqui','ir'].includes(melPlan(e).k)||!touch&&spWhy(id,e))return'no';if(!castOk(id))return'fin';return touch?go(1):''}
  return''}
 /* Acciones que gastan el turno entero (SRD: acción de asalto completo). */
-const isFull=a=>['flu','rap','carga'].includes(a)||S.g.cb.carga||S.g.cb.prisa>0&&['mel','ran'].includes(a)&&S.g.cmb.t.mv<2;
+const isFull=a=>['flu','nat','call','rap','carga'].includes(a)||S.g.cb.carga||S.g.cb.prisa>0&&['mel','ran'].includes(a)&&S.g.cmb.t.mv<2;
 /* Después de tu acción: si aún puedes moverte, el turno sigue. */
 function afterAct(full){const g=S.g,cm=g.cmb,t=cm.t;t.ac=1;cm.aim=null;if(checkEnd()){render();return}
  if(t.mv||full||cm.sur||S.c.auto||!pSpd()||!reach(cm.map,pPos(),pSpd(),occFor('p')).cells().length)afterP();else render()}
@@ -186,19 +187,20 @@ function autoAim(id){const m=S.g.cmb.map,A=AREA[id],p=pPos();let b=null;const C=
 const areaFoes=()=>{const cm=cmT();return cm&&cm.ar?active().filter(e=>inArea(cm.ar.id,cm.ar.c,e.p)):active()};
 /* El daño de área también te alcanza a ti y a los tuyos (Reflejos o Fortaleza, según el conjuro). */
 function areaSelf(x,dc,half=true){const g=S.g,cm=cmT(),c=S.c;if(!cm||!cm.ar)return;for(const k of aimHits(cm.ar.id,cm.ar.c).me){
-  if(k==='p'){let dm=x;if(half){const C=calc(c,g),b=C.re+(RACES[c.race].saveSp||0),r=d(20),ok=r===20||(r!==1&&r+b>=dc),ev=ok&&['pica','monk'].includes(c.cls)&&LV(c)>=2;dm=ev?0:ok?Math.floor(x/2):x;clog(`Tu propio conjuro te alcanza. Reflejos: d20 (${r}) ${sg(b)} = ${r+b} contra CD ${dc} → ${ev?'evasión':ok?'mitad':'daño completo'}.`)}hurtP(dm);clog(`Recibes ${dm} de daño de tu conjuro.`);continue}
-  const r=d(20)+(k==='comp'?5:3),dm=half&&r>=dc?Math.floor(x/2):x;clog(`El conjuro alcanza a ${KN[k]}: ${dm} de daño.`);if(k==='comp'){g.comp-=dm;if(g.comp<=0)clog('Tu lobo cae malherido y deja de luchar.')}else{g.cb.inv.hp-=dm;if(g.cb.inv.hp<=0){clog('La criatura convocada desaparece.');g.cb.inv=null}}}}
+  if(k==='p'){let dm=x;if(half){const C=calc(c,g),b=C.re+(RACES[c.race].saveSp||0),r=d(20),ok=r===20||(r!==1&&r+b>=dc),ev=ok&&['pica','monk'].includes(c.cls)&&LV(c)>=2;dm=ev?0:ok?Math.floor(x/2):x;clog(`Tu propio conjuro te alcanza. Reflejos: d20 (${r}) ${sg(b)} = ${r+b} contra CD ${dc} → ${ev?'evasión':ok?'mitad':'daño completo'}.`)}hurtP(dm);clog(`Recibes ${dm} de daño de tu conjuro.`);if(riding()){const q=d(20)+monSt().ref>=dc,y=!half?x:q?0:Math.floor(x/2);if(y)petHurt('mon',y)}continue}
+  /* evasión: del compañero de un druida de nivel 3 y, mejorada, de la montura */
+  const r=d(20)+(k==='comp'?5:k==='mon'?monSt().ref:3),sv=r>=dc,ev=k==='mon'||k==='comp'&&animLv(c)>=3,dm=!half?x:sv?(ev?0:Math.floor(x/2)):k==='mon'?Math.floor(x/2):x;clog(`El conjuro alcanza a ${KN[k]}${dm?k==='inv'?`: ${dm} de daño`:'':', que lo esquiva'}.`);if(!dm)continue;if(k!=='inv')petHurt(k,dm);else{g.cb.inv.hp-=dm;if(g.cb.inv.hp<=0){clog('La criatura convocada desaparece.');g.cb.inv=null}}}}
 
 /* ---------- aliados ---------- */
 /* Mueve al lobo o a la criatura convocada hacia tu objetivo. Devuelve el enemigo al que llega,
    con sus modificadores, o null si solo se acerca. moved: ya no puede dar todos sus ataques. */
-function allyGo(k,spd){const cm=S.g.cmb,m=cm.map,p=cm.pos[k];if(!p)return null;const l=active().filter(e=>!e.st.sleep),pref=tgtE();l.sort((a,b)=>(b===pref)-(a===pref)||mdist(p,a.p)-mdist(p,b.p));
+function allyGo(k,spd,fly){const cm=S.g.cmb,m=cm.map,mv=fly?flyMap(m):m,p=cm.pos[k];if(!p)return null;const l=active().filter(e=>!e.st.sleep),pref=tgtE();l.sort((a,b)=>(b===pref)-(a===pref)||mdist(p,a.p)-mdist(p,b.p));
  const mod=(c,e)=>({flk:mine().some(q=>q!==k&&opposite(c,e.p,cm.pos[q])),cov:sight(m,c,e.p,[],true).cov});
  const out=(e,moved)=>{const o=mod(cm.pos[k],e);return{e,moved,b:o.flk?2:0,ac:o.cov?4:0,flk:o.flk}};
- for(const e of l){const R=reach(m,p,spd,occFor('p'));let b=mAdj(p,e.p)?{s:mod(p,e).cov?6:0,c:p,cost:0}:null;
+ for(const e of l){const R=reach(mv,p,spd,occFor('p'));let b=mAdj(p,e.p)?{s:mod(p,e).cov?6:0,c:p,cost:0}:null;
   for(const c of around(m,e.p)){if(!R.can(...c)||!mAdj(c,e.p)||samePos(c,p))continue;const o=mod(c,e),s=(o.cov?6:0)-(o.flk?5:0)+(R.cost(...c)>1?1:0)+R.cost(...c)*.1;if(b&&b.cost===0&&R.cost(...c)>1)continue;if(!b||s<b.s)b={s,c,cost:R.cost(...c)}}
   if(b){cm.pos[k]=b.c.slice();return out(e,b.cost>1)}}
- if(!l.length)return null;const f=reach(m,l[0].p,Infinity),R=reach(m,p,spd*2,occFor('p')),c=R.cells().sort((a,b)=>f.cost(...a)-f.cost(...b))[0];if(c&&f.cost(...c)<f.cost(...p))cm.pos[k]=c;return null}
+ if(!l.length)return null;const f=reach(mv,l[0].p,Infinity),R=reach(mv,p,spd*2,occFor('p')),c=R.cells().sort((a,b)=>f.cost(...a)-f.cost(...b))[0];if(c&&f.cost(...c)<f.cost(...p))cm.pos[k]=c;return null}
 /* Lo convocado aparece junto a tu objetivo, flanqueándolo contigo si puede. */
 function placeInv(){const cm=cmT();if(!cm)return;const m=cm.map,e=tgtE(),mx=cells('c'),oc=(x,y)=>occFor('p')(x,y)||occFor('e')(x,y);
  const c=e&&around(m,e.p).filter(c=>!oc(...c)&&mAdj(c,e.p)&&mdist(pPos(),c)<=mx&&los(pPos(),c)).sort((a,b)=>opposite(b,e.p,pPos())-opposite(a,e.p,pPos()))[0];cm.pos.inv=(c||freeNear(pPos(),e?e.p:pPos())).slice()}
@@ -208,7 +210,7 @@ function walkE(e,path){for(let i=1;i<path.length;i++){if(pCanAoo(path[i-1])&&!(p
   e.p=path[i].slice()}return true}
 function eHit(e,k,o={}){const x=eMod(e,k,o.r);if(o.ch)x.b+=2;let a=e;if(o.r){const r=tac(e).r;a={...e,atk:r.atk,dmg:r.dmg,cr:r.cr,x:r.x,trip:0};e.am--}
  const how=[o.r&&`te apunta con ${r0(e)}`,x.flk&&'te flanquea (+2)',x.ac&&'tienes cobertura (+4 CA)'].filter(Boolean);if(k==='p'&&how.length&&!S.g.cb.invis)clog(`${e.nm}: ${how.join('; ')}.`);
- eAttack(a,{tg:k,b:x.b,ac:x.ac})}
+ eAttack(a,{tg:k,b:x.b,ac:x.ac,r:o.r})}
 const r0=e=>tac(e).r.n;
 /* Va hacia t sin gastar más de max; prefiere no pasar por delante de ti si piensa. */
 function eToward(e,t,max){const m=S.g.cmb.map,f=reach(m,t,Infinity),R=reach(m,e.p,max,occFor('e')),c=R.cells().sort((a,b)=>f.cost(...a)-f.cost(...b))[0];if(c&&f.cost(...c)<f.cost(...e.p)){const ok=walkE(e,R.path(...c));if(ok)clog(`${e.nm} avanza.`)}else clog(`${e.nm} busca un hueco para llegar hasta ti.`)}
@@ -240,15 +242,14 @@ function morvanT(e,v){const cm=S.g.cmb,m=cm.map,p=pPos(),rg=cm.ms===0?6:3,good=c
  return morvan(e)}
 
 /* ---------- pantalla ---------- */
-const ALLY_IN={comp:FOE_SVG.lobo};
 function rMap(){const g=S.g,cm=g.cmb,m=cm.map,t=cm.t,p=pPos(),e=tgtE(),aim=cm.aim,sp=pSpd(),can=!t.mv&&sp&&!aim&&!g.over,R=can?pReach(cm.sur||t.ac?sp:sp*2):null,ac=aim?areaCells(aim.id,aim.c):[],sel=cm.sel;
  const opts=can&&sel?movOpts(...sel,R):[],who=(x,y)=>{const f=active().find(z=>z.p[0]===x&&z.p[1]===y);if(f)return f.nm;const k=mine().find(k=>samePos(cm.pos[k],[x,y]));return k?(k==='p'?'tú':KN[k]):''};
  let over='';if(opts[0]&&opts[0].path)over+=`<polyline points="${opts[0].path.map(c=>`${c[0]*CU+20},${c[1]*CU+20}`).join(' ')}" fill="none" stroke="#f6d365" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 9"/>`;
  if(sel)over+=`<rect x="${sel[0]*CU+2}" y="${sel[1]*CU+2}" width="36" height="36" rx="6" fill="none" stroke="#f6d365" stroke-width="3"/>`;
  if(aim&&AREA[aim.id].k==='radio')over+=`<circle cx="${aim.c[0]*CU+20}" cy="${aim.c[1]*CU+20}" r="6" fill="none" stroke="#fff" stroke-width="3"/>`;
  let tk=cm.en.filter(x=>x.hp>0&&!x.st.fled).map(x=>{const n=/ (\d)$/.exec(x.nm);return tokSvg(x.p,{id:'e'+x.id,bg:'#efe2cd',ring:e&&e.id===x.id?'#ff5d6e':'#6b1a26',w:e&&e.id===x.id?4:2.5,in:`<svg x="5" y="4" width="30" height="30" viewBox="0 0 64 64">${FOE_SVG[x.k]}</svg>`,hp:x.hp/x.max,tag:n&&n[1],dim:x.st.sleep})}).join('');
- for(const k of mine())if(k!=='p')tk+=tokSvg(cm.pos[k],{id:k,bg:'#20443f',ring:'#5ad1c0',in:k==='comp'?`<svg x="5" y="4" width="30" height="30" viewBox="0 0 64 64">${ALLY_IN.comp}</svg>`:PAW,hp:k==='comp'?g.comp/compMax():g.cb.inv.hp/SUM[g.cb.inv.k].hp,hpc:'#5ad1c0'});
- tk+=tokSvg(p,{id:'p',bg:'#173a38',ring:'#5ad1c0',w:4,in:ME_IN,hp:g.hp/maxHp(),hpc:'#5ad1c0'});
+ for(const k of mine())if(k!=='p')tk+=tokSvg(cm.pos[k],{id:k,bg:'#20443f',ring:'#5ad1c0',in:k==='comp'?aniTok(comp0().k):k==='mon'?aniTok(monK(S.c)):PAW,hp:k==='comp'?g.comp/compMax():k==='mon'?g.mon.hp/monSt().hp:g.cb.inv.hp/SUM[g.cb.inv.k].hp,hpc:'#5ad1c0'});
+ tk+=tokSvg(p,{id:'p',bg:'#173a38',ring:'#5ad1c0',w:4,in:g.wild?aniTok(g.wild):riding()?aniTok(monK(S.c)):ME_IN,tag:g.wild||riding()?'★':'',hp:g.hp/maxHp(),hpc:'#5ad1c0'});
  const s=drawMap(m,{act:'cell',tokens:tk,over,cells:(x,y)=>{const w=who(x,y),o={lab:w?w[0].toUpperCase()+w.slice(1):''};
   if(aim){o.go=aimOk(aim.id,[x,y]);if(ac.some(c=>samePos(c,[x,y]))){o.fill='#d0414f80';o.line='#ff8a95'}return o}
   if(w){o.go=w!=='tú';return o}
@@ -262,7 +263,7 @@ function rMap(){const g=S.g,cm=g.cmb,m=cm.map,t=cm.t,p=pPos(),e=tgtE(),aim=cm.ai
  else if(can)nt.push(t.ac?'Ya has actuado. Todavía puedes moverte.':`Toca una casilla iluminada para moverte (${mts(sp)}; las más tenues gastan todo el turno).`);else if(t.mv&&!t.ac)nt.push('Ya te has movido. Te queda la acción.');
  if(th.length&&!t.ac)nt.push(`${th.map(x=>x.nm).join(' y ')} te ${th.length>1?'amenazan':'amenaza'}: disparar, beber una poción o alejarte provoca un ataque.`);
  return s+`<div class="mpan"><p>${esc(nt.join(' '))}</p></div>`+legend(m)}
-const compMax=()=>(compSt(S.c)||compSt({cls:'drui'})).hp;
+const compMax=()=>comp0().hp;
 /* Toque en una casilla durante el combate. */
 function cellTap(v){const cm=S.g.cmb,c=v.split(',').map(Number);if(cm.aim){cm.aim.c=c;render();return}
  const f=active().find(e=>samePos(e.p,c));if(f){cm.tgt=f.id;cm.sel=null;render();return}

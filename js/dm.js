@@ -53,7 +53,7 @@ function dmChar(g){const c=S.c,C=calc(c,g);
  return `${c.name||'Sin nombre'}: ${RACES[c.race].n} ${CL[c.cls].n} de nivel ${LV(c)}, ${c.al||''}. PG ${g.hp}/${C.hpMax}, CA ${C.ac}. ${g.pots} pociones de curar heridas leves, ${g.gold} po. PX ${g.xp}.${c.pers?' Personalidad: '+strip(c.pers)+'.':''}${c.bg?' Trasfondo: '+strip(c.bg):''}
 Características (id: modificador): ${ab}
 Salvaciones (id: bono): fort ${sg(C.fo)}; ref ${sg(C.re)}; vol ${sg(C.vo)}
-Habilidades que puede usar (id: bono): ${sk}${sp?'\nConjuros que conoce: '+sp:''}`}
+Habilidades que puede usar (id: bono): ${sk}${sp?'\nConjuros que conoce: '+sp:''}${dmTraits(g)}`}
 
 function dmPrompt(q){const g=S.g,n=N[g.node];
  const fl=Object.keys(g.f).filter(k=>DM_FLAGS[k]).map(k=>'- '+DM_FLAGS[k]).join('\n')||'- Nada destacable todavía.';
@@ -105,13 +105,14 @@ ${q}`}
    «Lanzar», el jugador lanza el d20 con la mano; si no, sale al azar. */
 const DM_SAVES={fort:['fo','Fortaleza'],ref:['re','Reflejos'],vol:['vo','Voluntad']};
 function dmRollTool(g,node,turn){return{name:'tirada',description:'Tira 1d20 con el bono real del personaje para una habilidad, una característica o una salvación contra una CD, y devuelve el resultado. Úsala antes de narrar un resultado incierto.',
-  inputSchema:{type:'object',properties:{id:{type:'string',description:'Id de la habilidad (p. ej. dip, ave, itm), de la característica (fue, des, con, int, sab, car) o de la salvación (fort, ref, vol).'},cd:{type:'integer',description:'Clase de dificultad, de 5 a 30.'},motivo:{type:'string',description:'Qué intenta, en pocas palabras.'}},required:['id','cd']},
-  execute:async({id,cd,motivo})=>{if(S.g!==g||g.node!==node)throw new Error('La escena ha cambiado');if(turn.lines.length>=DM_ROLLS)throw new Error('Ya no quedan tiradas en esta acción');
+  inputSchema:{type:'object',properties:{id:{type:'string',description:'Id de la habilidad (p. ej. dip, ave, itm), de la característica (fue, des, con, int, sab, car) o de la salvación (fort, ref, vol).'},cd:{type:'integer',description:'Clase de dificultad, de 5 a 30.'},motivo:{type:'string',description:'Qué intenta, en pocas palabras.'},contra:CONTRA_SCH},required:['id','cd']},
+  execute:async({id,cd,motivo,contra})=>{if(S.g!==g||g.node!==node)throw new Error('La escena ha cambiado');if(turn.lines.length>=DM_ROLLS)throw new Error('Ya no quedan tiradas en esta acción');
    const C=calc(S.c,g);let b,name;
    if(C.sk[id]){if(!C.sk[id].ok)return{error:`${C.sk[id].n} requiere al menos 1 rango: el personaje no puede intentarlo.`};b=C.sk[id].tot;name=C.sk[id].n}
    else if(ABN[id]){b=C.m[id];name='Prueba de '+ABN[id]}
    else if(DM_SAVES[id]){b=C[DM_SAVES[id][0]];name='Salvación de '+DM_SAVES[id][1]}
    else throw new Error('Id desconocido: '+id);
+   const cb=CONTRA[contra]&&(DM_SAVES[id]||contra==='cansancio')?CONTRA[contra](S.c):0;if(cb===true){const line=`${name}: inmune (${contra}) → éxito`;turn.lines.push(line);glog(line);render();return{exito:true,nota:`Es inmune (${contra}): no hace falta tirar.`}}if(cb){b+=cb;name+=` contra ${contra}`}
    const tg=Math.max(5,Math.min(30,Math.round(+cd)||15)),why=motivo?' ('+String(motivo).slice(0,60)+')':'';
    let r=null;if(DMODE==='mano'&&D3.ready()&&!THROWING){THROWING=true;try{const v=await D3.throwLive([{n:20,k:'20'}],'Lanza el d20',`${name}${why} ${sg(b)} contra CD ${tg}`);if(v)r=v[0]}catch(e){}finally{THROWING=false}
     if(S.g!==g||g.node!==node)throw new Error('La escena ha cambiado')}
@@ -122,11 +123,11 @@ function dmRollTool(g,node,turn){return{name:'tirada',description:'Tira 1d20 con
 function dmTools(g,node,turn){return[
  dmRollTool(g,node,turn),memTool(g,node,turn),
  {name:'resolver',description:'Aplica las consecuencias de la acción: llevar al personaje a una salida permitida, darle PX o hacerle daño. Llámala como mucho una vez y solo si hace falta.',
-  inputSchema:{type:'object',properties:{destino:{type:'string',description:'Una de las salidas permitidas, o vacío para quedarse.'},px:{type:'integer',description:'PX que gana (0 si ninguno).'},danio:{type:'integer',description:'Daño que recibe (0 si ninguno).'},pistas:{type:'array',items:{type:'string'},description:'Ids de las pistas que el personaje descubre de verdad en esta acción.'}}},
-  execute:({destino,px,danio,pistas})=>{if(S.g!==g||g.node!==node)throw new Error('La escena ha cambiado');const ex=dmExits(),cl=dmClues();
+  inputSchema:{type:'object',properties:{destino:{type:'string',description:'Una de las salidas permitidas, o vacío para quedarse.'},px:{type:'integer',description:'PX que gana (0 si ninguno).'},danio:{type:'integer',description:'Daño que recibe (0 si ninguno).'},caida:CAIDA_SCH,pistas:{type:'array',items:{type:'string'},description:'Ids de las pistas que el personaje descubre de verdad en esta acción.'}}},
+  execute:({destino,px,danio,caida,pistas})=>{if(S.g!==g||g.node!==node)throw new Error('La escena ha cambiado');const ex=dmExits(),cl=dmClues();
    const ps=[...new Set(Array.isArray(pistas)?pistas:[])].filter(k=>cl[k]);
    if(destino&&!ex[destino])return{error:'Ese destino no está permitido aquí. Salidas: '+(Object.keys(ex).join(', ')||'ninguna')};
-   turn.fx={destino:destino||null,px:Math.max(0,Math.min(DM_PX-dmPxUsed(g),Math.round(+px)||0)),danio:Math.max(0,Math.min(DM_DMG,Math.round(+danio)||0)),pistas:ps};return{ok:true,aplicado:turn.fx}}}]}
+   turn.fx={destino:destino||null,px:Math.max(0,Math.min(DM_PX-dmPxUsed(g),Math.round(+px)||0)),danio:fallDm(Math.max(0,Math.min(DM_DMG,Math.round(+danio)||0)),caida),pistas:ps};return{ok:true,aplicado:turn.fx}}}]}
 
 function dmApply(g,turn){const fx=turn.fx,dia=memApply(g,turn,'La cripta del molinero');if(!fx){turn.fxt=dia;return}const ex=dia?[dia]:[];
  if(fx.px){g.xp+=fx.px;dmPxAdd(g,fx.px);ex.push(`+${fx.px} PX`)}

@@ -2,7 +2,7 @@
    y los combates de cada escena (FIGHTS). */
 /* ---------- juego ---------- */
 function newGame(keep){const c=S.c,C=calc(c);const m=C.m,mem=S.g&&S.g.mem||memNew();/* el diario pasa de una aventura a otra */
- S.g={node:'intro',hp:C.hpMax,thp:0,xp:keep||0,gold:15,pots:c.hero!==false?2:1,sw:c.hero!==false?1:0,f:{},used:{0:0,1:0,d:0},uses:dailyUses(c,m),mage:false,fat:0,shk:0,lost:false,comp:c.cls==='drui'?compSt(c).hp:0,cmb:null,cb:{},mem,res:null,log:[],over:null,ck:null,last:null,lastTxt:''};
+ S.g={node:'intro',hp:C.hpMax,thp:0,xp:keep||0,gold:15,pots:c.hero!==false?2:1,sw:c.hero!==false?1:0,f:{},used:{0:0,1:0,d:0},uses:dailyUses(c,m),mage:false,fat:0,shk:0,lost:false,comp:compSt(c)?compSt(c).hp:0,...(c.cls==='expl'?{cv:1}:{}),cmb:null,cb:{},mem,res:null,log:[],over:null,ck:null,last:null,lastTxt:''};
  S.screen='play';go('intro')}
 function glog(t){const g=S.g;g.log.push(t);if(g.log.length>120)g.log.shift()}
 function clog(t){S.g.cmb.lg.push(t);glog(t)}
@@ -12,7 +12,7 @@ function go(n){const g=S.g;g.node=n;g.res=null;g.dm=null;if(N[n].enter)N[n].ente
 function maxHp(){const C=calc(S.c,S.g);return C.hpMax+(S.g.cmb&&S.g.cb.rage?rageHp(S.c):0)+osoHp(S.c,S.g)}
 function heal(x){const g=S.g;const b=g.hp;g.hp=Math.min(maxHp(),g.hp+x);return g.hp-b}
 function hurtP(n){const g=S.g;const a=Math.min(g.thp,n);g.thp-=a;g.hp-=n-a}
-function rest(){const g=S.g,c=S.c,m=calc(c).m;g.used={0:0,1:0,d:0};g.uses=dailyUses(c,m);g.fat=0;g.mage=false;delete g.vest;g.thp=0;heal(LV(c))}
+function rest(){const g=S.g,c=S.c,m=calc(c).m;g.used={0:0,1:0,d:0};g.uses=dailyUses(c,m);g.fat=0;g.mage=false;delete g.vest;g.thp=0;restPets();heal(LV(c))}
 function secondWind(){const g=S.g;if(g.hp<=0&&g.sw){g.sw=0;g.hp=Math.ceil(calc(S.c,g).hpMax/2);const t=`Segundo aliento: te niegas a caer y te levantas con ${g.hp} PG.`;if(g.cmb)clog(t);else glog(t);if(g.res)g.res.txt+=` <b>${t}</b>`;return true}return false}
 function checkOver(){const g=S.g;if(g.hp<=0&&!g.over&&!secondWind()){g.over={dead:g.hp<=-10}}}
 
@@ -22,7 +22,7 @@ function opt(l,run,sub,dis){return{l,run,sub,dis}}
 function goO(l,n,sub){return opt(l,()=>go(n),sub)}
 function rO(l,txt,next,fx,sub){return opt(l,()=>{if(fx)fx();S.g.res={txt,next,line:''}},sub)}
 function ckO(l,kind,id,dc,ok,ko,o={}){const C=calc(S.c,S.g);let b,name,av=true;
- if(kind==='sk'){const s=C.sk[id];b=s.tot;name=s.n;av=s.ok}
+ if(kind==='sk'){const s=C.sk[id];b=s.tot;name=s.n;av=s.ok&&!wildNo(id)}
  else if(kind==='ab'){b=C.m[id];name='Prueba de '+ABN[id]}
  else{b=1+C.m.car;name='Empatía salvaje'}
  b+=o.x||0;
@@ -30,7 +30,7 @@ function ckO(l,kind,id,dc,ok,ko,o={}){const C=calc(S.c,S.g);let b,name,av=true;
   if(typeof dc==='number'){tg=dc;lab='CD'}else{tg=-99;for(let k=0;k<(dc.n||1);k++)tg=Math.max(tg,d(20)+dc.b);lab=dc.lab}
   const okk=tot>=tg;const line=`${name}: d20 (${r}) ${sg(b)} = ${tot} contra ${lab} ${tg} → ${okk?'éxito':'fallo'}`;
   setDie(r,line);glog(line);const out=(okk?ok:ko)();S.g.res={txt:out.txt,next:out.next,line:out.line?line+' · '+out.line:line,ok:okk}},
-  `${name} ${sg(b)} · ${typeof dc==='number'?'CD '+dc:'enfrentada'}`,av?'':'Requiere al menos 1 rango')}
+  `${name} ${sg(b)} · ${typeof dc==='number'?'CD '+dc:'enfrentada'}`,av?'':kind==='sk'&&wildNo(id)||'Requiere al menos 1 rango')}
 
 /* Sentido de las trampas: +1 a la CA contra el dardo (bárbaro y pícaro de nivel 3). */
 function trap(pre){const g=S.g,C=calc(S.c,g),ac=C.ac+trapSense(S.c);const r=d(20),tot=r+10,hit=r===20||(r!==1&&tot>=ac);
@@ -78,7 +78,7 @@ cripta:{t:'La cripta',p:()=>['Unos peldaños de piedra bajan a un pasillo aboved
   if(!f.leido){l.push(ckO('Leer la inscripción','sk','rel',12,ok,ko));l.push(ckO('Descifrar la inscripción','sk','dsc',12,ok,ko))}
   l.push(f.pass?goO('Avanzar por el pasillo','pasillo'):rO('Avanzar por el pasillo','A tu paso, dos esqueletos giran la cabeza con un chasquido y salen de sus nichos, cimitarra en mano.','F:esq'));return l}},
 pasillo:{t:'Huesos que despiertan',p:()=>['Dos esqueletos se agitan en sus nichos cuando te acercas. Los huesos crujen y las cuencas vacías se vuelven hacia ti.'],
- o:()=>[rO('Pronunciar «Anselmo»','Al oír el nombre, los esqueletos se quedan quietos y vuelven a recostarse en sus nichos. Pasas entre ellos conteniendo el aliento.','puerta'),opt('Destrozarlos antes de que se levanten',()=>startFight('esqS'))]},
+ o:()=>[wildOf(S.g)?opt('Pronunciar «Anselmo»',()=>{},'',wildNo('dip')):rO('Pronunciar «Anselmo»','Al oír el nombre, los esqueletos se quedan quietos y vuelven a recostarse en sus nichos. Pasas entre ellos conteniendo el aliento.','puerta'),opt('Destrozarlos antes de que se levanten',()=>startFight('esqS'))]},
 esq_win:{t:'Polvo y huesos',p:()=>['Los huesos se desmoronan sobre las losas. Al otro lado de la puerta, el cántico se interrumpe un instante... y continúa.'],o:()=>[goO('Ir hacia la puerta','puerta')]},
 puerta:{t:'La puerta de roble',p:()=>[S.g.f.alerta2?'El cántico se ha detenido. Al otro lado, alguien te espera.':'La puerta está cerrada con un candado nuevo y grueso. Al otro lado se oye una voz de hombre que canturrea en una lengua que no entiendes, y el llanto ahogado de un niño.'],
  o:()=>{const f=S.g.f,l=[];if(f.llave)l.push(rO('Usar la llave de hierro','La llave gira sin ruido. El candado cae en tu mano.','jefe'));

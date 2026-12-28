@@ -32,6 +32,7 @@ la animación, desde el panel de dados.
 | `js/conjuros.js` | Los conjuros de nivel 2 y 3: efectos en combate, criaturas convocadas (`SUM`, en `datos.js`), conjuros que se conocen por clase o dominio y la elección de conjuros pendientes |
 | `js/mapa.js` | Los mapas con casillas: terreno (`TER`), distancias, línea de efecto y cobertura, los mapas de la aventura (`MAPS`), la lectura y corrección de los que dibuja el DM y el dibujo en SVG |
 | `js/tactica.js` | El combate con posiciones: movimiento, carga, retirada, ataques de oportunidad, flanqueo, alcance y áreas de los conjuros, y la táctica de enemigos (`TAC`) y aliados |
+| `js/rasgos.js` | Rasgos de clase: compañero animal (`ANIM`), forma salvaje (`WILD`), montura del paladín (`MONT`), dote de mago (`META`), derribos, Desviar flechas, Paso forestal y los bonos que aplica el DM con IA (`CONTRA`) |
 | `js/memoria.js` | La memoria del DM entre aventuras (`g.mem`) y el «Diario» que ve el jugador |
 | `js/nivel.js` | La subida de nivel (pantalla de subida para cualquier nivel hasta el 5) |
 | `js/dados3d.js` | El modo de dados (3D, simple o apagado) y el módulo `D3` de dados 3D con física |
@@ -63,6 +64,9 @@ mismas variables globales. Por eso **el orden de carga en `index.html` importa**
 
 - **`pruebas/mapas.js`** (opcional, igual que los anteriores): comprueba con dados fijados las
   reglas de posición, los mapas del DM y la memoria, y juega combates al azar en todos los mapas.
+
+- **`pruebas/rasgos.js`** (opcional, igual que los anteriores): comprueba con dados fijados los
+  rasgos de clase y juega combates al azar con druida, explorador, paladín, mago y monje.
 
 Si cambias una regla a propósito, los resultados esperados dejarán de coincidir:
 revisa las diferencias y regenera `pruebas/esperado.js` con
@@ -99,4 +103,5 @@ en el mapa y pueden alcanzarte.
 Simplificaciones: todas las criaturas ocupan una casilla; tus aliados se mueven solos, buscando
 flanquear, y no hacen ni provocan ataques de oportunidad; las áreas de radio se centran en una
 casilla y no en una intersección; el arma espiritual, la esfera flamígera y quien huye no se
-mueven por el mapa. Los combates guardados antes de los mapas se terminan sin mapa.
+mueven por el mapa. A caballo, la montura y su jinete comparten casilla; llamarla y montarla vale en cualquier mapa.
+Los combates guardados antes de los mapas se terminan sin mapa.
