@@ -15,7 +15,7 @@ const active=()=>S.g.cmb.en.filter(e=>e.hp>0&&!e.st.fled);
 const tgtE=()=>{const cm=S.g.cmb;let e=cm.en[cm.tgt];if(!e||!(e.hp>0)||e.st.fled){e=active()[0];if(e)cm.tgt=e.id}return e};
 function eAC(e,touch){const cm=S.g.cmb;const ff=cm.flat||e.st.feint||e.st.stun>0||e.st.blind>0||e.st.hold>0;let ac=touch?(ff?e.tac-(e.ac-e.ff):e.tac):(ff?e.ff:e.ac);if(e.st.stun>0)ac-=2;if(e.st.enm)ac-=2;if(e.st.blind>0)ac-=2;if(e.st.hold>0)ac-=5;if(e.st.carga)ac-=2;return ac}
 function hurtE(e,dm,t){if(e.dr&&t!=='e'&&t!==e.dr.t){const n=S.c.hero!==false?2:e.dr.n,r=Math.min(dm,n);dm-=r;if(r)clog(`Su reducción de daño (${n}/${e.dr.l}) absorbe ${r}.`)}
- e.hp-=dm;clog(`${e.nm} recibe ${dm} de daño.`);if(e.hp<=0)clog(e.und?`${e.nm} se deshace en pedazos.`:`${e.nm} cae al suelo.`);else if(e.st.sleep){e.st.sleep=false;clog(`${e.nm} se despierta.`)}}
+ e.hp-=dm;clog(`${e.nm} recibe ${dm} de daño.`);if(jefeDano(e,dm))return;if(e.hp<=0)clog(e.und?`${e.nm} se deshace en pedazos.`:`${e.nm} cae al suelo.`);else if(e.st.sleep){e.st.sleep=false;clog(`${e.nm} se despierta.`)}}
 function eSave(e,k,dc,lab){const b=e[k]-(S.g.cb.pleg>0?1:0),r=d(20),t=r+b;const ok=r===20||(r!==1&&t>=dc);clog(`${e.nm} — ${lab}: d20 (${r}) ${sg(b)} = ${t} contra CD ${dc} → ${ok?'salva':'falla'}.`);return ok}
 
 function attack(e,mode,o={}){const g=S.g,cm=g.cmb,c=S.c,C=calc(c,g);
@@ -70,6 +70,7 @@ function pAct(a,v){const g=S.g,cm=g.cmb,c=S.c,C=calc(c,g),e=tgtE();
  if(a==='rage'){g.cb.rage=1;const C2=calc(c,g);g.cb.rageR=3+C2.m.con;g.uses.rage--;g.hp+=rageHp(c);clog(`¡Entras en furia! (${g.cb.rageR} rondas)`);render();return}
  if(a==='pa'){cm.pa=!cm.pa;render();return}
  if(a==='menu'){cm.menu=v;render();return}
+ if(a==='pord'||a==='ponce'){palOrder(a,v);return}
  if(cm.map){
   if(a==='cell'){cellTap(v);return}
   if(a==='mvgo'){doMove(v);return}
@@ -97,6 +98,8 @@ function pAct(a,v){const g=S.g,cm=g.cmb,c=S.c,C=calc(c,g),e=tgtE();
  case 'cast':cast(v);break;
  case 'bolt':g.cb.invis=0;bolt();break;
  case 'castU':castUndead(v);break;
+ case 'palpot':case 'palcura':palCare(a,v);break;
+ case 'nombre':case 'rinde':jefeAct(a);break;
  case 'pot':g.pots--;clog(`Bebes una poción: recuperas ${heal(pdice('1d8+1').t)} PG.`);break;
  case 'def':g.cb.def=1;clog('Te pones a la defensiva (+4 a la CA).');break;
  case 'music':g.uses.music--;g.cb.valor=1;clog('Tu canción enciende el valor: +1 al ataque y al daño.');break;
@@ -110,7 +113,8 @@ function pAct(a,v){const g=S.g,cm=g.cmb,c=S.c,C=calc(c,g),e=tgtE();
 
 function checkEnd(){const g=S.g,cm=g.cmb;if(g.hp<=0&&!secondWind()){endRage(true);checkOver();return true}
  const act=active();if(act.length&&act.every(e=>e.st.sleep)){act.forEach(e=>{e.hp=0;clog(`Rematas a ${e.nm}, que sigue dormido.`)})}
- if(!active().length){let xp=0;cm.en.forEach(e=>xp+=e.xp);g.xp+=xp;endRage(false);endOso();if(g.cb.aux)g.thp=0;g.shk=0;g.lost=false;const win=cm.win;const log=cm.lg.slice(-4);if(cm.map&&g.lib&&g.lib.map)g.lib.map.j=cm.pos.p;g.cmb=null;g.cb={};let hr='';if(S.c.hero!==false){const x=heal(Math.ceil((calc(S.c,g).hpMax-g.hp)/2));if(x)hr=` Recuperas el aliento: +${x} PG.`}g.res={txt:`<b>¡Victoria!</b> +${xp} PX.${hr}`,next:win,line:log.join(' · '),ok:true};return true}
+ jefesFin();
+ if(!active().length){let xp=0;cm.en.forEach(e=>xp+=e.xp);g.xp+=xp;endRage(false);endOso();if(g.cb.aux)g.thp=0;g.shk=0;g.lost=false;const win=cm.win;const log=cm.lg.slice(-4);if(cm.map&&g.lib&&g.lib.map)g.lib.map.j=cm.pos.p;g.cmb=null;g.cb={};let hr='';if(S.c.hero!==false){const x=heal(Math.ceil((calc(S.c,g).hpMax-g.hp)/2));if(x)hr=` Recuperas el aliento: +${x} PG.`}hr+=palWin();g.res={txt:`<b>¡Victoria!</b> +${xp} PX.${hr}`,next:win,line:log.join(' · '),ok:true};return true}
  return false}
 function endRage(silent){const g=S.g;if(g.cb.rage){g.cb.rage=0;g.fat=1;if(g.hp>0)g.hp=Math.max(1,g.hp-rageHp(S.c));if(!silent&&g.cmb)clog('La furia se apaga y quedas fatigado (−2 Fue y Des).')}}
 function afterP(){const g=S.g,cm=g.cmb;if(g.shk>0)g.shk--;
@@ -135,17 +139,17 @@ function enemiesAct(){const g=S.g,cm=g.cmb;
   if(cm.map){eTurn(e);if(g.hp<=0)break;continue}
   if(e.k==='morvan'&&morvan(e))continue;
   eAttack(e);if(g.hp<=0)break}
- cm.flat=false;cm.en.forEach(e=>{e.st.shk=0;if(e.st.blind>0)e.st.blind--})}
+ cm.flat=false;cm.en.forEach(e=>{e.st.shk=0;if(e.st.blind>0)e.st.blind--});zonaFin()}
 /* o: con mapa, tg (a quién), b (bono por posición) y ac (tu cobertura). */
 function eAttack(e,o={}){const g=S.g,c=S.c,C=calc(c,g);
- const hid=!!g.cb.invis;if(o.tg?o.tg==='comp':g.comp>0&&(d(3)===1||hid)){const wac=(compSt(c)||compSt({cls:'drui'})).ac+(o.ac||0),b=e.atk+(o.b||0)-(e.st.shk?2:0)-(e.st.enm?2:0)-eMal(e),r=d(20),hit=r===20||(r!==1&&r+b>=wac);clog(`${e.nm} ataca a tu lobo: ${r+b} contra CA ${wac} → ${hit?'impacto':'fallo'}.`);if(hit){const x=eMal(e)?Math.max(1,dice(e.dmg).t-eMal(e)):dice(e.dmg).t;g.comp-=x;clog(`Tu lobo recibe ${x} de daño.${g.comp<=0?' Cae malherido y deja de luchar.':''}`)}return}
+ const hid=!!g.cb.invis;if(o.tg==='pal'){hitPal(e,o);return}if(o.tg?o.tg==='comp':g.comp>0&&(d(3)===1||hid)){const wac=(compSt(c)||compSt({cls:'drui'})).ac+(o.ac||0),b=e.atk+(o.b||0)-(e.st.shk?2:0)-(e.st.enm?2:0)-eMal(e),r=d(20),hit=r===20||(r!==1&&r+b>=wac);clog(`${e.nm} ataca a tu lobo: ${r+b} contra CA ${wac} → ${hit?'impacto':'fallo'}.`);if(hit){const x=eMal(e)?Math.max(1,dice(e.dmg).t-eMal(e)):dice(e.dmg).t;g.comp-=x;clog(`Tu lobo recibe ${x} de daño.${g.comp<=0?' Cae malherido y deja de luchar.':''}`)}return}
  if(o.tg?o.tg==='inv':invOn()&&(hid||d(2)===1)){hitInv(e,o);return}
  if(hid&&d(4)>1){clog(`${e.nm} te busca, pero no te encuentra.`);return}
  const b=e.atk+(o.b||0)-(e.st.shk?2:0)-(e.st.enm?2:0)-eMal(e),pac=C.ac+(o.ac||0);if(hitImg(e,b))return;const r=d(20),t=r+b,hit=r===20||(r!==1&&t>=pac);
  clog(`${e.nm} te ataca: d20 (${r}) ${sg(b)} = ${t} contra tu CA ${pac} → ${hit?'impacto':'fallo'}.`);if(!hit)return;
  {const m=missPct(e);if(m&&d(100)<=m){clog('El golpe atraviesa el aire: no estabas donde creía.');return}}
  let crit=false;if(r>=e.cr){const r2=d(20);crit=r2===20||(r2!==1&&r2+b>=pac);if(crit)clog('¡Golpe crítico!')}
- let x=0;for(let k=0;k<(crit?e.x:1);k++)x+=dice(e.dmg).t-eMal(e);x=Math.max(1,x);hurtP(x);clog(`Recibes ${x} de daño.`);
+ let x=0;for(let k=0;k<(crit?e.x:1);k++)x+=dice(e.dmg).t-eMal(e);x=Math.max(1,x);hurtP(x);clog(`Recibes ${x} de daño.`);jefeGolpe(e);
  if(e.trip&&g.hp>0){const R=RACES[c.race];const a=d(20)+1,dd=d(20)+Math.max(C.m.fue,C.m.des)+(c.race==='enano'?4:0)-(R.size==='P'?4:0);if(a>dd){g.cb.prone=1;clog(`El lobo te derriba (${a} contra ${dd}): −4 a la CA hasta tu turno.`)}else clog(`Intenta derribarte, pero aguantas (${a} contra ${dd}).`)}}
 function morvan(e){const g=S.g,cm=g.cmb,c=S.c,C=calc(c,g),R=RACES[c.race];
  if(cm.ms<2&&g.cb.invis)return false;/* no te ve: no puede señalarte */
@@ -158,8 +162,8 @@ function morvan(e){const g=S.g,cm=g.cmb,c=S.c,C=calc(c,g),R=RACES[c.race];
 
 function rCombat(){const g=S.g,cm=g.cmb,c=S.c,C=calc(c,g),e=tgtE(),K=CL[c.cls],mp=cm.map&&e,mt=mp?melTxt(e):{pre:'Atacar'},far=mp&&!['aqui','ir','carga'].includes(mt.p.k),seen=!mp||los(pPos(),e.p),nx=mp&&mAdj(pPos(),e.p),th=mp?threats().length:0;const und=active().some(x=>x.und);
  const st=x=>[x.hp<=0?(x.und?'destruido':'abatido'):'',x.st.fled?'huye':'',x.st.sleep?'dormido':'',x.st.daze?'aturdido':'',x.st.stun>0?'aturdido':'',x.st.enm===2?'medio suelto':x.st.enm?'enredado':'',x.st.feint?'con la guardia baja':'',x.st.shk?'sacudido':'',x.st.hold>0?'paralizado':'',x.st.blind>0?'cegado':'',x.st.acid>0?'ácido':'',x.st.metal>0?'metal caliente':'',x.st.desarm?'sin arma':'',x.st.debil?'enfermo':''].filter(Boolean).join(', ');
- const foes=cm.en.map(x=>`<button class="foe" data-a="tgt" data-v="${x.id}" aria-pressed="${e&&e.id===x.id}" ${x.hp>0&&!x.st.fled?'':'disabled'}><svg viewBox="0 0 64 64" aria-hidden="true">${FOE_SVG[x.k]}</svg><b>${esc(x.nm)}</b><div class="hpbar"><i style="width:${Math.max(0,x.hp/x.max*100)}%"></i></div><small>${st(x)||(cm.flat?'desprevenido':'&nbsp;')}</small></button>`).join('');
- const tags=[g.cb.rage&&`Furia (${g.cb.rageR})`,g.fat&&'Fatigado',g.shk>0&&`Sacudido (${g.shk})`,g.cb.prone&&'Derribado',g.cb.carga&&'Cargando (−2 CA)',g.cb.valor&&'Inspirado',g.cb.bend&&'Bendecido',g.cb.favor&&'Favor divino',g.cb.escudo&&'Escudo',g.mage&&'Armadura de mago',g.cb.escFe&&'Escudo de la fe',g.cb.resist&&'Resistencia',g.cb.llama&&'Llama en la mano',g.comp>0&&`Lobo ${g.comp} PG`,...cbTags(g)].filter(Boolean);
+ const foes=cm.en.map(x=>`<button class="foe${cm.map&&JEFES[x.k]?' jefe':''}" data-a="tgt" data-v="${x.id}" aria-pressed="${e&&e.id===x.id}" ${x.hp>0&&!x.st.fled?'':'disabled'}><svg viewBox="0 0 64 64" aria-hidden="true">${FOE_SVG[x.k]}</svg><b>${esc(x.nm)}</b><div class="hpbar"><i style="width:${Math.max(0,x.hp/x.max*100)}%"></i>${cm.map?jefeMarks(x):''}</div><small>${cm.map?jefeTag(x):''}${st(x)||(cm.flat?'desprevenido':'&nbsp;')}</small></button>`).join('');
+ const tags=[g.cb.rage&&`Furia (${g.cb.rageR})`,g.fat&&'Fatigado',g.shk>0&&`Sacudido (${g.shk})`,g.cb.prone&&'Derribado',g.cb.guar&&'Te cubren (+2 CA)',g.cb.carga&&'Cargando (−2 CA)',g.cb.valor&&'Inspirado',g.cb.bend&&'Bendecido',g.cb.favor&&'Favor divino',g.cb.escudo&&'Escudo',g.mage&&'Armadura de mago',g.cb.escFe&&'Escudo de la fe',g.cb.resist&&'Resistencia',g.cb.llama&&'Llama en la mano',g.comp>0&&`Lobo ${g.comp} PG`,...cbTags(g)].filter(Boolean);
  let acts='';
  if(cm.menu==='sp'){acts=knownSpells(c).filter(id=>!['luz','detMag'].includes(id)).sort((x,y)=>LV(c)>2?spLv(x,c.cls)-spLv(y,c.cls):0).map(id=>{const s=SP[id],lv=spLv(id,c.cls),ok=canCast(id)&&!(['infligir','infligirGrav'].includes(id)&&e&&e.und)&&!(mp&&spWhy(id,e)),sl2=ok?slotFor(id):lv,up=sl2>lv?` (usa un espacio de nivel ${sl2})`:'';if(id.startsWith('conv'))return sumBtns(id,!ok,`Nivel ${lv}${up}`);return`<button class="act t" data-a="cast" data-v="${id}" ${ok?'':'disabled'}>${s.n}<small>Nivel ${lv}${up} · ${mp&&spWhy(id,e)||s.t+(mp&&AREA[id]?' Se apunta en el mapa.':'')}</small></button>`}).join('');
   if(c.cls==='cler'&&e&&e.und)acts+=`<button class="act t" data-a="castU" ${canCast('curarLev')&&!far?'':'disabled'}>Curar heridas leves contra ${esc(e.nm)}<small>Toque: 1d8+${cureCL()} de energía positiva</small></button>`+['curarMod','curarGrav'].filter(id=>knownSpells(c).includes(id)).map(id=>`<button class="act t" data-a="castU" data-v="${id}" ${canCast(id)&&!far?'':'disabled'}>${SP[id].n} contra ${esc(e.nm)}<small>Toque: ${cureDice(id)} de energía positiva</small></button>`).join('');
@@ -181,8 +185,10 @@ function rCombat(){const g=S.g,cm=g.cmb,c=S.c,C=calc(c,g),e=tgtE(),K=CL[c.cls],m
   if(turnLv(c))L.push(`<button class="act t" data-a="turn" ${g.uses.turn>0&&und?'':'disabled'}>Expulsar muertos vivientes<small>${g.uses.turn} usos${g.uses.gturn?' · expulsión mayor lista':''}</small></button>`);
   if(c.cls==='bard'){const ok=C.sk.itp.rk>=3;L.push(`<button class="act t" data-a="music" ${g.uses.music>0&&ok&&!g.cb.valor?'':'disabled'}>Inspirar valor<small>${ok?g.uses.music+'/día · +1 ataque y daño':'Requiere 3 rangos en Interpretar'}</small></button>`)}
   if(c.cls==='barb'&&!g.cb.rage)L.push(`<button class="act" data-a="rage" ${g.uses.rage>0&&!g.fat?'':'disabled'}>Entrar en furia<small>Acción gratuita · ${g.uses.rage}/día</small></button>`);
+  L.push(...jefeActs());
   L.push(`<button class="act s" data-a="feint" ${mp&&!nx?'disabled':''}>Fintar<small>Engañar ${sg(C.sk.eng.tot)}${c.cls==='pica'?' · abre un ataque furtivo':''}</small></button>`);
   L.push(`<button class="act s" data-a="pot" ${g.pots>0?'':'disabled'}>Beber poción<small>${g.pots} · cura 1d8+1</small></button>`);
+  L.push(...palActs());
   L.push(`<button class="act s" data-a="def">Defensa total<small>+4 a la CA hasta tu turno</small></button>`);
   if(cm.map)L.push(`<button class="act s" data-a="endt">Terminar el turno<small>${cm.t.mv?'Sin hacer nada más':'Sin actuar ni moverte'}</small></button>`);
   acts=L.join('')}
@@ -191,6 +197,6 @@ function rCombat(){const g=S.g,cm=g.cmb,c=S.c,C=calc(c,g),e=tgtE(),K=CL[c.cls],m
  const lg=`<ol class="clog${cm.map?' cm':''}" aria-live="polite">${cm.lg.slice(cm.map?-14:-10).map(t=>`<li>${esc(t)}</li>`).join('')}</ol>`;
  return`<section class="scene"><h2>${cm.sur?'Ronda sorpresa':'Combate · ronda '+cm.rnd}</h2><div class="foes${cm.map?' fm':''}">${foes}</div>
  <div class="me"><b>${esc(c.name)}</b><span>PG ${g.hp}/${maxHp()}${g.thp?` (+${g.thp})`:''}</span><span>CA ${C.ac}</span>${tags.map(t=>`<span class="tagc${/Sacudido|Derribado|Fatigado/.test(t)?'':' g'}">${t}</span>`).join('')}</div>
- ${cm.map?rMap()+lg:''}<p style="font-size:16px;margin:0 0 8px">Objetivo: <b>${e?esc(e.nm):'—'}</b>${mp?`, a ${mts(mdist(pPos(),e.p))}`:''}. Toca un enemigo para cambiarlo.</p>
+ ${cm.map?rAviso()+rMap()+lg+rPalCmd():''}<p style="font-size:16px;margin:0 0 8px">Objetivo: <b>${e?esc(e.nm):'—'}</b>${mp?`, a ${mts(mdist(pPos(),e.p))}`:''}. Toca un enemigo para cambiarlo.</p>
  <div class="acts">${acts}</div>${C.paOk?`<label class="pa"><input type="checkbox" data-a="pa" id="pa" ${cm.pa?'checked':''}> Ataque poderoso (−1 ataque, +${C.mw.h===2?2:1} daño)</label>`:''}${cm.map?(C.slots?chk('defc',cm.def,`Lanzar a la defensiva si te amenazan (Concentración ${sg(C.sk.cnc.tot)}, CD 15 + nivel del conjuro)`):'')+chk('auto',S.c.auto,'Terminar el turno en cuanto actúes'):''}
  ${cm.map?'':lg}</section>`}

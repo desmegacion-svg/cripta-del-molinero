@@ -49,7 +49,7 @@ function calc(c,g){
  const dexA=Math.min(m.des,arm?arm.md:99);
  const L=LV(c);
  const haste=cb.prisa>0?1:0,dodge=(has('esquiva')?1:0)+haste,nat=cb.robliza||0,monk=c.cls==='monk'?Math.max(0,m.sab)+(L>=5?1:0):0,defl=cb.escFe?2:0;
- const misc=(cb.rage?-2:0)+(cb.def?4:0)+(cb.prone?-4:0)+(cb.carga?-2:0);
+ const misc=(cb.rage?-2:0)+(cb.def?4:0)+(cb.guar?2:0)+(cb.prone?-4:0)+(cb.carga?-2:0);
  const ac=10+armB+shB+dexA+sm+dodge+monk+defl+nat+misc;
  const touch=10+dexA+sm+dodge+monk+defl+misc;
  /* Esquiva asombrosa: el bárbaro (nivel 2) y el pícaro (nivel 4) conservan la Destreza desprevenidos. */

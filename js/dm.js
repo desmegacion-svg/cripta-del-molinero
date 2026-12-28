@@ -53,7 +53,7 @@ function dmChar(g){const c=S.c,C=calc(c,g);
  return `${c.name||'Sin nombre'}: ${RACES[c.race].n} ${CL[c.cls].n} de nivel ${LV(c)}, ${c.al||''}. PG ${g.hp}/${C.hpMax}, CA ${C.ac}. ${g.pots} pociones de curar heridas leves, ${g.gold} po. PX ${g.xp}.${c.pers?' Personalidad: '+strip(c.pers)+'.':''}${c.bg?' Trasfondo: '+strip(c.bg):''}
 Características (id: modificador): ${ab}
 Salvaciones (id: bono): fort ${sg(C.fo)}; ref ${sg(C.re)}; vol ${sg(C.vo)}
-Habilidades que puede usar (id: bono): ${sk}${sp?'\nConjuros que conoce: '+sp:''}`}
+Habilidades que puede usar (id: bono): ${sk}${sp?'\nConjuros que conoce: '+sp:''}${palDesc()}`}
 
 function dmPrompt(q){const g=S.g,n=N[g.node];
  const fl=Object.keys(g.f).filter(k=>DM_FLAGS[k]).map(k=>'- '+DM_FLAGS[k]).join('\n')||'- Nada destacable todavía.';
@@ -112,6 +112,7 @@ function dmRollTool(g,node,turn){return{name:'tirada',description:'Tira 1d20 con
    else if(ABN[id]){b=C.m[id];name='Prueba de '+ABN[id]}
    else if(DM_SAVES[id]){b=C[DM_SAVES[id][0]];name='Salvación de '+DM_SAVES[id][1]}
    else throw new Error('Id desconocido: '+id);
+   if(palAid(id)){b+=2;name+=palAidT(id)}
    const tg=Math.max(5,Math.min(30,Math.round(+cd)||15)),why=motivo?' ('+String(motivo).slice(0,60)+')':'';
    let r=null;if(DMODE==='mano'&&D3.ready()&&!THROWING){THROWING=true;try{const v=await D3.throwLive([{n:20,k:'20'}],'Lanza el d20',`${name}${why} ${sg(b)} contra CD ${tg}`);if(v)r=v[0]}catch(e){}finally{THROWING=false}
     if(S.g!==g||g.node!==node)throw new Error('La escena ha cambiado')}
