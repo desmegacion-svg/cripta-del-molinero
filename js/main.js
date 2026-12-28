@@ -31,27 +31,28 @@ function rPlay(){const g=S.g,c=S.c;return`<div class="play"><div>${rScene()}</di
  <div class="card sheet" style="margin-top:12px">${S.lu&&!S.lu.solo?'<p class="note" style="color:var(--ac)">Vista previa de nivel '+LV(S.lu.c)+'</p>':''}${sheetHTML(S.lu?S.lu.c:c,g)}<div class="row" style="margin-top:12px">${canLevel()?`<button class="btn" data-a="lvup">Subir a nivel ${LV(c)+1}</button>`:''}${!g.cmb&&!g.over&&!S.lu&&needSpells(c)?'<button class="btn" data-a="lspells">Elegir conjuros nuevos</button>':''}<button class="btn sec" data-a="copy">Copiar hoja</button></div></div>
  ${rDiary()}
  <details class="card" style="margin-top:12px"><summary>Registro de tiradas</summary><ol class="glog">${g.log.slice(-60).map(t=>`<li>${esc(t)}</li>`).join('')}</ol></details>
- <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec" data-a="reset">${S.confirm?'¿Seguro? Toca otra vez':'Abandonar y crear otro personaje'}</button></div>
+ <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec" data-a="reset">${S.confirm?'No se ha podido guardar esta partida. ¿Seguro? Toca otra vez':'Crear otro personaje'}</button></div>
  <p class="note" style="margin-top:10px">Reglas del SRD 3.5 simplificadas: un solo personaje de nivel ${LV(c)}. Modo ${c.hero!==false?`heroico${g.sw?' · segundo aliento disponible':' · segundo aliento usado'}`:'estricto'}.</p></aside></div>`}
 
 function toast(t){if(PROBING)return;const el=document.createElement('div');el.className='toast';el.textContent=t;document.body.appendChild(el);setTimeout(()=>el.remove(),1800)}
 
 /* ---------- render y eventos ---------- */
 let lastView='',PROBING=false,THROWING=false;
-function render(top){if(PROBING)return;const key=S.screen+'|'+S.step+'|'+(S.g?S.g.node+(S.g.cmb?'c':'')+(S.g.over?'o':'')+(S.lu?'L':''):'');
- const fa=document.activeElement,fk=fa&&fa.dataset&&fa.dataset.a?fa.dataset.a+'|'+(fa.dataset.v||''):null;
+function render(top){if(PROBING)return;const key=VIEW+S.screen+'|'+S.step+'|'+(S.g?S.g.node+(S.g.cmb?'c':'')+(S.g.over?'o':'')+(S.lu?'L':''):'');
+ const fa=document.activeElement,fk=fa&&fa.dataset&&fa.dataset.a?fa.dataset.a+'|'+(fa.dataset.v||''):null,ft=fa&&fa.tagName==='TEXTAREA'&&fa.id?[fa.id,fa.selectionStart,fa.selectionEnd]:null;
  document.body.classList.toggle('playing',S.screen==='play');
  const pr=pendingDice;pendingDice=[];const use3d=pr.length&&S.screen==='play'&&DMODE==='3d'&&D3.ready();spinNow=!use3d&&(DMODE==='simple'||DMODE==='mano'&&!D3.ready())&&pr.some(x=>x.n===20);
  if(S.screen==='play'&&(DMODE==='3d'||DMODE==='mano'))D3.prep().catch(d3fail);
- app.innerHTML=S.screen==='create'?rCreate():rPlay();
+ app.innerHTML=rTop()+(VIEW==='partidas'?rPartidas():VIEW==='logros'?rLogros():S.screen==='create'?rCreate():rPlay());
  if(use3d)D3.roll(pr);mapFx(app);const cl=app.querySelector('.clog.cm');if(cl)cl.scrollTop=cl.scrollHeight;
  const cur=app.querySelector('.st[aria-current=step]');if(cur)cur.parentElement.scrollLeft=cur.offsetLeft-cur.parentElement.offsetLeft-24;
  if(fk&&!top){const [a,v]=fk.split('|');const el=app.querySelector(`[data-a="${a}"]${v?`[data-v="${v}"]`:''}`);if(el&&!el.disabled)el.focus({preventScroll:true})}
+ if(ft&&!top){const el=document.getElementById(ft[0]);if(el){el.focus({preventScroll:true});el.setSelectionRange(ft[1],ft[2])}}
  if(top||key!==lastView){if(lastView)app.scrollIntoView({block:'start',behavior:'smooth'})}
- lastView=key;try{localStorage.setItem(K_STORE,JSON.stringify(S))}catch(e){}}
+ lastView=key;ptSave();lgCheck()}
 
 app.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(!b||b.disabled||THROWING)return;const a=b.dataset.a,v=b.dataset.v;
- if(DMODE==='mano'&&S.screen==='play'&&D3.ready()&&!NOTHROW.includes(a)){throwAct(a,v,[...b.childNodes].map(n=>n.nodeType===3?n.textContent:n.matches('small,.ck')?'':n.textContent).join('').trim()).catch(e=>{THROWING=false;RNG.on=false;console.error(e)});return}
+ if(DMODE==='mano'&&S.screen==='play'&&D3.ready()&&!NOTHROW.includes(a)&&!a.startsWith('pt')){throwAct(a,v,[...b.childNodes].map(n=>n.nodeType===3?n.textContent:n.matches('small,.ck')?'':n.textContent).join('').trim()).catch(e=>{THROWING=false;RNG.on=false;console.error(e)});return}
  act(a,v)});
 
 /* Minijuego de dados: ensaya la acción sin mostrar nada para saber qué dados
@@ -85,7 +86,7 @@ async function throwAct(a,v,what){
  finally{S=JSON.parse(snap);Object.assign(RNG,{on:true,i:0,fix,seq:[],calls:[],pl:[]});THROWING=false}
  try{act(a,v)}finally{RNG.on=false}}
 
-function act(a,v){const c=S.c;
+function act(a,v){if(ptAct(a,v))return;const c=S.c;
  if(a!=='reset')S.confirm=false;
  if(a==='dice'){DMODE=v;try{localStorage.setItem(DK,v)}catch(e){}render();return}
  if(a==='dtest'&&S.g){testRoll();render();return}
@@ -126,8 +127,8 @@ function act(a,v){const c=S.c;
   case 'lcancel':S.lu=null;render(true);return;
   case 'lok':if(!lvErr())finishLevel();render(true);return;
   case 'xloh':{const x=heal(Math.min(g.uses.loh,maxHp()-g.hp));g.uses.loh-=x;glog(`Imposición de manos: +${x} PG.`);toast(`+${x} PG`)}break;
-  case 'retry':{const ck=g.ck,log=g.log;S.g=JSON.parse(JSON.stringify(ck));S.g.ck=ck;S.g.log=log;S.g.res=null;glog('— Vuelves a intentarlo —');render(true);return}
-  case 'newc':case 'reset':if(a==='reset'&&!S.confirm){S.confirm=true;break}S={screen:'create',step:0,c:newChar(),g:null};render(true);return;
+  case 'retry':{ptFall(g);const ck=g.ck,log=g.log;S.g=JSON.parse(JSON.stringify(ck));S.g.ck=ck;S.g.log=log;S.g.res=null;glog('— Vuelves a intentarlo —');render(true);return}
+  case 'newc':case 'reset':if(a==='reset'&&PTERR&&!S.confirm){S.confirm=true;break}S=ptFresh();render(true);return;
   case 'xpot':g.pots--;{const x=heal(pdice('1d8+1').t);glog(`Bebes una poción: +${x} PG.`);toast(`+${x} PG`)}break;
   case 'xcast':{useSlot(v);let t='';if(v==='armMago'){g.mage=true;t='Una armadura invisible te envuelve (+4 CA).'}else if(v==='vest'){g.vest=true;t='Tu armadura brilla un instante (+1 CA).'}else if(v==='vidaFalsa')t=`Ganas ${falseLife()} PG temporales.`;else{const x=heal(v==='curarMen'?1:pdice(cureDice(v)).t);t=`Recuperas ${x} PG.`}glog(`Lanzas ${SP[v].n}. ${t}`);toast(t)}break;
   case 'copy':navigator.clipboard.writeText(sheetText()).then(()=>toast('Hoja copiada'),()=>toast('No se pudo copiar'));return;
@@ -144,14 +145,13 @@ function act(a,v){const c=S.c;
   case 'libquit':if(g.lib&&g.lib.n&&!g.lib.fin)memAdv(g,g.lib.nom||g.lib.tit,libStory(g.lib),'sin terminar');newGame(g.xp);return;
   default:if(g.cmb){pAct(a,v);return}}
  render()}
-app.addEventListener('input',ev=>{const t=ev.target;if(t.dataset.f){S.c[t.dataset.f]=t.value;try{localStorage.setItem(K_STORE,JSON.stringify(S))}catch(e){}
+app.addEventListener('input',ev=>{const t=ev.target;if(t.dataset.f){S.c[t.dataset.f]=t.value;ptSave();
  if(t.dataset.f==='name'){const p=app.querySelector('.prev h3');if(p)p.textContent=t.value||'Sin nombre';const h=app.querySelector('.nav .hint'),n=app.querySelector('[data-a="next"]');const e=stepErr(S.step);if(h)h.textContent=e;if(n)n.disabled=!!e}}});
 app.addEventListener('change',ev=>{const t=ev.target;if(!t.dataset.s)return;const c=S.c;
  if(t.dataset.s==='assign'){if(t.value==='')delete c.assign[t.dataset.v];else c.assign[t.dataset.v]=+t.value}
  else c[t.dataset.s]=t.value;render()});
 
 const boot=data=>{try{if(data&&data.S)S=data.S;else{const x=localStorage.getItem(K_STORE);if(x)S=JSON.parse(x)}}catch(e){}
- if(!S||!S.c||(S.screen==='play'&&!S.g))S={screen:'create',step:0,c:newChar(),g:null};
- delete S.confirm;/* la confirmación de «Abandonar» no sobrevive a una recarga */
+ ptLoad(ptFix(S)||ptFresh());
  render();try{window.claude?.hot?.snapshot(()=>({S}))}catch(e){}};
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});

@@ -163,6 +163,8 @@ const PJS=[
   ok(bien&&f.lv===5&&!f.boton&&f.hpL===4&&f.inc===1&&/nivel máximo/.test(f.hoja)&&!errores.length,`${pj.nombre}: ${pasos.join(' · ')}`+(f.lv===5?'; a nivel 5 ya no sale «Subir»':'')+(errores.length?' · '+errores.join(' | '):''));
   await p.close()}
 
+ /* S.pt (varias partidas y crónica) no existe en versiones anteriores y lleva fechas. */
+ const sinPt=s=>{const x=JSON.parse(s);delete x.pt;return JSON.stringify(x)};
  const original=arg('--original');
  if(original){
   console.log('4. Comparación paso a paso con '+original+' (mismo azar, misma estrategia)');
@@ -172,7 +174,7 @@ const PJS=[
    const ra=await partida(A.p,{pj,estrategia}),rb=await partida(B.p,{pj,estrategia});
    const ix=ra.fotos.findIndex((f,j)=>f!==rb.fotos[j]);
    const sa=await A.p.evaluate(()=>localStorage.getItem('cripta35-v1')),sb=await B.p.evaluate(()=>localStorage.getItem('cripta35-v1'));
-   ok(ix<0&&ra.fotos.length===rb.fotos.length&&sa===sb,`${pj.nombre} ${estrategia} semilla ${s}: ${ra.fotos.length} pantallas idénticas, partida guardada idéntica`+(ix>=0?` (difiere en la pantalla ${ix})`:''));
+   ok(ix<0&&ra.fotos.length===rb.fotos.length&&sinPt(sa)===sinPt(sb),`${pj.nombre} ${estrategia} semilla ${s}: ${ra.fotos.length} pantallas idénticas, partida guardada idéntica`+(ix>=0?` (difiere en la pantalla ${ix})`:''));
    await A.p.close();await B.p.close()}
 
   console.log('4b. Capturas de pantalla: el diseño se ve igual (píxel a píxel)');
@@ -252,11 +254,9 @@ const PJS=[
   for(let k=0;k<30&&!linea;k++){await p.evaluate(()=>go('trampilla'));await clic(p,'[data-a="opt"][data-v="0"]');
    const t=await p.evaluate(()=>(document.querySelector('.result small')||{}).textContent||'');if(t.includes('→ fallo'))linea=t}
   ok(/^Buscar: d20 .*→ fallo · Trampa de dardo: d20 \(\d+\) \+10 = \d+ contra tu CA \d+$/.test(linea),'trampilla: al fallar Buscar trampas se ve también la tirada del dardo: '+linea);
-  await clic(p,'[data-a="reset"]');
-  const antes=await p.textContent('[data-a="reset"]');
-  await p.reload();await p.waitForSelector('[data-a="reset"]');
-  const despues=await p.textContent('[data-a="reset"]');
-  ok(antes==='¿Seguro? Toca otra vez'&&despues==='Abandonar y crear otro personaje',`«Abandonar»: tras pulsarlo una vez y recargar, vuelve a «${despues}»`);
+  await clic(p,'[data-a="reset"]');await p.reload();await clic(p,'[data-a="ptview"][data-v="partidas"]');
+  const sigue=await p.evaluate(()=>S.screen==='create'&&ptList().some(x=>x.c.name==='Aldric'));
+  ok(sigue,'«Crear otro personaje» deja la partida anterior en «Partidas», también al recargar');
   ok(!errores.length,'sin errores en la consola'+(errores.length?': '+errores.join(' | '):''));await p.close()}
 
  await b.close();

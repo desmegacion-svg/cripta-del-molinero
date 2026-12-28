@@ -21,7 +21,7 @@ FIGHTS.libre={en:()=>S.g.lib.fight.en.slice(),win:'libre'};
 FIGHTS.libreS={en:()=>S.g.lib.fight.en.slice(),win:'libre',sur:1};
 
 /* Crónica: una frase por turno. Se manda entera al DM, así no olvida las primeras escenas. */
-function libCr(L,t){L.cr=L.cr||[];t=mtx(t,200);if(t){L.cr.push(t);if(L.cr.length>LIB.cr)L.cr.shift()}}
+function libCr(L,t){L.cr=L.cr||[];t=mtx(t,200);if(t){ptNote(t);L.cr.push(t);if(L.cr.length>LIB.cr)L.cr.shift()}}
 const libStory=L=>L.cie||(L.cr||[]).slice(-4).join(' ')||L.tit||'';
 function libPush(L,t){L.h.push(t);while(L.h.length>LIB.keep){L.h.shift();L.sc=Math.max(0,(L.sc||0)-1)}}
 
@@ -96,7 +96,7 @@ function libTools(g,turn){return[dmRollTool(g,'libre',turn),memTool(g,'libre',tu
  {name:'resolver',description:'Cierra tu respuesta: actualiza el resumen, propone opciones y aplica las consecuencias (escena nueva, PX, oro, pociones, daño, descanso, combate o fin de la aventura). Llámala una vez al final de cada respuesta.',
   inputSchema:{type:'object',properties:{
    resumen:{type:'string',description:'Tus notas de la aventura, actualizadas: objetivo, lugares, PNJ y su actitud, pistas, secretos y lo que falta. Como mucho 2000 caracteres.'},
-   suceso:{type:'string',description:'Una frase en pasado con lo más importante que ha ocurrido en esta respuesta, para la crónica.'},
+   suceso:{type:'string',description:'Una frase en pasado con lo más importante que ha ocurrido en esta respuesta, para la crónica. El jugador la lee en su diario: no reveles secretos.'},
    aventura:{type:'string',description:'Nombre de la aventura. Solo al empezar.'},
    mapa:MAPA_SCH,
    mismo_lugar:{type:'boolean',description:'true si cambias el título pero el personaje sigue en el mismo sitio: se conserva el mapa.'},

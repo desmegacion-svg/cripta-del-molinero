@@ -11,8 +11,8 @@ subes de nivel, de uno en uno, hasta el 5 (1000, 3000, 6000 y 10000 PX).
 - **En GitHub Pages:** publica la rama con Pages y abre la dirección del sitio.
 - **En tu ordenador:** descarga el repositorio y abre `index.html` en el navegador.
 
-No hace falta instalar nada ni compilar. La partida se guarda sola en el navegador
-(`localStorage`).
+No hace falta instalar nada ni compilar. Las partidas se guardan solas en el navegador
+(`localStorage`); en «Partidas» se cambia de una a otra y se hace una copia de seguridad.
 
 Los dados 3D cargan three.js y cannon.js desde cdnjs. Si no se pueden cargar, el
 juego pasa al modo de dados simple. También puedes elegir el modo simple, o apagar
@@ -33,6 +33,8 @@ la animación, desde el panel de dados.
 | `js/mapa.js` | Los mapas con casillas: terreno (`TER`), distancias, línea de efecto y cobertura, los mapas de la aventura (`MAPS`), la lectura y corrección de los que dibuja el DM y el dibujo en SVG |
 | `js/tactica.js` | El combate con posiciones: movimiento, carga, retirada, ataques de oportunidad, flanqueo, alcance y áreas de los conjuros, y la táctica de enemigos (`TAC`) y aliados |
 | `js/memoria.js` | La memoria del DM entre aventuras (`g.mem`) y el «Diario» que ve el jugador |
+| `js/partidas.js` | Varias partidas guardadas, copia de seguridad (exportar y recuperar) y la crónica y las notas del «Diario» |
+| `js/logros.js` | Los logros (`LOGROS`): condiciones, avisos y pantalla |
 | `js/nivel.js` | La subida de nivel (pantalla de subida para cualquier nivel hasta el 5) |
 | `js/dados3d.js` | El modo de dados (3D, simple o apagado) y el módulo `D3` de dados 3D con física |
 | `js/dm.js` | El DM con IA: cuadro de texto libre en cada escena; Claude narra y da voz a los PNJ, y el juego tira los dados y limita lo que puede cambiar (salidas, PX y daño). Solo aparece dentro de Claude |
@@ -64,6 +66,9 @@ mismas variables globales. Por eso **el orden de carga en `index.html` importa**
 - **`pruebas/mapas.js`** (opcional, igual que los anteriores): comprueba con dados fijados las
   reglas de posición, los mapas del DM y la memoria, y juega combates al azar en todos los mapas.
 
+- **`pruebas/partidas.js`** (opcional, igual que los anteriores): comprueba que la partida de antes
+  se conserva, cambiar de partida, la copia de seguridad, la crónica y los logros.
+
 Si cambias una regla a propósito, los resultados esperados dejarán de coincidir:
 revisa las diferencias y regenera `pruebas/esperado.js` con
 `node pruebas/ejecutar.js --generar`.
@@ -88,6 +93,19 @@ Dentro de Claude, el juego puede usar a Claude como Dungeon Master (capacidad
 En los dos casos el juego tira los dados con los bonos reales del personaje y limita lo
 que Claude puede cambiar (salidas, PX, oro, pociones, daño, descanso y dificultad de los
 encuentros). `node pruebas/dm-ia.js` lo prueba con un Claude simulado.
+
+## Partidas, diario y logros
+
+- La partida abierta se guarda en `cripta35-v1`, como siempre, y cada partida además en
+  `cripta35-p-<id>`. Una partida de una versión anterior entra sola en la lista al abrirla.
+- Lo que no debe perderse al «Volver a intentarlo» ni al empezar otra aventura va en `S.pt`
+  (crónica, notas y cuentas para los logros). Se copia todo `S`, así que los datos que se añadan
+  a la partida entran solos en la copia de seguridad.
+- Para que una escena nueva salga en la crónica, añade su frase a `CRO`; las aventuras se
+  cierran con `memAdv`, que también cierra el capítulo.
+- Los logros van aparte, en `cripta35-logros`, y se comprueban mirando el estado guardado: para
+  añadir uno basta con una línea en `LOGROS`.
+- Una copia recuperada nunca sustituye a una partida, y su texto se limpia antes de usarlo.
 
 ## Combate con casillas
 

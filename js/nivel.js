@@ -57,7 +57,7 @@ function rLevel(){if(S.lu.solo)return rSpells();const L=S.lu,c=L.c,o=L.o,K=CL[c.
 function finishLevel(){if(S.lu.solo){S.c=S.lu.c;S.lu=null;glog('Eliges conjuros nuevos.');toast('Conjuros listos');return}
  const L=S.lu,g=S.g,O=calc(L.o,g),C=calc(L.c,g);const ou=dailyUses(L.o,O.m),nu=dailyUses(L.c,C.m);
  S.c=L.c;S.lu=null;g.hp+=C.hpMax-O.hpMax;if(g.comp>0)g.comp+=compSt(L.c).hp-compSt(L.o).hp;for(const k in nu)g.uses[k]=Math.max(0,(g.uses[k]||0)+nu[k]-(ou[k]||0));
- glog(`¡Subes a nivel ${LV(S.c)}! PG máximos ${O.hpMax} → ${C.hpMax}, ataque base ${sg(O.bab)} → ${sg(C.bab)}.`);toast(`¡Nivel ${LV(S.c)}!`)}
+ glog(`¡Subes a nivel ${LV(S.c)}! PG máximos ${O.hpMax} → ${C.hpMax}, ataque base ${sg(O.bab)} → ${sg(C.bab)}.`);ptNote(`Subió a nivel ${LV(S.c)}.`);toast(`¡Nivel ${LV(S.c)}!`)}
 /* Filas extra de la tabla de la subida: solo lo que cambia en este nivel. */
 function lvRows(L,C,O,row){const c=L.c,o=L.o,n=LV(c),r=[],u=dailyUses(c,C.m),uo=dailyUses(o,O.m);
  if(C.ac!==O.ac)r.push(row('Clase de armadura',O.ac,C.ac));

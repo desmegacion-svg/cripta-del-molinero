@@ -1,14 +1,14 @@
 /* Estado de la partida, opciones de las escenas, la aventura (N)
    y los combates de cada escena (FIGHTS). */
 /* ---------- juego ---------- */
-function newGame(keep){const c=S.c,C=calc(c);const m=C.m,mem=S.g&&S.g.mem||memNew();/* el diario pasa de una aventura a otra */
+function newGame(keep){ptNewAdv();const c=S.c,C=calc(c);const m=C.m,mem=S.g&&S.g.mem||memNew();/* el diario pasa de una aventura a otra */
  S.g={node:'intro',hp:C.hpMax,thp:0,xp:keep||0,gold:15,pots:c.hero!==false?2:1,sw:c.hero!==false?1:0,f:{},used:{0:0,1:0,d:0},uses:dailyUses(c,m),mage:false,fat:0,shk:0,lost:false,comp:c.cls==='drui'?compSt(c).hp:0,cmb:null,cb:{},mem,res:null,log:[],over:null,ck:null,last:null,lastTxt:''};
  S.screen='play';go('intro')}
 function glog(t){const g=S.g;g.log.push(t);if(g.log.length>120)g.log.shift()}
 function clog(t){S.g.cmb.lg.push(t);glog(t)}
-function setDie(r,txt){qDie(20,r);S.g.last=r;S.g.lastTxt=txt||'';S.g.spin=(S.g.spin||0)+1}
+function setDie(r,txt){qDie(20,r);ptD20(r,txt);S.g.last=r;S.g.lastTxt=txt||'';S.g.spin=(S.g.spin||0)+1}
 function snap(){const g=S.g;const o={...g};delete o.ck;delete o.log;delete o.res;return JSON.parse(JSON.stringify(o))}
-function go(n){const g=S.g;g.node=n;g.res=null;g.dm=null;if(N[n].enter)N[n].enter();g.ck=snap();render(true)}
+function go(n){const g=S.g;g.node=n;g.res=null;g.dm=null;if(N[n].enter)N[n].enter();ptScene(n);g.ck=snap();render(true)}
 function maxHp(){const C=calc(S.c,S.g);return C.hpMax+(S.g.cmb&&S.g.cb.rage?rageHp(S.c):0)+osoHp(S.c,S.g)}
 function heal(x){const g=S.g;const b=g.hp;g.hp=Math.min(maxHp(),g.hp+x);return g.hp-b}
 function hurtP(n){const g=S.g;const a=Math.min(g.thp,n);g.thp-=a;g.hp-=n-a}
@@ -91,7 +91,7 @@ jefe:{t:'La cámara del molinero',p:()=>{const f=S.g.f;return['Velas de llama ve
   l.push(opt(f.alerta2?'Atacar':'Atacar antes de que reaccione',()=>startFight(f.alerta2?'jefe':'jefeS')));return l}},
 final:{t:'Amanecer en Valdehondo',enter:()=>{const g=S.g;if(!g.f.cobrado){g.f.cobrado=1;g.gold+=100;memMolino(g)}},
  p:()=>{const g=S.g,f=g.f;return[f.rindio?'Atas a Morvan con sus propias cuerdas. No opone resistencia: solo mira las velas apagarse una a una.':'Morvan cae junto al sarcófago y las velas verdes se apagan todas a la vez.','Desatas a Tomé y a Lía. Despiertan aturdidos, con frío, pero vivos. Bajas la colina con un niño de cada mano mientras el cielo empieza a clarear y, por primera vez en días, deja de llover.',`En la plaza, Irene Malvar te abraza antes de acordarse de pagarte. Cumple su palabra: <b>cien monedas de oro</b>.`,`Experiencia total: <b>${g.xp} PX</b>. ${LV(S.c)>=2?'Eres de <b>nivel '+LV(S.c)+'</b>. '+lvNext(g.xp,S.c):lvNext(g.xp,S.c)}`]},
- o:()=>[...(canLevel()?[opt('Subir a nivel '+(LV(S.c)+1),()=>startLevel(),'Reglas SRD 3.5')]:[]),opt(LV(S.c)>=2?'Jugar otra vez con tu personaje de nivel '+LV(S.c):'Jugar otra vez con este personaje',()=>newGame(S.g.xp),'Conservas tu experiencia'),...(DM?[opt('Vivir otra aventura con el DM',()=>startLibre(),'La inventa el DM con IA · conservas PX, oro y pociones')]:[]),opt('Crear otro personaje',()=>{S={screen:'create',step:0,c:newChar(),g:null};render(true)})]}
+ o:()=>[...(canLevel()?[opt('Subir a nivel '+(LV(S.c)+1),()=>startLevel(),'Reglas SRD 3.5')]:[]),opt(LV(S.c)>=2?'Jugar otra vez con tu personaje de nivel '+LV(S.c):'Jugar otra vez con este personaje',()=>newGame(S.g.xp),'Conservas tu experiencia'),...(DM?[opt('Vivir otra aventura con el DM',()=>startLibre(),'La inventa el DM con IA · conservas PX, oro y pociones')]:[]),opt('Crear otro personaje',()=>{S=ptFresh();render(true)},'Este queda en «Partidas»')]}
 };
 
 const FIGHTS={lobo:{en:()=>['lobo'],win:'lobo_win',map:'bosque'},gob:{en:()=>['goblin','goblin'],win:'gob_win',map:'hoguera'},gobS:{en:()=>['goblin','goblin'],win:'gob_win',sur:1,map:'hoguera'},esq:{en:()=>['esq','esq'],win:'esq_win',map:'pasillo'},esqS:{en:()=>['esq','esq'],win:'esq_win',sur:1,map:'pasillo'},
