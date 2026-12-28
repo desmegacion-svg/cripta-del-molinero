@@ -12,7 +12,7 @@ function go(n){const g=S.g;g.node=n;g.res=null;g.dm=null;if(N[n].enter)N[n].ente
 function maxHp(){const C=calc(S.c,S.g);return C.hpMax+(S.g.cmb&&S.g.cb.rage?rageHp(S.c):0)+osoHp(S.c,S.g)}
 function heal(x){const g=S.g;const b=g.hp;g.hp=Math.min(maxHp(),g.hp+x);return g.hp-b}
 function hurtP(n){const g=S.g;const a=Math.min(g.thp,n);g.thp-=a;g.hp-=n-a}
-function rest(){const g=S.g,c=S.c,m=calc(c).m;g.used={0:0,1:0,d:0};g.uses=dailyUses(c,m);g.fat=0;g.mage=false;delete g.vest;g.thp=0;heal(LV(c))}
+function rest(){const g=S.g,c=S.c,m=calc(c).m;g.used={0:0,1:0,d:0};g.uses=dailyUses(c,m);g.fat=0;g.mage=false;delete g.vest;delete g.neg;g.thp=0;heal(LV(c))}
 function secondWind(){const g=S.g;if(g.hp<=0&&g.sw){g.sw=0;g.hp=Math.ceil(calc(S.c,g).hpMax/2);const t=`Segundo aliento: te niegas a caer y te levantas con ${g.hp} PG.`;if(g.cmb)clog(t);else glog(t);if(g.res)g.res.txt+=` <b>${t}</b>`;return true}return false}
 function checkOver(){const g=S.g;if(g.hp<=0&&!g.over&&!secondWind()){g.over={dead:g.hp<=-10}}}
 
@@ -42,6 +42,7 @@ const N={
 intro:{t:'La posada del Jabalí Tuerto',p:()=>[`Lleva tres días lloviendo sobre Valdehondo. En la posada del Jabalí Tuerto, la alcaldesa Irene Malvar se sienta frente a ti sin quitarse la capa empapada.`,`—Dos críos, Tomé y Lía, no volvieron anoche. Un pastor los vio subir hacia el molino viejo siguiendo una luz verde. Nadie se atreve a ir: allí enterraron al molinero Anselmo, y desde hace semanas se ven antorchas pequeñas entre las ruinas.`,`Deja una bolsa sobre la mesa: <em>cien monedas de oro si me traes a los niños con vida.</em>`],
  o:()=>[ckO('Preguntarle con calma qué más sabe','sk','dip',12,()=>{const g=S.g;g.f.morvan=1;g.pots++;return res('Irene baja la voz. Hace un mes expulsaron del pueblo a Morvan, el sepulturero, por abrir tumbas de noche, y juró que Valdehondo se lo pagaría. Antes de que te vayas te pone en la mano un frasquito: <b>una poción de curar heridas leves</b>.','cruce')},()=>res('Irene se impacienta y no te cuenta nada más: solo repite que cada hora cuenta.','cruce')),
   ckO('Fijarte en lo que calla','sk','ave',12,()=>{S.g.f.morvan=1;return res('Notas que evita un nombre cada vez que habla. Cuando insistes, confiesa: hace un mes echaron del pueblo a <b>Morvan</b>, el sepulturero, por profanar tumbas.','cruce')},()=>res('Si oculta algo, no sabes verlo.','cruce')),
+  goO('Mirar el tablón de cacerías','caza','Monstruos para niveles 2 a 5'),
   goO('Partir hacia el molino sin perder tiempo','cruce'),
   ...(DM?[opt('Dejar este encargo y vivir otra aventura',()=>startLibre(),'La inventa el DM con IA')]:[])]},
 cruce:{t:'Al pie de la colina',p:()=>['La lluvia afloja al pie de la colina. El camino se parte en dos: la senda del bosque sube recta entre robles negros; el camino de carros rodea la ladera y tardarás casi el doble.'],

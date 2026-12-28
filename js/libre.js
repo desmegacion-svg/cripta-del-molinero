@@ -7,6 +7,8 @@ const LIB={turnPx:300,advPx:600,turnGold:60,advGold:300,advPots:3,dmg:8,ops:4,re
 const LIB_FOES={kobold:'pequeño reptiloide cobarde y traicionero; lanza; va en grupo',rata:'rata del tamaño de un perro; cloacas, sótanos y cuevas',goblin:'pequeño, cruel y ruidoso; morral y lucero del alba',lobo:'depredador del bosque; intenta derribar',orco:'guerrero brutal con gran cimitarra; golpea muy fuerte',hobgoblin:'goblinoide disciplinado, soldado con espada larga',bandido:'salteador humano con espada larga y escudo',esq:'muerto viviente; resiste el daño cortante y perforante',zombi:'muerto viviente lento y duro; resiste el daño contundente y perforante',gnoll:'humanoide con cabeza de hiena; hacha de batalla',arana:'araña monstruosa del tamaño de un poni; acecha en telarañas',osgo:'goblinoide enorme y peludo, sigiloso; jefe peligroso'};
 const LIB_TEMAS=['Sorpréndeme','Bandidos en el camino real','Una mina abandonada','Un templo hundido en el pantano'];
 const libBudget=()=>300*(LV(S.c)+1);
+/* Monstruos que caben en un encuentro de su nivel. */
+const libFoes=()=>Object.keys(LIB_FOES).filter(k=>EN[k].xp<=libBudget());
 /* Tope de PX que el DM puede dar sin combate: igual a niveles 1 y 2; desde el 3 crece con el
    nivel (×2, ×3, ×4), porque cada nivel pide 1000 PX más que el anterior. */
 const libPx=()=>Math.max(1,LV(S.c)-1);
@@ -35,7 +37,7 @@ function libStart(i){const L=S.g.lib;if(!L||L.n||dmBusy)return;L.tema=i>=0?(i?LI
 function libFight(){const g=S.g,L=g.lib;if(!L||!L.fight||g.cmb)return;L.sel=null;g.ck=snap();startFight(L.fight.sur?'libreS':'libre')}
 
 function libPrompt(q,start){const g=S.g,L=g.lib,c=S.c;
- const foes=Object.keys(LIB_FOES).map(k=>`- ${k}: ${EN[k].n}, ${EN[k].xp} PX, ${EN[k].hp} PG, CA ${EN[k].ac}. ${LIB_FOES[k]}`).join('\n');
+ const foes=libFoes().map(k=>`- ${k}: ${EN[k].n}, ${EN[k].xp} PX, ${EN[k].hp} PG, CA ${EN[k].ac}. ${LIB_FOES[k]}`).join('\n');
  const recent=L.h.slice(start?L.h.length:-(LIB.hist+1),-1).map(t=>t.ev?`[${t.ev}]`:`${t.q?'Jugador: '+t.q+'\n':''}${t.lines.length?'Tiradas: '+t.lines.join(' | ')+'\n':''}${t.fxt?'Efectos: '+t.fxt+'\n':''}DM: ${t.a||'(sin respuesta)'}`).join('\n\n');
  const left={px:LIB.advPx*libPx()-L.px,gold:LIB.advGold-L.gold,pots:LIB.advPots-L.pots};
  return `Eres el Dungeon Master de una partida en solitario de D&D 3.5 (reglas del SRD), en español neutro, sin vosotros ni expresiones de España. Es una AVENTURA LIBRE que inventas tú, escena a escena, para un único personaje de nivel ${LV(c)}. El código del juego lleva las reglas: tiradas, combates, PX, PG y tesoro. Tú narras, das voz a los PNJ y decides qué pasa, dentro de los límites de tus herramientas.
@@ -107,7 +109,7 @@ function libTools(g,turn){return[dmRollTool(g,'libre',turn),memTool(g,'libre',tu
    pociones:{type:'integer',description:'Pociones de curar heridas leves que gana (0 o 1).'},
    danio:{type:'integer',description:'Daño que recibe fuera de combate (0 si ninguno).'},
    descanso:{type:'boolean',description:'true si descansa 8 horas en un lugar seguro.'},
-   combate:{type:'object',properties:{enemigos:{type:'array',items:{type:'string',enum:Object.keys(LIB_FOES)}},sorpresa:{type:'boolean'},posiciones:{type:'array',items:{type:'string'},description:'Dónde sale cada enemigo: letra de un punto del mapa o «columna,fila».'}},required:['enemigos'],description:'Empieza un combate contra estos monstruos (ids de la lista).'},
+   combate:{type:'object',properties:{enemigos:{type:'array',items:{type:'string',enum:libFoes()}},sorpresa:{type:'boolean'},posiciones:{type:'array',items:{type:'string'},description:'Dónde sale cada enemigo: letra de un punto del mapa o «columna,fila».'}},required:['enemigos'],description:'Empieza un combate contra estos monstruos (ids de la lista).'},
    fin:{type:'boolean',description:'true si la aventura termina en esta respuesta.'},
    cierre:{type:'string',description:'Solo con «fin»: una o dos frases, en pasado, con cómo acabó y qué consecuencias tuvo. Queda en el diario del jugador.'},
    exito:{type:'boolean',description:'Solo con «fin»: true si logró el objetivo.'}},required:['resumen','suceso']},

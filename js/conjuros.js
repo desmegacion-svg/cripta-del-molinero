@@ -35,19 +35,20 @@ function unveil(){const g=S.g;if(!g.cb.invis)return 0;g.cb.invis=0;clog('Atacas 
 /* Criaturas que se pueden convocar con un conjuro (según el alineamiento de clérigos y druidas). */
 const sumOpts=(c,id)=>Object.entries(SUM).filter(([k,m])=>m.in.includes(id)&&alOk(c,m.al));
 
-const areaDmg=(x,dc)=>{for(const t of areaFoes()){const sv=eSave(t,'r',dc,'Reflejos');hurtE(t,Math.max(sv?Math.floor(x/2):x,sv?0:1),'e')}areaSelf(x,dc)};
+const areaDmg=(x,dc,ty='e')=>{const cm=cmT();if(quema(ty)&&cm&&cm.ar)for(const t of cm.en)if(caido(t)&&inArea(cm.ar.id,cm.ar.c,t.p)){t.st.muerto=1;clog(`Las llamas consumen a ${t.nm}: ya no se levantará.`)}
+ for(const t of areaFoes()){const sv=eSave(t,'r',dc,'Reflejos');hurtE(t,Math.max(sv?Math.floor(x/2):x,sv?0:1),ty)}areaSelf(x,dc)};
 const gear=e=>GEAR[e.k]||{};
 const needsLiving=(e,n)=>{if(!e.und)return true;clog(`${e.nm} es un muerto viviente: ${n} no le afecta.`);return false};
 
 function castHigh(id,v){const g=S.g,c=S.c,e=tgtE(),C=calc(c,g),L=casterLv(c),dc=saveDC(id),cb=g.cb;
  switch(id){
  /* ataque */
- case 'rayoAbr':for(let k=0,n=Math.min(3,1+Math.max(0,Math.floor((L-3)/4)));k<n;k++){const t=nextT('r');if(t&&touchAtk(t,true,SP[id].n))hurtE(t,pdice('4d6').t,'e')}break;
- case 'flecha':if(touchAtk(e,true,SP[id].n)){hurtE(e,pdice('2d4').t,'e');if(e.hp>0){e.st.acid=Math.floor(Math.min(18,L)/3);clog(`El ácido sigue quemando a ${e.nm}.`)}}break;
+ case 'rayoAbr':for(let k=0,n=Math.min(3,1+Math.max(0,Math.floor((L-3)/4)));k<n;k++){const t=nextT('r');if(t&&touchAtk(t,true,SP[id].n))hurtE(t,pdice('4d6').t,'fuego')}break;
+ case 'flecha':if(touchAtk(e,true,SP[id].n)){hurtE(e,pdice('2d4').t,'acido');if(e.hp>0){e.st.acid=Math.floor(Math.min(18,L)/3);clog(`El ácido sigue quemando a ${e.nm}.`)}}break;
  case 'esfera':cb.esfera=L;cb.esfDC=dc;clog(`Una esfera de fuego rueda hacia tus enemigos (${L} rondas).`);break;
  case 'armaEsp':cb.armaEsp=L;clog(`Un arma de fuerza aparece en el aire y ataca por ti (${L} rondas).`);break;
- case 'sonido':{const x=pdice('1d8').t;clog(`Un estruendo sacude a tus enemigos (${x}).`);for(const t of areaFoes()){hurtE(t,x,'e');if(t.hp>0&&!t.und&&!eSave(t,'f',dc,'Fortaleza')){t.st.stun=1;clog(`${t.nm} queda aturdido.`)}}areaSelf(x,dc,false);break}
- case 'bola':case 'relamp':{const x=pdice(Math.min(10,L)+'d6').t;clog(id==='bola'?`La bola de fuego estalla entre tus enemigos (${x}).`:`Un relámpago brota de tus dedos y los atraviesa (${x}).`);areaDmg(x,dc);break}
+ case 'sonido':{const x=pdice('1d8').t;clog(`Un estruendo sacude a tus enemigos (${x}).`);for(const t of areaFoes()){hurtE(t,x,'son');if(t.hp>0&&!t.und&&!eSave(t,'f',dc,'Fortaleza')){t.st.stun=1;clog(`${t.nm} queda aturdido.`)}}areaSelf(x,dc,false);break}
+ case 'bola':case 'relamp':{const x=pdice(Math.min(10,L)+'d6').t;clog(id==='bola'?`La bola de fuego estalla entre tus enemigos (${x}).`:`Un relámpago brota de tus dedos y los atraviesa (${x}).`);areaDmg(x,dc,id==='bola'?'fuego':'elec');break}
  case 'llamarRel':cb.rayos=Math.min(10,L);cb.rayDC=dc;bolt();break;
  case 'luzAbr':if(touchAtk(e,true,SP[id].n))hurtE(e,pdice(e.und?Math.min(10,L)+'d6':Math.max(1,Math.min(5,Math.floor(L/2)))+'d8').t,'e');break;
  case 'infligirGrav':if(touchAtk(e,false,SP[id].n)){const x=pdice('3d8+'+Math.min(15,L)).t;hurtE(e,eSave(e,'v',dc,'Voluntad')?Math.floor(x/2):x,'e')}break;
@@ -79,17 +80,17 @@ function castHigh(id,v){const g=S.g,c=S.c,e=tgtE(),C=calc(c,g),L=casterLv(c),dc=
  }}
 
 /* Llamar al relámpago: un rayo por asalto, 3d6 (Reflejos mitad), contra un enemigo. */
-function bolt(){const cb=S.g.cb,e=tgtE();cb.rayos--;const x=pdice('3d6').t;clog(`Un rayo cae sobre ${e.nm} (${x}).`);const sv=eSave(e,'r',cb.rayDC,'Reflejos');hurtE(e,sv?Math.floor(x/2):x,'e')}
+function bolt(){const cb=S.g.cb,e=tgtE();cb.rayos--;const x=pdice('3d6').t;clog(`Un rayo cae sobre ${e.nm} (${x}).`);const sv=eSave(e,'r',cb.rayDC,'Reflejos');hurtE(e,sv?Math.floor(x/2):x,'elec')}
 
 /* Criatura convocada que ya está luchando. */
 const invOn=()=>{const i=S.g.cb.inv;return i&&!i.wait&&i.hp>0?i:null};
 /* Ataque de un aliado o efecto contra un enemigo. */
 function allyHit(who,e,b,dmg,t,extra,o){const ac=eAC(e)+(o?o.ac:0),r=d(20),hit=r===20||(r!==1&&r+b>=ac);clog(`${who} ataca a ${e.nm}${o&&o.flk?' (flanqueo +2)':''}: d20 (${r}) ${sg(b)} = ${r+b} contra CA ${ac} → ${hit?'impacto':'fallo'}.`);
- if(hit)hurtE(e,Math.max(1,dice(dmg).t)+(extra?dice(extra).t:0),t)}
+ if(hit){hurtE(e,Math.max(1,dice(dmg).t),t);if(extra&&e.hp>0)hurtE(e,dice(extra).t,'fuego')}}
 /* Lo que actúa solo después de tu turno: arma espiritual, esfera flamígera y criatura convocada. */
 function auxAct(){const g=S.g,cb=g.cb,c=S.c;if(!g.cmb)return;const pl=cb.pleg>0?1:0;
  if(cb.armaEsp>0){const e=tgtE();if(e){const C=calc(c,g);allyHit('El arma espiritual',e,C.bab+C.m.sab,'1d8+'+Math.min(5,Math.floor(casterLv(c)/3)),'e')}if(!--cb.armaEsp)clog('El arma espiritual se desvanece.')}
- if(cb.esfera>0){const e=tgtE();if(e){const x=dice('2d6').t;clog(`La esfera flamígera rueda hacia ${e.nm} (${x}).`);if(!eSave(e,'r',cb.esfDC,'Reflejos'))hurtE(e,x,'e')}if(!--cb.esfera)clog('La esfera flamígera se apaga.')}
+ if(cb.esfera>0){const e=tgtE();if(e){const x=dice('2d6').t;clog(`La esfera flamígera rueda hacia ${e.nm} (${x}).`);if(!eSave(e,'r',cb.esfDC,'Reflejos'))hurtE(e,x,'fuego')}if(!--cb.esfera)clog('La esfera flamígera se apaga.')}
  const i=cb.inv;if(!i||i.wait)return;
  const M=SUM[i.k],go=g.cmb.map?allyGo('inv',SUMV[i.k]||6):null;/* si se ha movido más de 1,5 m, solo da un golpe */
  if(!g.cmb.map||go)for(const [b,dmg,t,x] of go&&go.moved?M.at.slice(0,1):M.at){const l=active();if(!l.length)break;if(go&&!(go.e.hp>0))break;const e=go?go.e:l.includes(tgtE())?tgtE():l[0];allyHit(M.n,e,b+pl+(go?go.b:0),dmg.replace(/([+-]\d+)?$/,m=>sg((+m||0)+pl)),t,x,go)}
@@ -101,15 +102,15 @@ function tickP(){const cb=S.g.cb;if(cb.inv&&cb.inv.wait){cb.inv.wait=0;placeInv(
 /* Daño continuado de un enemigo en su turno: ácido y metal caliente. */
 const METAL=['','','1d4','2d4','2d4','2d4','1d4',''];
 function dotsE(e){const s=e.st;
- if(s.acid>0){s.acid--;clog(`El ácido quema a ${e.nm}.`);hurtE(e,dice('2d4').t,'e')}
- if(e.hp>0&&s.metal>0){const x=METAL[s.metal];s.metal=s.metal>=7?0:s.metal+1;if(x){clog(`El metal al rojo quema a ${e.nm}.`);hurtE(e,gear(e).metal===2?dice(x).t:+x[0],'e')}}}
+ if(s.acid>0){s.acid--;clog(`El ácido quema a ${e.nm}.`);hurtE(e,dice('2d4').t,'acido')}
+ if(e.hp>0&&s.metal>0){const x=METAL[s.metal];s.metal=s.metal>=7?0:s.metal+1;if(x){clog(`El metal al rojo quema a ${e.nm}.`);hurtE(e,gear(e).metal===2?dice(x).t:+x[0],'fuego')}}}
 /* Penalizadores de un enemigo al ataque y al daño por conjuros de nivel 2 y 3. */
 const eMal=e=>(S.g.cb.pleg>0?1:0)+(e.st.debil||0);
 
 /* El enemigo ataca a la criatura convocada. */
 function hitInv(e,o={}){const i=S.g.cb.inv,M=SUM[i.k],mac=M.ac+(o.ac||0),b=e.atk+(o.b||0)-(e.st.shk?2:0)-(e.st.enm?2:0)-eMal(e),r=d(20),hit=(r===20||(r!==1&&r+b>=mac))&&!(e.st.blind>0&&d(100)<=50);
- clog(`${e.nm} ataca a ${M.n}: ${r+b} contra CA ${mac} → ${hit?'impacto':'fallo'}.`);
- if(hit){const x=Math.max(1,dice(e.dmg).t-eMal(e));i.hp-=x;clog(`${M.n} recibe ${x} de daño.${i.hp<=0?' Desaparece.':''}`);if(i.hp<=0)S.g.cb.inv=null}}
+ clog(`${e.nm} ataca a ${M.n}${o.con?` con ${o.con}`:''}: ${r+b} contra CA ${mac} → ${hit?'impacto':'fallo'}.`);
+ if(hit){const x=Math.max(1,dice(e.dmg).t-eMal(e))+(e.fx?dice(e.fx).t:0);i.hp-=x;clog(`${M.n} recibe ${x} de daño.${i.hp<=0?' Desaparece.':''}`);if(i.hp<=0)S.g.cb.inv=null}return hit}
 /* Imagen múltiple: el enemigo puede elegir una copia. Devuelve true si su ataque va a una copia. */
 function hitImg(e,b){const g=S.g,cb=g.cb;if(!(cb.img>0)||cb.invis||e.st.blind>0||d(cb.img+1)===1)return false;
  const C=calc(S.c,g),ac=10+C.sm+C.m.des,r=d(20),hit=r===20||(r!==1&&r+b>=ac);if(hit)cb.img--;
