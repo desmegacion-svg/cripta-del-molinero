@@ -21,12 +21,12 @@ morvanZ:FOE_SVG.morvan});
 
 /* ---------- Sabela en combate ----------
    Clériga de nivel 5. Primero Causar miedo (CD 13); después alza a los muertos que hayan caído
-   (dos veces, con la mitad de sus PG); si te tiene encima, Infligir heridas moderadas (2 usos,
+   (una vez, con la mitad de sus PG); si te tiene encima, Infligir heridas moderadas (1 uso,
    2d8+5, Voluntad CD 14 mitad); de lejos, Estallido de sonido (2 usos, 1d8, Fortaleza CD 14 o
    sacudido). Con el Libro de las Cenizas quemado no puede alzar a nadie. Devuelve true si ha
    gastado el turno. */
 const saveP=(b,dc)=>{const r=d(20),t=r+b;return{ok:r===20||(r!==1&&t>=dc),t:`d20 (${r}) ${sg(b)} = ${t} contra CD ${dc}`}};
-function sabelaT(e,v){const g=S.g,cm=g.cmb,c=S.c,C=calc(c,g),R=RACES[c.race],p=pPos(),u=e.st.sb=e.st.sb||{miedo:1,alza:vhF().libroQuemado||g.f.libroFuego?0:2,inf:2,son:2};
+function sabelaT(e,v){const g=S.g,cm=g.cmb,c=S.c,C=calc(c,g),R=RACES[c.race],p=pPos(),u=e.st.sb=e.st.sb||{miedo:1,alza:vhF().libroQuemado||g.f.libroFuego?0:1,inf:1,son:2};
  if(g.cb.invis)return false;
  const caido=cm.en.find(x=>x!==e&&x.und&&!(x.hp>0)&&x.k!=='anselmo'&&!x.st.fled);
  const plan=u.miedo?'miedo':u.alza&&caido?'alza':u.inf&&mdist(e.p,p)<=1?'inf':u.son&&los(e.p,p)?'son':'';if(!plan)return false;
@@ -192,14 +192,14 @@ c3_colina:{t:'Los que cobran en promesas',av:'noche',enter:()=>{const f=S.g.f;if
   l.push(opt(f.pronto?'Caer sobre ellos por sorpresa':'Atacar',()=>startFight(f.pronto?'colinaS':'colina')));return l}},
 c3_puerta:{t:'La puerta sin clavos',av:'noche',p:()=>['El último de los mercenarios rueda ladera abajo. Tienes un momento, solo uno, para respirar. La puerta del molino está abierta de par en par. Los agujeros de los clavos viejos brillan en verde.'],
  ex:()=>({c3_molino:'Entrar en el molino'}),o:()=>[...respiro('r3','Vendarte junto a la puerta','Aprietas las vendas con los dientes. Desde dentro llega una canción de cuna.','c3_puerta'),goO('Entrar en el molino','c3_molino')]},
-c3_molino:{t:'La muela vuelve a girar',av:'noche',p:()=>{const f=S.g.f,v=vhF();return['La muela partida gira y muele aire. En el centro, una mujer de velo gris reparte harina con las manos sobre un hombre enorme que está de pie, con los ojos abiertos y nada detrás de ellos. Es Anselmo. Dos muertos más guardan la escalera.',`—Un poco más —dice Sabela, sin volverse—. Un poco más y sabrá quién soy. ${v.hablo?'—Entonces te mira—. Eres quien me preguntó su nombre.':'—Entonces te mira—. Y tú, ¿quién eres para estar en mi casa?'}`,...(v.confesion?['Desde la plaza sube la voz de Irene, que repite los nombres de los doce del molino. Sabela ladea la cabeza. La está oyendo.']:[]),...(f.nomb?['Anselmo ha bajado los brazos. Ya no obedece a nadie.']:[]),...(f.libroFuego?['El Libro de las Cenizas arde en el suelo, entre tú y ella.']:[])]},
+c3_molino:{t:'La muela vuelve a girar',av:'noche',p:()=>{const f=S.g.f,v=vhF();return['La muela partida gira y muele aire. En el centro, una mujer de velo gris reparte harina con las manos sobre un hombre enorme que está de pie, con los ojos abiertos y nada detrás de ellos. Es Anselmo. Otro muerto guarda la escalera.',`—Un poco más —dice Sabela, sin volverse—. Un poco más y sabrá quién soy. ${v.hablo?'—Entonces te mira—. Eres quien me preguntó su nombre.':'—Entonces te mira—. Y tú, ¿quién eres para estar en mi casa?'}`,...(v.confesion?['Desde la plaza sube la voz de Irene, que repite los nombres de los doce del molino. Sabela ladea la cabeza. La está oyendo.']:[]),...(f.nomb?['Anselmo ha bajado los brazos. Ya no obedece a nadie.']:[]),...(f.libroFuego?['El Libro de las Cenizas arde en el suelo, entre tú y ella.']:[])]},
  ex:()=>({[c3Pelea()]:'Sabela ataca: empieza el combate final',...(vhF().carta||vhF().hablo?{c3_paz:'Solo si, por lo que el personaje le dice o le lee, Sabela renuncia de verdad y deja descansar a Anselmo'}:{})}),
  o:()=>{const f=S.g.f,v=vhF(),l=[],bon=(v.confesion?4:0)+(v.hablo?2:0)+(v.cancion?2:0)+(f.nomb?2:0)+(f.libroFuego?-2:0),paz=t=>res(t+ganaPx(2400),'c3_paz');
   if(v.carta)l.push(ckO('Leerle la carta de Anselmo','sk','dip',17,()=>paz('Lees despacio. «La niña se durmió anoche y no sufrió». Las manos de Sabela se detienen en el aire. «No los odies». La harina deja de caer. «Si algún día puedes, abre la puerta y deja que entre el aire».'),()=>res('—¡Mentira! —grita Sabela, y le arranca la carta al aire—. ¡Veinte años! ¡Me la habrían dado!',c3Pelea()),{x:bon}));
   else if(v.hablo||v.confesion)l.push(ckO('Hablarle de Alba','sk','dip',20,()=>paz('—Alba no vivió aquí para esto —dices—. Míralo. Él tampoco. Sabela mira a Anselmo, de verdad, por primera vez.'),()=>res('—No digas su nombre —susurra Sabela—. Tú no.',c3Pelea()),{x:bon}));
   if(!f.nomb&&!f.b9)l.push(...una('b9',ckO('Llamar a Anselmo por su nombre','sk',v.nombre?'dip':'rel',v.nombre?12:17,()=>{f.nomb=1;return res('—Anselmo —dices—. Que molió el pan de todos. El hombre enorme vuelve la cara hacia ti. Baja los brazos. Sabela contiene un grito.'+ganaPx(600),'c3_molino')},()=>res('Dices su nombre, pero la muela hace demasiado ruido. Anselmo no te oye.','c3_molino'))));
-  if(v.libro&&!f.libroFuego)l.push(rO('Arrojar el Libro de las Cenizas a las llamas','Sacas el libro y lo dejas caer sobre el brasero. Sabela da un paso hacia él y se detiene. Los muertos de la escalera se tambalean.','c3_molino',()=>{f.libroFuego=1;v.libroQuemado=1;v.libro=0;hecho('Quemó el Libro de las Cenizas delante de Sabela.')},'No podrá alzar a los que caigan, pero se enfurecerá'));
-  l.push(opt('Atacar',()=>startFight(c3Pelea().slice(2)),f.nomb?'Anselmo no luchará':'Sabela, Anselmo y sus muertos'));return l}},
+  if(v.libro&&!f.libroFuego)l.push(rO('Arrojar el Libro de las Cenizas a las llamas','Sacas el libro y lo dejas caer sobre el brasero. Sabela da un paso hacia él y se detiene. El muerto de la escalera se tambalea.','c3_molino',()=>{f.libroFuego=1;v.libroQuemado=1;v.libro=0;hecho('Quemó el Libro de las Cenizas delante de Sabela.')},'No podrá alzar a los que caigan, pero se enfurecerá'));
+  l.push(opt('Atacar',()=>startFight(c3Pelea().slice(2)),f.nomb?'Anselmo no luchará':'Sabela, Anselmo y otro muerto'));return l}},
 c3_paz:{t:'Que entre el aire',av:'noche',enter:()=>{vhF().paz=1},p:()=>['Sabela le quita la harina de la cara a su marido con el borde del velo. —Ya está, Anselmo —dice—. Ya está. Puedes parar.','El hombre enorme se sienta junto a la muela y cierra los ojos. La piedra da una última vuelta y se detiene. En la ladera, en la plaza, en el bosque, los muertos se tienden donde estaban.','Sabela abre los postigos, uno tras otro. El aire huele a lluvia. —¿Y ahora? —te pregunta. Parece muy cansada y mucho más joven.'],
  ex:()=>({}),
  o:()=>{const f=vhF();return[
@@ -221,8 +221,8 @@ c3_fin:{t:'Valdehondo, después',av:'noche',enter:()=>{const f=vhF();capFin(1000
 });
 /* Muertos del refectorio: cuatro, menos uno si Odón está a salvo y otro si Sabela llegó a hablar de su hija. */
 const c2Mesa=()=>['zombi','esq','esq','esq'].slice(0,4-(vhF().odon?1:0)-(S.g.f.habla&&vhF().hablo?1:0));
-/* Muertos que llegan a la plaza: seis, menos uno por cada defensa, los lobos y las tumbas devueltas (mínimo tres). */
-function c3Ola(){const f=S.g.f,v=vhF(),k=Math.min(3,(f.def||[]).length+(v.lobos?1:0)),l=['zombi','esq','esq','zombi','esq','esq'].slice(0,6-k);if(v.morvanSin)l[0]='morvanZ';return l}
+/* Muertos que llegan a la plaza: seis, menos uno por cada defensa, los lobos y las tumbas devueltas (mínimo dos). */
+function c3Ola(){const f=S.g.f,v=vhF(),k=Math.min(4,(f.def||[]).length+(v.lobos?1:0)),l=['zombi','esq','esq','zombi','esq','esq'].slice(0,6-k);if(v.morvanSin)l[0]='morvanZ';return l}
 const c3Pelea=()=>S.g.f.nomb?'F:sabelaN':'F:sabela';
 
 Object.assign(MAPS,{
@@ -260,8 +260,8 @@ F2('celda',()=>['osgo','goblin','goblin'],'c2_odon','celdas');
 F2('refec',()=>c2Mesa(),'c2_win','refectorio');
 F2('asalto',()=>c3Ola(),'c3_fuego','plaza');
 F2('colina',()=>['osgo','gnoll','gnoll'],'c3_puerta','ladera');
-F2('sabela',()=>['sabela','anselmo','zombi','esq'],'c3_win','muela');
-F2('sabelaN',()=>['sabela','zombi','esq'],'c3_win','muela');
+F2('sabela',()=>['sabela','anselmo','zombi'],'c3_win','muela');
+F2('sabelaN',()=>['sabela','zombi'],'c3_win','muela');
 
 /* ================= DM CON IA =================
    Lo que Claude tiene que saber en cada parte de la campaña. n: nombre · no: qué no puede

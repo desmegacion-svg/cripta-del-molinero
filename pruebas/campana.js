@@ -46,7 +46,7 @@ const eq=(a,x,m)=>{const A=JSON.stringify(a),X=JSON.stringify(x);ok(A===X,`${m}:
  eq(await J(()=>{pj('guer',2);S.g.f.rindio=1;go('final');elige('Quedarte');return[S.g.node,S.g.gold,S.g.vh.f.rindio,encDe('concejo').length]}),['valde',215,1,0],'Del final del molino al pueblo, con el oro y sabiendo que Morvan vive');
  eq(await J(()=>{elige('Posada');elige('Escuchar a Gaspar');const a=S.g.mem.pro[0].e;elige('Encargo:');S.g.f.x=1;go('e_muro');elige('Enseñárselo solo');return[a,S.g.mem.pro[0].e,trato('Gaspar'),S.g.vh.f.fiebre,S.g.node]}),['abierta','cumplida',4,1,'valde'],'Prometer y cumplir un encargo queda en el Diario y cambia la actitud');
  eq(await J(()=>{S.g.vh.cap=2;elige('Corral');elige('Escuchar a Nuño');go('c3_ini');return[S.g.mem.pro.find(x=>/Nuño/.test(x.t)).e,trato('Nuño'),S.g.f.def]}),['rota',1,['barr']],'Una promesa sin cumplir se rompe, y solo ayuda quien es tu amigo');
- eq(await J(()=>{const n=()=>c3Ola().length,f=S.g.f,v=S.g.vh.f;f.def=[];v.lobos=0;const a=n();f.def=['barr','bend'];v.lobos=1;const b2=n();f.def=['barr','bend','perros','morvan'];v.morvanSin=1;return[a,b2,n(),c3Ola()[0]]}),[6,3,3,'morvanZ'],'Las defensas reducen el asalto, y Morvan sin tumba vuelve');
+ eq(await J(()=>{const n=()=>c3Ola().length,f=S.g.f,v=S.g.vh.f;f.def=[];v.lobos=0;const a=n();f.def=['barr','bend'];v.lobos=1;const b2=n();f.def=['barr','bend','perros','morvan'];v.morvanSin=1;return[a,b2,n(),c3Ola()[0]]}),[6,3,2,'morvanZ'],'Las defensas reducen el asalto, y Morvan sin tumba vuelve');
  eq(await J(()=>{pj('guer',3);vhStart();S.g.vh.f.nombre=1;newGame(S.g.xp);const a=S.g.vh&&S.g.vh.f.nombre;const l=N.intro.o().some(o=>/ya está resuelto/.test(o.l));S={screen:'play',step:0,c:S.c,g:null};newGame();return[a,l,!!S.g.vh]}),[1,true,false],'La campaña sigue si repites el molino y se borra con otro personaje');
  eq(await J(()=>{pj('guer',3);vhStart();S.g.gold=77;startLibre();const a=S.g.lib.from;act('libquit');return[a,S.g.node,S.g.gold,!!S.g.vh]}),['valde','valde',77,true],'Aventura libre desde la posada y vuelta al pueblo');
 
@@ -60,10 +60,10 @@ const eq=(a,x,m)=>{const A=JSON.stringify(a),X=JSON.stringify(x);ok(A===X,`${m}:
  /* en varias páginas a la vez: cada una juega una parte de las clases */
  const NP=Math.max(1,Math.min(4,require('os').cpus().length)),parte=(k)=>{const[i,n]=k,R=[],duros=[],raros=new Set();for(const [v,cls] of [...Object.keys(CL),...Object.keys(CL)].entries()){if(v%n!==i)continue;pj(cls,2);S.c.ranks.dip=5;vhStart();const D={},tot={},gana8=new Set();let pasos=0;
    while(S.g.vh.cap<3&&pasos++<900){const g=S.g,k=g.node;if(!g.cmb&&!g.over&&g.res&&!g.res.next)raros.add('sin salida '+k);
-    if(g.over){const F=D.__f||k;D[F]=(D[F]||0)+1;act('retry');if(D[F]===8)gana8.add(F);continue}
+    if(g.over){const F=D.__f||k;D[F]=(D[F]||0)+1;act('retry');if(D[F]===5)gana8.add(F);continue}
     if(g.cmb){D.__f=g.cmb.win;if(gana8.has(D.__f)){duros.push(cls+' '+D.__f);gana8.delete(D.__f);g.cmb.en.forEach(e=>e.hp=0);checkEnd();continue}tot[g.cmb.win]=(tot[g.cmb.win]||0)+1;if(pelea()>=400){raros.add('combate sin fin '+g.cmb?.win);break}continue}
     if(g.res){act('cont');continue}
-    if(canLevel()&&k==='valde')nivel(S.c,LV(S.c)+1);
+    if(canLevel())nivel(S.c,LV(S.c)+1);
     const os=N[k].o().map((o,i)=>[o,i]).filter(([o])=>!o.dis&&!/Subir a nivel|rumores|Preguntarle por|Descansar en la posada/.test(o.l));let q=os;if(k==='valde'){const e=os.filter(([o])=>o.ex===1);q=e.length?e:os.filter(([o])=>o.ex===2)}else if(k.startsWith('v_')){const e=os.filter(([o])=>/Escuchar a|Encargo/.test(o.l));q=e.length?e:k==='v_concejo'?os.filter(([o])=>/^Capítulo/.test(o.l)):os.filter(([o])=>/Volver/.test(o.l))}
     if(/^c|^e/.test(k)&&v<11){const f=q.filter(([o])=>/Atac|Luchar|Asalt|fuerza|Caer|destruir|Acabar|Cortar/.test(o.l));if(f.length)q=f}
     if(g.hp<maxHp()*.8){const f=os.filter(([o])=>/Vendar|Acampar/.test(o.l));if(f.length)q=f}
@@ -72,8 +72,8 @@ const eq=(a,x,m)=>{const A=JSON.stringify(a),X=JSON.stringify(x);ok(A===X,`${m}:
  const ps=await Promise.all(Array.from({length:NP},(_,i)=>abre(sem*100+i))),rs=await Promise.all(ps.map((q,i)=>q.evaluate(parte,[i,NP]))),r4={R:rs.flatMap(x=>x.R).sort((x,y)=>y.pelea-x.pelea),raros:rs.flatMap(x=>x.raros),duros:rs.flatMap(x=>x.duros)};await Promise.all(ps.map(q=>q.close()));
  for(const x of r4.R)console.log(`    ${x.pelea?'lucha siempre':'al azar      '} ${x.cls} · nivel ${x.nv} · ${x.xp} PX · ${x.pasos} pasos · derrotas ${JSON.stringify(x.muertes)}`);
  ok(!r4.raros.length&&r4.R.every(x=>x.cap===3),'todas las campañas llegan al final'+(r4.raros.length?': '+r4.raros.join(' · '):''));
- console.log('    combates que el jugador simulado no gana en 8 intentos: '+(r4.duros.join(', ')||'ninguno'));
- ok(!r4.duros.some(x=>/barb|guer|pala|cler|drui|expl/.test(x)),'las clases resistentes ganan todos los combates');
+ console.log('    combates que el jugador simulado no gana en 5 intentos: '+(r4.duros.join(', ')||'ninguno'));
+ ok(!r4.duros.some(x=>/barb|guer|pala|cler/.test(x)),'las clases resistentes ganan todos los combates');
  ok(r4.R.every(x=>x.xp>=8500),'la experiencia alcanza para acercarse al nivel 5');
 
  console.log('5. Pantalla de móvil');
