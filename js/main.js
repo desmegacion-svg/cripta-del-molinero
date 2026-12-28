@@ -20,14 +20,15 @@ function rScene(){const g=S.g,n=N[g.node],c=S.c;
  return h+'</section>'}
 /* Pociones y conjuros de curación fuera de combate. */
 function rXrow(){const g=S.g,c=S.c,C=calc(c,g),xs=[];if(g.pots>0&&g.hp<C.hpMax)xs.push(`<button data-a="xpot">Beber poción (${g.pots})</button>`);
- for(const id of ['curarMen','curarLev','armMago'])if(knownSpells(c).includes(id)&&canCast(id)&&(id==='armMago'?!g.mage:g.hp<C.hpMax))xs.push(`<button data-a="xcast" data-v="${id}">Lanzar ${SP[id].n}</button>`);
+ if(!S.lu&&needSpells(c))xs.push(`<button data-a="lspells">Elegir conjuros nuevos (${needSpells(c)})</button>`);
+ for(const id of ['curarMen','curarLev','curarMod','curarGrav','armMago','vest','vidaFalsa'])if(knownSpells(c).includes(id)&&canCast(id)&&(id==='armMago'?!g.mage:id==='vest'?!g.vest:id==='vidaFalsa'?!(g.thp>0):g.hp<C.hpMax))xs.push(`<button data-a="xcast" data-v="${id}">Lanzar ${SP[id].n}</button>`);
  if(g.uses.loh>0&&g.hp<C.hpMax)xs.push(`<button data-a="xloh">Imposición de manos (${g.uses.loh} PG)</button>`);
  return xs.length?`<div class="xrow">${xs.join('')}</div>`:''}
 
 function dieSvg(n){const col=n===20?'#127a6f':n===1?'#3a1016':'#9e1e2c';return`<svg viewBox="0 0 100 100" class="d20${spinNow?' spin':''}" data-k="${S.g.spin||0}" role="img" aria-label="Último d20: ${n??'sin tirar'}"><polygon points="50,4 92,28 92,72 50,96 8,72 8,28" fill="${col}"/><g stroke="#ffffff40" stroke-width="2" fill="none"><polygon points="50,22 76,66 24,66"/><path d="M50 4V22M92 28L76 66M8 28L24 66M50 96L24 66M50 96L76 66M8 72L24 66M92 72L76 66M8 28L50 22M92 28L50 22"/></g><text x="50" y="58" text-anchor="middle" font-size="24" font-weight="700" fill="#fff" font-family="Cinzel,serif">${n??'d20'}</text></svg>`}
 function rPlay(){const g=S.g,c=S.c;return`<div class="play"><div>${rScene()}</div><aside>
  <div class="card"><div class="tray">${dieSvg(g.last)}<p>${esc(g.lastTxt||'Tus tiradas de d20 aparecerán aquí.')}</p></div><div class="dmode" role="group" aria-label="Animación de los dados"><span>Dados</span>${[['mano','Lanzar'],['3d','3D'],['simple','Simple'],['off','Apagado']].map(([k,l])=>`<button data-a="dice" data-v="${k}" aria-pressed="${DMODE===k}">${l}</button>`).join('')}<button data-a="dtest" aria-label="Tirada de prueba">Probar</button></div></div>
- <div class="card sheet" style="margin-top:12px">${S.lu?'<p class="note" style="color:var(--ac)">Vista previa de nivel '+LV(S.lu.c)+'</p>':''}${sheetHTML(S.lu?S.lu.c:c,g)}<div class="row" style="margin-top:12px">${canLevel()?`<button class="btn" data-a="lvup">Subir a nivel ${LV(c)+1}</button>`:''}<button class="btn sec" data-a="copy">Copiar hoja</button></div></div>
+ <div class="card sheet" style="margin-top:12px">${S.lu&&!S.lu.solo?'<p class="note" style="color:var(--ac)">Vista previa de nivel '+LV(S.lu.c)+'</p>':''}${sheetHTML(S.lu?S.lu.c:c,g)}<div class="row" style="margin-top:12px">${canLevel()?`<button class="btn" data-a="lvup">Subir a nivel ${LV(c)+1}</button>`:''}${!g.cmb&&!g.over&&!S.lu&&needSpells(c)?'<button class="btn" data-a="lspells">Elegir conjuros nuevos</button>':''}<button class="btn sec" data-a="copy">Copiar hoja</button></div></div>
  <details class="card" style="margin-top:12px"><summary>Registro de tiradas</summary><ol class="glog">${g.log.slice(-60).map(t=>`<li>${esc(t)}</li>`).join('')}</ol></details>
  <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec" data-a="reset">${S.confirm?'¿Seguro? Toca otra vez':'Abandonar y crear otro personaje'}</button></div>
  <p class="note" style="margin-top:10px">Reglas del SRD 3.5 simplificadas: sin mapa táctico, un solo personaje de nivel ${LV(c)}. Modo ${c.hero!==false?`heroico${g.sw?' · segundo aliento disponible':' · segundo aliento usado'}`:'estricto'}.</p></aside></div>`}
@@ -112,6 +113,7 @@ function act(a,v){const c=S.c;
   case 'cont':{const nx=g.res.next;g.res=null;if(g.hp<=0){checkOver();break}if(nx.startsWith('F:')){startFight(nx.slice(2));return}go(nx);return}
   case 'tgt':g.cmb.tgt=+v;break;
   case 'lvup':if(canLevel())startLevel();return;
+  case 'lspells':if(!g.cmb&&!S.lu&&needSpells(c))startSpells();return;
   case 'lroll':{const L=S.lu,K=CL[L.c.cls];if(L.r!=null)break;const r=d(K.dg);qDie(K.dg,r);L.r=r;L.c.hpL.push(L.c.hero!==false?Math.max(r,K.dg/2+1):r);glog(`Dado de golpe: d${K.dg} (${r}).`);break}
   case 'lsk+':{const L=S.lu,cc=L.c,cost=CL[cc.cls].sk.includes(v)?1:2,C=calc(cc);if((cc.ranks[v]||0)+cost<=LV(cc)+3&&C.sp-C.spent>=cost)cc.ranks[v]=(cc.ranks[v]||0)+cost;break}
   case 'lsk-':{const L=S.lu,cc=L.c,cost=CL[cc.cls].sk.includes(v)?1:2;if((cc.ranks[v]||0)-cost>=(L.o.ranks[v]||0))cc.ranks[v]-=cost;break}
@@ -126,7 +128,7 @@ function act(a,v){const c=S.c;
   case 'retry':{const ck=g.ck,log=g.log;S.g=JSON.parse(JSON.stringify(ck));S.g.ck=ck;S.g.log=log;S.g.res=null;glog('— Vuelves a intentarlo —');render(true);return}
   case 'newc':case 'reset':if(a==='reset'&&!S.confirm){S.confirm=true;break}S={screen:'create',step:0,c:newChar(),g:null};render(true);return;
   case 'xpot':g.pots--;{const x=heal(pdice('1d8+1').t);glog(`Bebes una poción: +${x} PG.`);toast(`+${x} PG`)}break;
-  case 'xcast':{useSlot(v);let t='';if(v==='armMago'){g.mage=true;t='Una armadura invisible te envuelve (+4 CA).'}else{const x=heal(v==='curarMen'?1:pdice('1d8+'+cureCL()).t);t=`Recuperas ${x} PG.`}glog(`Lanzas ${SP[v].n}. ${t}`);toast(t)}break;
+  case 'xcast':{useSlot(v);let t='';if(v==='armMago'){g.mage=true;t='Una armadura invisible te envuelve (+4 CA).'}else if(v==='vest'){g.vest=true;t='Tu armadura brilla un instante (+1 CA).'}else if(v==='vidaFalsa')t=`Ganas ${falseLife()} PG temporales.`;else{const x=heal(v==='curarMen'?1:pdice(cureDice(v)).t);t=`Recuperas ${x} PG.`}glog(`Lanzas ${SP[v].n}. ${t}`);toast(t)}break;
   case 'copy':navigator.clipboard.writeText(sheetText()).then(()=>toast('Hoja copiada'),()=>toast('No se pudo copiar'));return;
   case 'pa':pAct('pa');return;
   case 'dmsend':dmSend();return;

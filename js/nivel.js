@@ -12,16 +12,21 @@ const lvFeats=L=>{const n=LV(L.c),gen=genAt(n)-genAt(n-1),bon=bonAt(L.c.cls,n)-b
 const lvNew=L=>L.c.feats.filter(f=>!L.o.feats.includes(f));
 const lvInc=L=>incAt(LV(L.c))>incAt(LV(L.o));
 function lvErr(){const L=S.lu,c=L.c,C=calc(c);
+ if(!L.solo){
  if(L.r==null)return'Tira tu dado de golpe.';
  if(C.spent>C.sp)return'Has gastado más puntos de habilidad de los que tienes.';
  if(lvInc(L)&&!(c.inc||[])[incAt(LV(c))-1])return'Elige la característica que sube.';
  {const F=lvFeats(L),nw=lvNew(L);if(nw.length<F.all)return F.gen?'Elige tu dote nueva.':'Elige tu dote adicional de guerrero.';
   if(nw.filter(f=>FT[f].c).length<F.bon)return'La dote adicional de guerrero tiene que ser de combate.';
   if(nw.some(f=>FT[f].req&&!FT[f].req(C)))return'Una dote nueva no cumple sus requisitos.'}
- if(c.cls==='expl'&&LV(c)===5&&(!c.fav2||!c.favX))return'Elige tu segundo enemigo predilecto y contra cuál sube el bonificador.';
- for(const lv of slotLvs(C.slots)){const n=lvNeed(L,lv),have=c.spells.filter(s=>SP[s].lv===lv).length;if(have<n)return`Elige ${n-have} conjuro${n-have>1?'s':''} más de nivel ${lv}.`}
+ if(c.cls==='expl'&&LV(c)===5&&(!c.fav2||!c.favX))return'Elige tu segundo enemigo predilecto y contra cuál sube el bonificador.'}
+ for(const lv of slotLvs(C.slots)){const n=lvNeed(L,lv),have=c.spells.filter(s=>spLv(s,c.cls)===lv).length;if(have<n)return`Elige ${n-have} conjuro${n-have>1?'s':''} más de nivel ${lv}.`}
  return''}
-function rLevel(){const L=S.lu,c=L.c,o=L.o,K=CL[c.cls],g=S.g,C=calc(c,g),O=calc(o,g),n=LV(c),hero=c.hero!==false,avg=K.dg/2+1,cm=md(C.base.con);
+/* Botones para elegir conjuros, por nivel de conjuro. */
+function lvSpells(L){const c=L.c,cls=c.cls;let sp='';for(const lv of slotLvs(calc(c).slots)){const need=lvNeed(L,lv),have=c.spells.filter(s=>spLv(s,cls)===lv).length;if(!need||have>=need&&!c.spells.some(s=>spLv(s,cls)===lv&&!lvHas(L,s)))continue;
+  sp+=`<p class="pts">Nivel ${lv}: <span>${have}</span> / ${need}</p><div class="pick">${spellPool(c,lv).map(k=>{const on=c.spells.includes(k),old=lvHas(L,k);return`<button class="opt" data-a="lspell" data-v="${k}" aria-pressed="${on}" ${old||(!on&&have>=need)?'disabled':''}><b>${SP[k].n}</b><small>${old?'Ya lo conocías':'Nuevo'}</small><span>${SP[k].t}</span></button>`}).join('')}</div>`}
+ return sp}
+function rLevel(){if(S.lu.solo)return rSpells();const L=S.lu,c=L.c,o=L.o,K=CL[c.cls],g=S.g,C=calc(c,g),O=calc(o,g),n=LV(c),hero=c.hero!==false,avg=K.dg/2+1,cm=md(C.base.con);
  const row=(a,b,x,cls)=>`<tr><td>${a}</td><td>${b}</td><td${cls?` class="${cls}"`:''}>${x}</td></tr>`;
  let h=`<section class="scene"><h2>Subida a nivel ${n}</h2><p>${esc(c.name)} ha reunido ${g.xp} PX. Según el SRD 3.5, al llegar a ${XPN[n]} PX un personaje sube a nivel ${n}. Revisa lo que ganas y elige lo que falte.</p>
  <h3>Puntos de golpe</h3>`;
@@ -43,14 +48,14 @@ function rLevel(){const L=S.lu,c=L.c,o=L.o,K=CL[c.cls],g=S.g,C=calc(c,g),O=calc(
  if(c.cls==='expl'&&n===5){const nm=k=>FAV.find(f=>f[0]===k)[1];
   h+=`<h3>Segundo enemigo predilecto</h3><p>Elige otro tipo de criatura. Además, el bonificador contra uno de tus enemigos predilectos (el nuevo o ${esc(nm(c.fav))}) sube de +2 a +4.</p><div class="pick">${FAV.filter(([k])=>k!==c.fav).map(([k,nmk])=>`<button class="opt" data-a="lfav2" data-v="${k}" aria-pressed="${c.fav2===k}"><b>${nmk}</b><span>+2 al daño contra ellos.</span></button>`).join('')}</div>`;
   if(c.fav2)h+=`<p>¿Contra cuál sube a +4?</p><div class="pick">${[c.fav,c.fav2].map(k=>`<button class="opt" data-a="lfavx" data-v="${k}" aria-pressed="${c.favX===k}"><b>${esc(nm(k))}</b><span>+4 al daño contra ellos.</span></button>`).join('')}</div>`}
- const sl=C.slots;if(sl){let sp='';for(const lv of slotLvs(sl)){const need=lvNeed(L,lv),have=c.spells.filter(s=>SP[s].lv===lv).length;if(!need||have>=need&&!c.spells.some(s=>SP[s].lv===lv&&!lvHas(L,s)))continue;
-   sp+=`<p class="pts">Nivel ${lv}: <span>${have}</span> / ${need}</p><div class="pick">${spellPool(c,lv).map(k=>{const on=c.spells.includes(k),old=lvHas(L,k);return`<button class="opt" data-a="lspell" data-v="${k}" aria-pressed="${on}" ${old||(!on&&have>=need)?'disabled':''}><b>${SP[k].n}</b><small>${old?'Ya lo conocías':'Nuevo'}</small><span>${SP[k].t}</span></button>`}).join('')}</div>`}
+ const sl=C.slots;if(sl){const sp=lvSpells(L);
   const al=slotParts(c,sl,null,'nivel 0 a voluntad (modo heroico)');
-  h+=`<h3>Conjuros</h3><p>Al día: ${al.join(', ')||'ninguno'}${sl.sd?` + ${sl.sd} de dominio`:''}.${c.cls==='bard'&&!sl.s1?' Con tu Carisma aún no tienes espacios de nivel 1: los conjuros que aprendas te servirán cuando los tengas.':''}${['pala','expl'].includes(c.cls)&&!sl.s1?` Con tu ${ABN[sl.k]} aún no tienes espacios de nivel 1: necesitas ${ABN[sl.k]} 12 o más.`:''}</p>${sl.s2!=null?`<p>${HIGHSP}. En combate, cuando no te quedan espacios del nivel del conjuro, se gasta el siguiente que tengas.</p>`:''}${sp||'<p>No tienes conjuros nuevos que elegir.</p>'}`}
+  h+=`<h3>Conjuros</h3><p>Al día: ${al.join(', ')||'ninguno'}${sl.sd?` + ${sl.sd} de dominio`:''}.${c.cls==='bard'&&!sl.s1?' Con tu Carisma aún no tienes espacios de nivel 1: los conjuros que aprendas te servirán cuando los tengas.':''}${['pala','expl'].includes(c.cls)&&!sl.s1?` Con tu ${ABN[sl.k]} aún no tienes espacios de nivel 1: necesitas ${ABN[sl.k]} 12 o más.`:''}</p>${sl.s2!=null?`<p>${HIGHSP}. En combate, cuando no te quedan espacios del nivel del conjuro, se gasta el siguiente que tengas.</p>`:''}${autoTxt(c)}${sp||'<p>No tienes conjuros nuevos que elegir.</p>'}`}
  const err=lvErr();
  h+=`<div class="choices"><button class="choice" data-a="lok" ${err?'disabled':''}><span>Confirmar la subida a nivel ${n}</span><span class="ck">${esc(err)||'Listo'}</span></button><button class="choice" data-a="lcancel"><span>Ahora no</span><span class="ck">Puedes subir más tarde</span></button></div></section>`;
  return h}
-function finishLevel(){const L=S.lu,g=S.g,O=calc(L.o,g),C=calc(L.c,g);const ou=dailyUses(L.o,O.m),nu=dailyUses(L.c,C.m);
+function finishLevel(){if(S.lu.solo){S.c=S.lu.c;S.lu=null;glog('Eliges conjuros nuevos.');toast('Conjuros listos');return}
+ const L=S.lu,g=S.g,O=calc(L.o,g),C=calc(L.c,g);const ou=dailyUses(L.o,O.m),nu=dailyUses(L.c,C.m);
  S.c=L.c;S.lu=null;g.hp+=C.hpMax-O.hpMax;if(g.comp>0)g.comp+=compSt(L.c).hp-compSt(L.o).hp;for(const k in nu)g.uses[k]=Math.max(0,(g.uses[k]||0)+nu[k]-(ou[k]||0));
  glog(`¡Subes a nivel ${LV(S.c)}! PG máximos ${O.hpMax} → ${C.hpMax}, ataque base ${sg(O.bab)} → ${sg(C.bab)}.`);toast(`¡Nivel ${LV(S.c)}!`)}
 /* Filas extra de la tabla de la subida: solo lo que cambia en este nivel. */
