@@ -30,10 +30,10 @@ const tac=e=>TAC[e.k]||{v:6};
 /* Velocidad del personaje en casillas (Acelerar: +9 m, como mucho el doble). */
 const pSpd=()=>{const v=speedOf(S.c),h=S.g.cb.prisa>0?Math.min(9,v):0;return Math.floor((v+h)/1.5)};
 const pPos=()=>S.g.cmb.pos.p;
-const alive=k=>k==='p'?true:k==='comp'?S.g.comp>0:!!invOn();
-/* Tu bando: tú, el lobo y la criatura convocada que ya ha llegado. */
-const mine=()=>['p','comp','inv'].filter(k=>alive(k)&&S.g.cmb.pos[k]);
-const KN={p:'ti',comp:'tu lobo',inv:'tu criatura convocada'};
+const alive=k=>k==='p'?true:k==='comp'?S.g.comp>0:k==='pal'?palAlive():!!invOn();
+/* Tu bando: tú, el lobo, quien te acompaña (companeros.js) y la criatura convocada que ya ha llegado. */
+const mine=()=>['p','comp','pal','inv'].filter(k=>alive(k)&&S.g.cmb.pos[k]);
+const KN={p:'ti',comp:'tu lobo',get pal(){return palName()},inv:'tu criatura convocada'};
 const allPos=()=>[...mine().map(k=>S.g.cmb.pos[k]),...active().map(e=>e.p)];
 /* Ocupación para quien se mueve: tu bando cruza entre los suyos y los enemigos entre los suyos. */
 const occFor=side=>{const A=mine().map(k=>S.g.cmb.pos[k]),B=active().map(e=>e.p),[fr,op]=side==='p'?[A,B]:[B,A];return(x,y)=>op.some(p=>p[0]===x&&p[1]===y)?2:fr.some(p=>p[0]===x&&p[1]===y)?1:0};
@@ -50,9 +50,10 @@ function setupMap(id,F){const g=S.g,cm=g.cmb;let m=null,off=F.off||0;
  const pl=F.map&&en.length>=n?en:placeFoes(m,j,n,sur,F.map?en:(g.lib.fight&&g.lib.fight.pos)||en);
  cm.en.forEach((e,i)=>{e.p=pl[i];const r=tac(e).r;if(r)e.am=r.am});
  cm.map={n:m.n,amb:m.amb,w:m.w,h:m.h,f:m.f,lab:m.lab||{}};cm.pos={p:j.slice()};cm.t={mv:0,ac:0};cm.def=S.c.defc!==false;cm.ao=0;TKPOS={};
- if(g.comp>0)cm.pos.comp=freeNear(j,pl[0])}
+ if(g.comp>0)cm.pos.comp=freeNear(j,pl[0]);
+ if(palOn()&&palAlive()){g.pal.once='';cm.pos.pal=freeNear(j,pl[0])}}
 /* Casilla libre más cercana a p (a igual distancia, la más próxima a q). */
-function freeNear(p,q){const cm=S.g.cmb,m=cm.map,oc=[...(cm.pos.p?[cm.pos.p]:[]),...cm.en.filter(e=>e.hp>0&&!e.st.fled&&e.p).map(e=>e.p),...['comp','inv'].filter(k=>cm.pos[k]&&alive(k)).map(k=>cm.pos[k])];
+function freeNear(p,q){const cm=S.g.cmb,m=cm.map,oc=[...(cm.pos.p?[cm.pos.p]:[]),...cm.en.filter(e=>e.hp>0&&!e.st.fled&&e.p).map(e=>e.p),...['comp','pal','inv'].filter(k=>cm.pos[k]&&alive(k)).map(k=>cm.pos[k])];
  return reach(m,p,Infinity).cells().filter(c=>!oc.some(o=>samePos(o,c))).sort((a,b)=>mdist(a,p)-mdist(b,p)||mdist(a,q)-mdist(b,q))[0]||p}
 
 /* ---------- modificadores por posición ---------- */
@@ -154,6 +155,7 @@ function preAct(a,v){const g=S.g,cm=g.cmb,t=cm.t,e=tgtE();if(t.ac)return'no';cm.
  if(a==='flu')return t.mv<2&&!cm.sur&&mAdj(pPos(),e.p)?'':'no';
  if(a==='feint')return mAdj(pPos(),e.p)?'':'no';
  if(['ran','rap','flame'].includes(a)){if(a==='rap'&&(t.mv>1||cm.sur)||!los(pPos(),e.p))return'no';return provoke()?'':'fin'}
+ if(a==='palpot'||a==='palcura')return palPre(a,v);
  if(a==='pot')return provoke()?'':'fin';
  if(a==='bolt')return los(pPos(),e.p)?'':'no';
  if(a==='cast'||a==='castU'){const id=a==='castU'?v||'curarLev':v.split(':')[0],touch=a==='castU'||TOUCH.includes(id);if(touch&&!['aqui','ir'].includes(melPlan(e).k)||!touch&&spWhy(id,e))return'no';if(!castOk(id))return'fin';return touch?go(1):''}
@@ -187,6 +189,7 @@ const areaFoes=()=>{const cm=cmT();return cm&&cm.ar?active().filter(e=>inArea(cm
 /* El daño de área también te alcanza a ti y a los tuyos (Reflejos o Fortaleza, según el conjuro). */
 function areaSelf(x,dc,half=true){const g=S.g,cm=cmT(),c=S.c;if(!cm||!cm.ar)return;for(const k of aimHits(cm.ar.id,cm.ar.c).me){
   if(k==='p'){let dm=x;if(half){const C=calc(c,g),b=C.re+(RACES[c.race].saveSp||0),r=d(20),ok=r===20||(r!==1&&r+b>=dc),ev=ok&&['pica','monk'].includes(c.cls)&&LV(c)>=2;dm=ev?0:ok?Math.floor(x/2):x;clog(`Tu propio conjuro te alcanza. Reflejos: d20 (${r}) ${sg(b)} = ${r+b} contra CD ${dc} → ${ev?'evasión':ok?'mitad':'daño completo'}.`)}hurtP(dm);clog(`Recibes ${dm} de daño de tu conjuro.`);continue}
+  if(k==='pal'){const r=d(20)+palCalc().re;palHurt(half&&r>=dc?Math.floor(x/2):x);continue}
   const r=d(20)+(k==='comp'?5:3),dm=half&&r>=dc?Math.floor(x/2):x;clog(`El conjuro alcanza a ${KN[k]}: ${dm} de daño.`);if(k==='comp'){g.comp-=dm;if(g.comp<=0)clog('Tu lobo cae malherido y deja de luchar.')}else{g.cb.inv.hp-=dm;if(g.cb.inv.hp<=0){clog('La criatura convocada desaparece.');g.cb.inv=null}}}}
 
 /* ---------- aliados ---------- */
@@ -195,8 +198,8 @@ function areaSelf(x,dc,half=true){const g=S.g,cm=cmT(),c=S.c;if(!cm||!cm.ar)retu
 function allyGo(k,spd){const cm=S.g.cmb,m=cm.map,p=cm.pos[k];if(!p)return null;const l=active().filter(e=>!e.st.sleep),pref=tgtE();l.sort((a,b)=>(b===pref)-(a===pref)||mdist(p,a.p)-mdist(p,b.p));
  const mod=(c,e)=>({flk:mine().some(q=>q!==k&&opposite(c,e.p,cm.pos[q])),cov:sight(m,c,e.p,[],true).cov});
  const out=(e,moved)=>{const o=mod(cm.pos[k],e);return{e,moved,b:o.flk?2:0,ac:o.cov?4:0,flk:o.flk}};
- for(const e of l){const R=reach(m,p,spd,occFor('p'));let b=mAdj(p,e.p)?{s:mod(p,e).cov?6:0,c:p,cost:0}:null;
-  for(const c of around(m,e.p)){if(!R.can(...c)||!mAdj(c,e.p)||samePos(c,p))continue;const o=mod(c,e),s=(o.cov?6:0)-(o.flk?5:0)+(R.cost(...c)>1?1:0)+R.cost(...c)*.1;if(b&&b.cost===0&&R.cost(...c)>1)continue;if(!b||s<b.s)b={s,c,cost:R.cost(...c)}}
+ for(const e of l){const R=reach(m,p,spd,occFor('p'));let b=mAdj(p,e.p)?{s:(mod(p,e).cov?6:0)+(enZona(p)?9:0),c:p,cost:0}:null;
+  for(const c of around(m,e.p)){if(!R.can(...c)||!mAdj(c,e.p)||samePos(c,p))continue;const o=mod(c,e),s=(o.cov?6:0)+(enZona(c)?9:0)-(o.flk?5:0)+(R.cost(...c)>1?1:0)+R.cost(...c)*.1;if(b&&b.cost===0&&b.s<9&&R.cost(...c)>1)continue;if(!b||s<b.s)b={s,c,cost:R.cost(...c)}}
   if(b){cm.pos[k]=b.c.slice();return out(e,b.cost>1)}}
  if(!l.length)return null;const f=reach(m,l[0].p,Infinity),R=reach(m,p,spd*2,occFor('p')),c=R.cells().sort((a,b)=>f.cost(...a)-f.cost(...b))[0];if(c&&f.cost(...c)<f.cost(...p))cm.pos[k]=c;return null}
 /* Lo convocado aparece junto a tu objetivo, flanqueándolo contigo si puede. */
@@ -213,11 +216,12 @@ const r0=e=>tac(e).r.n;
 /* Va hacia t sin gastar más de max; prefiere no pasar por delante de ti si piensa. */
 function eToward(e,t,max){const m=S.g.cmb.map,f=reach(m,t,Infinity),R=reach(m,e.p,max,occFor('e')),c=R.cells().sort((a,b)=>f.cost(...a)-f.cost(...b))[0];if(c&&f.cost(...c)<f.cost(...e.p)){const ok=walkE(e,R.path(...c));if(ok)clog(`${e.nm} avanza.`)}else clog(`${e.nm} busca un hueco para llegar hasta ti.`)}
 function eTurn(e){const g=S.g,cm=g.cmb,m=cm.map,K=tac(e),hid=!!g.cb.invis,v=e.st.enm?(e.st.enm===2?Math.floor(K.v/2):0):e.st.lento?Math.floor(K.v/2):K.v;
+ if(jefeTurn(e))return;
  let ks=mine();if(hid)ks=ks.filter(k=>k!=='p');if(!ks.length){if(d(4)>1||!mAdj(e.p,pPos())){clog(`${e.nm} te busca, pero no te encuentra.`);return}eHit(e,'p');return}
- if(e.k==='morvan'&&cm.ms<2&&!hid&&morvanT(e,v))return;
+ if(e.k==='morvan'&&!e.fase&&cm.ms<2&&!hid&&morvanT(e,v))return;
  const P=k=>cm.pos[k],near=ks.filter(k=>mAdj(e.p,P(k)));
  /* ya está junto a alguien: ataca, con un paso para flanquear si le conviene */
- if(near.length){const k=near.includes('p')&&(near.length===1||d(3)>1)?'p':near[near.length-1];
+ if(near.length){const k=near.includes('pal')&&S.g.pal.ord==='protege'&&d(3)>1?'pal':near.includes('p')&&(near.length===1||d(3)>1)?'p':near[near.length-1];
   if(!K.torpe&&v>1&&!(k==='p'&&noFlank())&&!flankE(e.p,P(k),e)){const R=reach(m,e.p,1,occFor('e')),c=R.cells().find(c=>!T(m,...c).slow&&mAdj(c,P(k))&&flankE(c,P(k),e));if(c){e.p=c;clog(`${e.nm} da un paso para flanquear a ${KN[k]}.`)}}
   eHit(e,k);return}
  const order=ks.slice().sort((a,b)=>mdist(e.p,P(a))-mdist(e.p,P(b))),shoot=order.find(k=>K.r&&e.am>0&&los(e.p,P(k)));
@@ -243,11 +247,12 @@ function morvanT(e,v){const cm=S.g.cmb,m=cm.map,p=pPos(),rg=cm.ms===0?6:3,good=c
 const ALLY_IN={comp:FOE_SVG.lobo};
 function rMap(){const g=S.g,cm=g.cmb,m=cm.map,t=cm.t,p=pPos(),e=tgtE(),aim=cm.aim,sp=pSpd(),can=!t.mv&&sp&&!aim&&!g.over,R=can?pReach(cm.sur||t.ac?sp:sp*2):null,ac=aim?areaCells(aim.id,aim.c):[],sel=cm.sel;
  const opts=can&&sel?movOpts(...sel,R):[],who=(x,y)=>{const f=active().find(z=>z.p[0]===x&&z.p[1]===y);if(f)return f.nm;const k=mine().find(k=>samePos(cm.pos[k],[x,y]));return k?(k==='p'?'tú':KN[k]):''};
- let over='';if(opts[0]&&opts[0].path)over+=`<polyline points="${opts[0].path.map(c=>`${c[0]*CU+20},${c[1]*CU+20}`).join(' ')}" fill="none" stroke="#f6d365" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 9"/>`;
+ let over=zonaSvg();if(opts[0]&&opts[0].path)over+=`<polyline points="${opts[0].path.map(c=>`${c[0]*CU+20},${c[1]*CU+20}`).join(' ')}" fill="none" stroke="#f6d365" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 9"/>`;
  if(sel)over+=`<rect x="${sel[0]*CU+2}" y="${sel[1]*CU+2}" width="36" height="36" rx="6" fill="none" stroke="#f6d365" stroke-width="3"/>`;
  if(aim&&AREA[aim.id].k==='radio')over+=`<circle cx="${aim.c[0]*CU+20}" cy="${aim.c[1]*CU+20}" r="6" fill="none" stroke="#fff" stroke-width="3"/>`;
  let tk=cm.en.filter(x=>x.hp>0&&!x.st.fled).map(x=>{const n=/ (\d)$/.exec(x.nm);return tokSvg(x.p,{id:'e'+x.id,bg:'#efe2cd',ring:e&&e.id===x.id?'#ff5d6e':'#6b1a26',w:e&&e.id===x.id?4:2.5,in:`<svg x="5" y="4" width="30" height="30" viewBox="0 0 64 64">${FOE_SVG[x.k]}</svg>`,hp:x.hp/x.max,tag:n&&n[1],dim:x.st.sleep})}).join('');
- for(const k of mine())if(k!=='p')tk+=tokSvg(cm.pos[k],{id:k,bg:'#20443f',ring:'#5ad1c0',in:k==='comp'?`<svg x="5" y="4" width="30" height="30" viewBox="0 0 64 64">${ALLY_IN.comp}</svg>`:PAW,hp:k==='comp'?g.comp/compMax():g.cb.inv.hp/SUM[g.cb.inv.k].hp,hpc:'#5ad1c0'});
+ if(palOn()&&cm.pos.pal)tk+=palTok();
+ for(const k of mine())if(k!=='p'&&k!=='pal')tk+=tokSvg(cm.pos[k],{id:k,bg:'#20443f',ring:'#5ad1c0',in:k==='comp'?`<svg x="5" y="4" width="30" height="30" viewBox="0 0 64 64">${ALLY_IN.comp}</svg>`:PAW,hp:k==='comp'?g.comp/compMax():g.cb.inv.hp/SUM[g.cb.inv.k].hp,hpc:'#5ad1c0'});
  tk+=tokSvg(p,{id:'p',bg:'#173a38',ring:'#5ad1c0',w:4,in:ME_IN,hp:g.hp/maxHp(),hpc:'#5ad1c0'});
  const s=drawMap(m,{act:'cell',tokens:tk,over,cells:(x,y)=>{const w=who(x,y),o={lab:w?w[0].toUpperCase()+w.slice(1):''};
   if(aim){o.go=aimOk(aim.id,[x,y]);if(ac.some(c=>samePos(c,[x,y]))){o.fill='#d0414f80';o.line='#ff8a95'}return o}

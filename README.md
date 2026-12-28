@@ -32,6 +32,8 @@ la animación, desde el panel de dados.
 | `js/conjuros.js` | Los conjuros de nivel 2 y 3: efectos en combate, criaturas convocadas (`SUM`, en `datos.js`), conjuros que se conocen por clase o dominio y la elección de conjuros pendientes |
 | `js/mapa.js` | Los mapas con casillas: terreno (`TER`), distancias, línea de efecto y cobertura, los mapas de la aventura (`MAPS`), la lectura y corrección de los que dibuja el DM y el dibujo en SVG |
 | `js/tactica.js` | El combate con posiciones: movimiento, carga, retirada, ataques de oportunidad, flanqueo, alcance y áreas de los conjuros, y la táctica de enemigos (`TAC`) y aliados |
+| `js/companeros.js` | Los compañeros de aventura (`PAL`): hojas, escena para elegirlos, órdenes y encargos en combate, ayuda en las pruebas y curaciones |
+| `js/jefes.js` | Los jefes con fases (`JEFES`): sus datos, cambios de fase, ataques anunciados en el mapa (`cm.zona`) y rendición de Morvan |
 | `js/memoria.js` | La memoria del DM entre aventuras (`g.mem`) y el «Diario» que ve el jugador |
 | `js/nivel.js` | La subida de nivel (pantalla de subida para cualquier nivel hasta el 5) |
 | `js/dados3d.js` | El modo de dados (3D, simple o apagado) y el módulo `D3` de dados 3D con física |
@@ -63,6 +65,9 @@ mismas variables globales. Por eso **el orden de carga en `index.html` importa**
 
 - **`pruebas/mapas.js`** (opcional, igual que los anteriores): comprueba con dados fijados las
   reglas de posición, los mapas del DM y la memoria, y juega combates al azar en todos los mapas.
+
+- **`pruebas/companeros.js`** (opcional, igual que los anteriores): compañeros, órdenes, fases de
+  los jefes y ataques anunciados, y combates al azar.
 
 Si cambias una regla a propósito, los resultados esperados dejarán de coincidir:
 revisa las diferencias y regenera `pruebas/esperado.js` con
@@ -100,3 +105,17 @@ Simplificaciones: todas las criaturas ocupan una casilla; tus aliados se mueven 
 flanquear, y no hacen ni provocan ataques de oportunidad; las áreas de radio se centran en una
 casilla y no en una intersección; el arma espiritual, la esfera flamígera y quien huye no se
 mueven por el mapa. Los combates guardados antes de los mapas se terminan sin mapa.
+
+## Compañeros y jefes
+
+En la posada (o antes de una aventura libre) puedes elegir a una persona que te acompañe. Tiene tu
+mismo nivel, actúa después de ti y sigue la orden que le des: atacar, disparar o protegerte. También
+admite encargos de un turno (una poción, curarte, un frasco de ácido…). No reparte los PX contigo,
+como los allegados del SRD. Si cae, una curación la levanta; al ganar se recupera, salvo en modo
+estricto si llega a −10 PG. Con compañía, el DM con IA puede poner encuentros una mitad más duros.
+
+Los jefes cambian de táctica al perder parte de sus PG y anuncian sus ataques grandes: marcan
+casillas naranjas y estallan en su turno siguiente. Para crear uno basta con añadirlo a `EN`, `TAC`
+y `JEFES`. Morvan tiene 11 PG en lugar de 9. Grosh, la Viuda Gris y el Caballero de Ceniza salen en
+las aventuras libres del DM con IA. No son criaturas del SRD, aunque parten de ellas; el veneno de la
+Viuda está simplificado (−2 durante 2 rondas en lugar de daño a la Fuerza).

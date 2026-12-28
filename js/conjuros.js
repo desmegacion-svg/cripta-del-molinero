@@ -87,7 +87,7 @@ const invOn=()=>{const i=S.g.cb.inv;return i&&!i.wait&&i.hp>0?i:null};
 function allyHit(who,e,b,dmg,t,extra,o){const ac=eAC(e)+(o?o.ac:0),r=d(20),hit=r===20||(r!==1&&r+b>=ac);clog(`${who} ataca a ${e.nm}${o&&o.flk?' (flanqueo +2)':''}: d20 (${r}) ${sg(b)} = ${r+b} contra CA ${ac} → ${hit?'impacto':'fallo'}.`);
  if(hit)hurtE(e,Math.max(1,dice(dmg).t)+(extra?dice(extra).t:0),t)}
 /* Lo que actúa solo después de tu turno: arma espiritual, esfera flamígera y criatura convocada. */
-function auxAct(){const g=S.g,cb=g.cb,c=S.c;if(!g.cmb)return;const pl=cb.pleg>0?1:0;
+function auxAct(){const g=S.g,cb=g.cb,c=S.c;if(!g.cmb)return;palAct();const pl=cb.pleg>0?1:0;
  if(cb.armaEsp>0){const e=tgtE();if(e){const C=calc(c,g);allyHit('El arma espiritual',e,C.bab+C.m.sab,'1d8+'+Math.min(5,Math.floor(casterLv(c)/3)),'e')}if(!--cb.armaEsp)clog('El arma espiritual se desvanece.')}
  if(cb.esfera>0){const e=tgtE();if(e){const x=dice('2d6').t;clog(`La esfera flamígera rueda hacia ${e.nm} (${x}).`);if(!eSave(e,'r',cb.esfDC,'Reflejos'))hurtE(e,x,'e')}if(!--cb.esfera)clog('La esfera flamígera se apaga.')}
  const i=cb.inv;if(!i||i.wait)return;
@@ -95,7 +95,7 @@ function auxAct(){const g=S.g,cb=g.cb,c=S.c;if(!g.cmb)return;const pl=cb.pleg>0?
  if(!g.cmb.map||go)for(const [b,dmg,t,x] of go&&go.moved?M.at.slice(0,1):M.at){const l=active();if(!l.length)break;if(go&&!(go.e.hp>0))break;const e=go?go.e:l.includes(tgtE())?tgtE():l[0];allyHit(M.n,e,b+pl+(go?go.b:0),dmg.replace(/([+-]\d+)?$/,m=>sg((+m||0)+pl)),t,x,go)}
  if(--i.r<=0){clog(`${M.n}: termina la convocatoria y desaparece.`);cb.inv=null}}
 /* Al empezar tu turno: llega lo convocado y se acaban los efectos de «1 ronda por nivel». */
-function tickP(){const cb=S.g.cb;if(cb.inv&&cb.inv.wait){cb.inv.wait=0;placeInv();clog(`Llega tu aliado: ${SUM[cb.inv.k].n} (${cb.inv.hp} PG).`)}
+function tickP(){const cb=S.g.cb;jefeTick();if(cb.inv&&cb.inv.wait){cb.inv.wait=0;placeInv();clog(`Llega tu aliado: ${SUM[cb.inv.k].n} (${cb.inv.hp} PG).`)}
  for(const [k,t] of [['prisa','Se acaba el efecto de Acelerar.'],['despl','Se acaba el efecto de Desplazamiento.'],['pleg','Se acaba el efecto de Plegaria.']])if(cb[k]>0&&!--cb[k])clog(t)}
 
 /* Daño continuado de un enemigo en su turno: ácido y metal caliente. */
