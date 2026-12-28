@@ -46,4 +46,4 @@ body.playing .hero .tt p{display:none}
 .i-foe{animation:i-foe 3.4s ease-in-out infinite alternate}
 @keyframes i-foe{to{transform:translateY(-7px)}}
 /* en combate, o si la cabecera no se ve, el dibujo se queda quieto: el mapa y la batería lo agradecen */
-body.ilucmb .ilu *,.hero.lejos .ilu *{animation-play-state:paused}
+body.ilucmb .ilu svg *,.hero.lejos .ilu svg *{animation-play-state:paused}

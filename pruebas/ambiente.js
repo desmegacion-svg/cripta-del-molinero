@@ -35,6 +35,7 @@ let fallos=0;const ok=(c,m,x)=>{console.log((c?'  ✓ ':'  ✗ ')+m+(c||x===unde
   ok(r.h.top>-60&&r.h.height>150&&r.n===1&&r.w<=390,`${n}: la ilustración se ve al llegar y nada se sale del ancho`,r);await foto('m-'+n)}
  await J(()=>{go('molino');__fx.length=0;startFight('gob')});await p.waitForTimeout(2200);await foto('m-combate');
  ok(await J(()=>__fx.includes('combate')&&__fx.includes('goblin')),'El combate empieza con tambores y goblins',await J(()=>__fx));
+ ok(await J(()=>getComputedStyle(document.querySelector('.ilu>div:last-child')).opacity==='1'),'La ilustración del combate se ve');
  ok(await J(()=>SND.estado().capas.includes('tambor')),'Hay tambores durante el combate');
  await J(()=>{__fx.length=0;S.g.hp=60;S.g.cmb.en.forEach(e=>e.hp=0);checkEnd();render()});await p.waitForTimeout(200);
  ok(await J(()=>__fx.includes('victoria')),'Suena la victoria',await J(()=>__fx));
