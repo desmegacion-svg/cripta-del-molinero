@@ -49,6 +49,7 @@ const D3=(()=>{
   const col=k==='20'?(l===20?{...COL.d20,bg:'#127a6f'}:l===1?{...COL.d20,bg:'#3a1016'}:COL.d20):k==='dp'?COL.dark:COL.bone;
   return MATS[key]=paint(sp.uv0,col,(x,P,inr)=>{if(k==='4'){String(l).split(',').forEach((t,i)=>{const dx=P[i][0]-128,dy=P[i][1]-128;x.save();x.translate(128+dx*.56,128+dy*.56);x.rotate(Math.atan2(dx,-dy));x.font=`700 ${Math.round(inr*.95)}px Cinzel, Georgia, serif`;x.fillText(t,0,0);x.restore()});return}
    const s=txt(k,l),f=Math.round(Math.min(104,inr*(s.length>1?1.2:1.5)));x.font=`700 ${f}px Cinzel, Georgia, serif`;x.fillText(s,128,134);if(s==='6'||s==='9')x.fillRect(128-f*.2,134+f*.45,f*.4,Math.max(4,f*.07))})}
+ let choques=[];/* golpes de la tirada simulada: [fotograma, velocidad], para el sonido */
  let libP=null,ok=false,X=null,raf=0,tm=0,fin=null,meshes=[],lastV=[];
  const load=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)});
  function prep(){if(!libP)libP=LIBS.reduce((p,s)=>p.then(()=>load(s)),Promise.resolve()).then(()=>document.fonts?document.fonts.load('700 90px Cinzel').catch(()=>{}):0).then(()=>{init();ok=true}).catch(e=>{libP=null;throw e});return libP}
@@ -77,7 +78,8 @@ const D3=(()=>{
    b.position.set(s*(xh-1.2-Math.floor(i/3)*1.2),2.5+i*1.5,zn-1.2-(i%3)*1.4);
    b.velocity.set(-s*(5+Math.random()*5),-2,-(5+Math.random()*5));
    b.angularVelocity.set(r(22),r(22),r(22));b.quaternion.setFromEuler(Math.random()*6.3,Math.random()*6.3,Math.random()*6.3);w.addBody(b);return b});
-  const fr=[];
+  const fr=[];choques=[];
+  B.forEach(b=>b.addEventListener('collide',e=>choques.push([fr.length,e.contact.getImpactVelocityAlongNormal()])));
   for(let i=0;i<420;i++){w.step(1/60);fr.push(B.map(b=>[b.position.x,b.position.y,b.position.z,b.quaternion.x,b.quaternion.y,b.quaternion.z,b.quaternion.w]));if(i>30&&B.every(b=>b.sleepState===C.Body.SLEEPING))break}
   return fr}
  /* índice de la cara (o del vértice del d4) que mira hacia arriba, y cuánto: 1 = plano */
@@ -100,7 +102,7 @@ const D3=(()=>{
   const t0=performance.now();
   const land=()=>{cancelAnimationFrame(raf);show(fr.length-1);document.body.classList.remove('rolling');fin=null;tm=setTimeout(()=>{cv.classList.remove('on');tm=setTimeout(clear,400)},1050)};
   fin=land;
-  const step=t=>{const i=Math.max(0,Math.floor((t-t0)/1000*75));if(i>=fr.length-1){land();return}show(i);raf=requestAnimationFrame(step)};
+  const step=t=>{const i=Math.max(0,Math.floor((t-t0)/1000*75));while(choques.length&&choques[0][0]<=i)SND.dado(choques.shift()[1]);if(i>=fr.length-1){land();return}show(i);raf=requestAnimationFrame(step)};
   raf=requestAnimationFrame(step);return true}
  function skip(){if(fin)fin()}
  /* Minijuego: los dados flotan en la mano; el jugador los arrastra y los suelta
@@ -125,7 +127,7 @@ const D3=(()=>{
    const k=Math.max(9,Math.min(42,s))/s;vx*=k;vz*=k;s=Math.hypot(vx,vz);
    B=meshes.map((m,i)=>{const b=W.body(list[i].n);b.position.set(m.position.x,m.position.y,m.position.z);b.quaternion.set(m.quaternion.x,m.quaternion.y,m.quaternion.z,m.quaternion.w);
     b.velocity.set(vx*(.9+Math.random()*.2)+r(1.5),3+s*.12,vz*(.9+Math.random()*.2)+r(1.5));
-    const a=spin[i].clone().multiplyScalar(10+s*.45);b.angularVelocity.set(a.x+r(6),a.y+r(6),a.z+r(6));W.w.addBody(b);return b})};
+    const a=spin[i].clone().multiplyScalar(10+s*.45);b.angularVelocity.set(a.x+r(6),a.y+r(6),a.z+r(6));W.w.addBody(b);b.addEventListener('collide',e=>SND.dado(e.contact.getImpactVelocityAlongNormal()));return b})};
   const auto=()=>release(r(7),-(18+Math.random()*14));
   const down=ev=>{if(ph!=='wait'||ev.target===btn)return;ev.preventDefault();ph='hold';ui.setPointerCapture?.(ev.pointerId);tgt.copy(ptr(ev));hist.length=0;hist.push([performance.now(),tgt.x,tgt.z]);ui.classList.add('hold');hint.textContent='Suelta para lanzar'};
   const move=ev=>{if(ph!=='hold')return;tgt.copy(ptr(ev));const n=performance.now();hist.push([n,tgt.x,tgt.z]);while(hist.length>2&&n-hist[0][0]>110)hist.shift()};

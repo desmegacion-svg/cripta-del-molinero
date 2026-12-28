@@ -43,7 +43,7 @@ function render(top){if(PROBING)return;const key=S.screen+'|'+S.step+'|'+(S.g?S.
  document.body.classList.toggle('playing',S.screen==='play');
  const pr=pendingDice;pendingDice=[];const use3d=pr.length&&S.screen==='play'&&DMODE==='3d'&&D3.ready();spinNow=!use3d&&(DMODE==='simple'||DMODE==='mano'&&!D3.ready())&&pr.some(x=>x.n===20);
  if(S.screen==='play'&&(DMODE==='3d'||DMODE==='mano'))D3.prep().catch(d3fail);
- app.innerHTML=S.screen==='create'?rCreate():rPlay();
+ app.innerHTML=S.screen==='create'?rCreate():rPlay();ambiente();
  if(use3d)D3.roll(pr);mapFx(app);const cl=app.querySelector('.clog.cm');if(cl)cl.scrollTop=cl.scrollHeight;
  const cur=app.querySelector('.st[aria-current=step]');if(cur)cur.parentElement.scrollLeft=cur.offsetLeft-cur.parentElement.offsetLeft-24;
  if(fk&&!top){const [a,v]=fk.split('|');const el=app.querySelector(`[data-a="${a}"]${v?`[data-v="${v}"]`:''}`);if(el&&!el.disabled)el.focus({preventScroll:true})}

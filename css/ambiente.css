@@ -1,0 +1,49 @@
+/* Ilustraciones por escena y mandos de sonido (js/ambiente.js) */
+.ilu,.ilu>div{position:absolute;inset:0}
+.ilu>div>svg{display:block;width:100%;height:100%}
+.ilu>div.entra{animation:i-entra .8s ease-out}
+@keyframes i-entra{from{opacity:0}}
+body.conilu .hero{background:#16121a}
+body.conilu .hero>svg{visibility:hidden}
+body.conilu{--hh:clamp(170px,27vh,360px)}
+body.conilu.ilucmb{--hh:clamp(120px,17vh,190px)}
+body.conilu.playing .hero>svg{height:var(--hh);transition:none}
+body.conilu #app{scroll-margin-top:var(--hh)}
+body.conilu.iluapunta #app{scroll-margin-top:0}
+body.playing .hero .tt{padding-top:36px;padding-bottom:8px;pointer-events:none}
+body.playing .hero h1{font-size:clamp(17px,2.6vw,26px)}
+body.playing .hero .tt p{display:none}
+/* mandos */
+.amb-m{position:absolute;top:10px;right:max(10px,calc((100% - 1240px)/2));display:flex;gap:8px;z-index:2}
+.amb-m button{width:46px;height:46px;display:grid;place-items:center;border-radius:50%;border:1px solid #f1e4d055;background:#16121ac9;color:#f1e4d0;padding:0}
+.amb-m button:hover,.amb-m button[aria-expanded=true]{background:var(--red);border-color:#f1e4d0}
+#amb-son[aria-pressed=false]{color:var(--mut)}
+.amb-p{max-width:1240px;margin:0 auto;padding:14px 16px;background:var(--pn2);border-bottom:1px solid var(--line);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:4px 24px;align-items:center}
+.amb-p[hidden]{display:none}
+.amb-p input[type=range]{display:block;width:100%;height:44px;margin:0;accent-color:var(--ac)}
+.amb-p .amb-c{display:flex;align-items:center;gap:10px;min-height:44px}
+.amb-p input[type=checkbox]{width:22px;height:22px;accent-color:var(--ac);flex:none}
+.amb-p p{margin:0}
+/* movimiento: solo transform y opacidad, para no gastar batería */
+.i-lluvia{animation:i-llueve .85s linear infinite}
+@keyframes i-llueve{to{transform:translate(-92px,420px)}}
+.i-niebla{animation:i-niebla 26s ease-in-out infinite alternate}
+.i-niebla.b{animation-duration:34s;animation-direction:alternate-reverse}
+@keyframes i-niebla{from{transform:translateX(-70px)}to{transform:translateX(70px)}}
+.i-nube{animation:i-niebla 60s ease-in-out infinite alternate}
+.i-aspas{animation:i-gira 50s linear infinite}
+@keyframes i-gira{to{transform:rotate(360deg)}}
+.i-llama{animation:i-llama .9s ease-in-out infinite alternate}
+@keyframes i-llama{0%{transform:scale(1,1)}35%{transform:scale(.93,1.1) skewX(3deg)}70%{transform:scale(1.05,.94) skewX(-3deg)}100%{transform:scale(.97,1.06)}}
+.i-brillo{animation:i-brillo 2.3s ease-in-out infinite alternate}
+@keyframes i-brillo{0%{opacity:.95}40%{opacity:.72}65%{opacity:.88}100%{opacity:.78}}
+.i-chispas circle{animation:i-chispa 3s linear infinite}
+@keyframes i-chispa{from{transform:translateY(20px);opacity:1}to{transform:translate(10px,-60px);opacity:0}}
+.i-humo{animation:i-humo 5s ease-in-out infinite alternate}
+@keyframes i-humo{to{transform:translate(8px,-8px)}}
+.i-fatuo{animation:i-fatuo 7s ease-in-out infinite alternate}
+@keyframes i-fatuo{to{transform:translate(26px,-16px)}}
+.i-foe{animation:i-foe 3.4s ease-in-out infinite alternate}
+@keyframes i-foe{to{transform:translateY(-7px)}}
+/* en combate, o si la cabecera no se ve, el dibujo se queda quieto: el mapa y la batería lo agradecen */
+body.ilucmb .ilu svg *,.hero.lejos .ilu svg *{animation-play-state:paused}
